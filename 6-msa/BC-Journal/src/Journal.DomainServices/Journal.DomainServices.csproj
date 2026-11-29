@@ -18,7 +18,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Journal.Domain\Journal.Domain.csproj" />
     <ProjectReference Include="..\Journal.InternalContracts\Journal.InternalContracts.csproj" />
-    <PackageReference Include="MessagePack" Version="2.5.307" />
 </ItemGroup>
 
 </Project>

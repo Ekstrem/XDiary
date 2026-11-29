@@ -25,7 +25,6 @@
     <ProjectReference Include="..\Partners.DomainServices\Partners.DomainServices.csproj" />
     <ProjectReference Include="..\Partners.InternalContracts\Partners.InternalContracts.csproj" />
     <ProjectReference Include="..\..\..\Shared\XDiary.Contracts\XDiary.Contracts.csproj" />
-    <PackageReference Include="MessagePack" Version="2.5.307" />
 </ItemGroup>
 
 </Project>
