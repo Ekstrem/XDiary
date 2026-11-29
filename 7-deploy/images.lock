@@ -4,16 +4,16 @@
 # деплой читает только этот файл, откат = revert коммита, изменившего строку.
 # Генератор: python tools/gen_images_lock.py --write
 # Проверка:  python tools/gen_images_lock.py --check
-journal              single-622e622  6-msa/BC-Journal  digest=-
-partners             single-622e622  6-msa/BC-Partners  digest=-
-catalog              single-622e622  6-msa/BC-Catalog  digest=-
-somatic-series       single-622e622  6-msa/BC-SomaticSeries  digest=-
-daily-metrics        single-622e622  6-msa/BC-DailyMetrics  digest=-
-garmin-gateway       single-622e622  6-msa/BC-GarminGateway  digest=-
-apple-health-gateway single-622e622  6-msa/BC-AppleHealthGateway  digest=-
-analytics            single-622e622  6-msa/BC-Analytics  digest=-
-privacy              single-622e622  6-msa/BC-Privacy  digest=-
-portability          single-622e622  6-msa/BC-Portability  digest=-
-client               single-622e622  6-msa/BC-Client  digest=-
-api-gateway          single-622e622  6-msa/ApiGateway  digest=-
-front                single-622e622  8-front  digest=-
+journal                single-73f3274  6-msa/BC-Journal  commit=73f3274  digest=sha256:9fd166784b4190783c8e18d1fd8e66a3343aa48ba94b1d256af84328d01570c7
+partners               single-73f3274  6-msa/BC-Partners  commit=73f3274  digest=sha256:25ed1cb77e33ac3cc96593fcaa9800445ac4dc64e193d7a081161d73d31dc760
+catalog                single-73f3274  6-msa/BC-Catalog  commit=73f3274  digest=sha256:0e24b2543fe9743bb89a5de7c24377e457352baec2abde3eb39970f8c032e8ee
+somatic-series         single-73f3274  6-msa/BC-SomaticSeries  commit=73f3274  digest=sha256:0d329abd3b51dbb6c6c350dc532c3cec6a21816c28baa922838e1c32b706efbf
+daily-metrics          single-73f3274  6-msa/BC-DailyMetrics  commit=73f3274  digest=sha256:2fcde66cfcad1243a070714894cedbf4baaec68cb938078b05238a619e023b49
+garmin-gateway         single-73f3274  6-msa/BC-GarminGateway  commit=73f3274  digest=sha256:47ce6ecb4dc4d3af9d638041bef127653baabf587d39e654c160c8bcc878428a
+apple-health-gateway   single-73f3274  6-msa/BC-AppleHealthGateway  commit=73f3274  digest=sha256:d289818a89a7aa319f2ca1ce87c1b00d6bd80a74a8d4e3bb4e274f67984c0d16
+analytics              single-73f3274  6-msa/BC-Analytics  commit=73f3274  digest=sha256:0ad11eea30cf4fdac29c347d2a7748a73cedddee858083649159e4f7042112d7
+privacy                single-73f3274  6-msa/BC-Privacy  commit=73f3274  digest=sha256:07ad8d9b9549aaae609e28e65163cc588823fd940e44b4ec94abee48bbdd46b0
+portability            single-73f3274  6-msa/BC-Portability  commit=73f3274  digest=sha256:7092d368f84bc8e26da1e10ce8c965b0d47fd4208a7208f344ded66d0165dbf6
+client                 single-73f3274  6-msa/BC-Client  commit=73f3274  digest=sha256:cce711fe98cd9d38185ed6ec3b5dfaa5a4fd4e0a85c5721a56347892a43cd0ad
+api-gateway            single-73f3274  6-msa/ApiGateway  commit=73f3274  digest=sha256:ee7d0c66ab29a8cdbeb1dcce443fbc81712e2d35b661a504209c983847553572
+front                  single-73f3274  8-front  commit=73f3274  digest=-
