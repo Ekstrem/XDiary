@@ -443,10 +443,9 @@ operations:
       required: [credentials]
       types: {credentials: CredentialsDto}
       fields:
-        apiKey: {type: string, required: true, note: "непустой, серверный секрет"}
-        oauthToken: {type: string, required: true, note: "непустой, серверный секрет"}
-        tokenExpiry: {type: "string|null", format: date-time, required: false, note: "ISO-8601 с часовым поясом"}
-      note: "ConnectCommand (clientId только из JWT, тела clientId нет)"
+        apiKey: {type: string, required: true, note: "непустой, пользовательский секрет — единственное значение, которое вводит человек"}
+        tokenExpiry: {type: "string|null", format: date-time, required: false, note: "ISO-8601 с часовым поясом; пусто = срок неизвестен"}
+      note: "ConnectCommand: user-полей одно (apiKey), oauthToken — серверный маркер и в теле не принимается; clientId только из JWT, тела clientId нет. Контракт: 03-ddd/BC-GarminGateway/06-connect-contract.md"
     response:
       type: GarminConnectionState
       always: [connected, sourceId, tokenExpiry, metrics, windowDays, lastSync, requiresReauth]

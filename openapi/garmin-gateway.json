@@ -241,16 +241,12 @@
       },
       "CredentialsDto": {
         "type": "object",
+        "description": "Одно пользовательское значение — apiKey. oauthToken серверный (маркер), в теле не принимается.",
         "required": [
-          "apiKey",
-          "oauthToken"
+          "apiKey"
         ],
         "properties": {
           "apiKey": {
-            "type": "string",
-            "minLength": 1
-          },
-          "oauthToken": {
             "type": "string",
             "minLength": 1
           },
