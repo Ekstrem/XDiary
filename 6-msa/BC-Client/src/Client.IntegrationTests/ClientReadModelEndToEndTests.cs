@@ -63,6 +63,10 @@ public class ClientReadModelEndToEndTests
         sc.AddReadStorePostgres<IClients, ClientReadModel, ReadDbContext>(cs, null);
         sc.AddSingleton<Microsoft.EntityFrameworkCore.DbContextOptions>(sp => sp.GetRequiredService<Microsoft.EntityFrameworkCore.DbContextOptions<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>>());
         sc.AddScoped<IAggregateProvider<IClients, IClientAggregate>, AggregateProvider>();
+        // BE-159: AggregateProvider и BusAdapter зависят от AggregateCompletion. В проде его регистрирует Autofac-модуль
+        // DomainServices.RegisterDependencies, а тест собирает ServiceCollection вручную. Без этой строки:
+        // "Unable to resolve service for type '...AggregateCompletion'". Тот же класс, что BE-156 в Journal.
+        sc.AddScoped<Client.DomainServices.AggregateCompletion>();
         sc.AddScoped<IObserver<AggregateResult<IClients, IClientAnemicModel>>, BusAdapter>();
         var config = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>()).Build();
         sc.AddSingleton<IConfiguration>(config);
@@ -70,6 +74,14 @@ public class ClientReadModelEndToEndTests
         sc.AddSingleton<IOtpRateLimiter, FakeRateLimiter>();
         sc.AddSingleton(typeof(ILogger<>), typeof(NullLogger<>));
         using var sp = sc.BuildServiceProvider();
+        // BE-159: тест пишет через event store, поэтому на свежей базе нужно применить ВСЕ цепочки миграций,
+        // а не только read (иначе 42P01 «отношение Commands.DomainEvents не существует»).
+        // EventStoreDbContext требует storeOptions из AddEventStorePostgres — вручную не собрать,
+        // поэтому миграции выполняем через тот же контейнер, что и сам тест.
+        using (var esScope = sp.CreateScope())
+        {
+            esScope.ServiceProvider.GetRequiredService<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>().Database.Migrate();
+        }
 
         var handler = new ClientEventHandler(sp.GetRequiredService<IServiceScopeFactory>());
         sp.GetRequiredService<IEventBusConsumer>().Subscribe(handler);
