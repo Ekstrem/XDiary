@@ -16,13 +16,14 @@ using Xunit.Abstractions;
 /// BE-128: уровень 3 — контрактный. Полный HTTP через WebApplicationFactory:
 /// JWT(sub=GUID) → POST /partners {name} → GET /partners содержит созданного с ClientId==sub.
 /// Красный при BE-128 (партнёр без clientId), зелёный после фикса.
+/// Хост — <see cref="PartnersWebApplicationFactory"/> (BE-157): content root задан явно, без поиска .sln.
 /// </summary>
-public class RegisterPartnerContractTests : IClassFixture<WebApplicationFactory<Program>>
+public class RegisterPartnerContractTests : IClassFixture<PartnersWebApplicationFactory>
 {
     private readonly WebApplicationFactory<Program>? _factory;
     private readonly ITestOutputHelper _output;
 
-    public RegisterPartnerContractTests(WebApplicationFactory<Program> factory, ITestOutputHelper output)
+    public RegisterPartnerContractTests(PartnersWebApplicationFactory factory, ITestOutputHelper output)
     {
         var cs = Environment.GetEnvironmentVariable("XDIARY_TEST_POSTGRES");
         if (cs is not null)
