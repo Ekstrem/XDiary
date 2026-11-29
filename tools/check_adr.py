@@ -21,7 +21,7 @@ import re
 import subprocess
 import sys
 
-STATUSES = ("Предложено", "Принято", "Отклонено", "Заменено")
+STATUSES = ("Черновик", "Предложено", "Принято", "Пересмотрен", "Отменён", "Отклонено", "Отложено")
 REQUIRED_SECTIONS = ("контекст", "варианты решений", "выбранное решение", "последствия")
 DATE_RE = re.compile(r"\*\*Дата:\*\*\s*(\d{4}-\d{2}-\d{2})")
 STATUS_RE = re.compile(r"\*\*Статус:\*\*\s*([А-Яа-яA-Za-z]+)")
@@ -134,8 +134,12 @@ def parse_creation_log(text):
     Возвращает путь → epoch ПЕРВОГО появления (A — добавлен, R — переименован).
     Для R в name-status две строки-пути (старый и новый) — учитываем оба, иначе
     переименованный старый ADR считался бы новым и молча получал error (@AR 09:26 п.3).
+
+    AR 2026-11-29 22:09: для R-записей НОВЫЙ путь получает дату СТАРОГО (min),
+    а не дату переноса — иначе раскладка ADL по подпапкам делает все ADR «новыми».
     """
     m = {}
+    renames = {}  # new_path -> old_path (для переноса дат)
     ts = None
     for line in text.splitlines():
         if line.startswith("@@"):
@@ -144,9 +148,23 @@ def parse_creation_log(text):
         if not line.strip() or ts is None:
             continue
         parts = line.split("\t")
-        for p in parts[1:]:
-            if p.endswith(".md"):
+        status = parts[0].strip()
+        paths = [p for p in parts[1:] if p.endswith(".md")]
+        if status.startswith("R") and len(paths) >= 2:
+            # R100\told\tnew: запоминаем пару для переноса даты
+            old, new = paths[0], paths[1]
+            renames[new] = old
+            # Старый путь тоже получает дату (если ещё нет более ранней)
+            m[old] = min(m.get(old, ts), ts)
+            m[new] = min(m.get(new, ts), ts)
+        else:
+            for p in paths:
                 m[p] = min(m.get(p, ts), ts)
+
+    # Переносим дату создания на новые пути (после полного прохода)
+    for new, old in renames.items():
+        if old in m and m[old] < m.get(new, float('inf')):
+            m[new] = m[old]
     return m
 
 
