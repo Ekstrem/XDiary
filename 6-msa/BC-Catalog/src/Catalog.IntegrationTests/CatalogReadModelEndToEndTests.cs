@@ -59,11 +59,23 @@ public class CatalogReadModelEndToEndTests
         sc.AddReadStorePostgres<ICatalog, CatalogReadModel, ReadDbContext>(cs, null);
         sc.AddSingleton<Microsoft.EntityFrameworkCore.DbContextOptions>(sp => sp.GetRequiredService<Microsoft.EntityFrameworkCore.DbContextOptions<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>>());
         sc.AddScoped<IAggregateProvider<ICatalog, ICatalogAggregate>, AggregateProvider>();
+        // BE-159: AggregateProvider и BusAdapter зависят от AggregateCompletion. В проде его регистрирует Autofac-модуль
+        // DomainServices.RegisterDependencies, а тест собирает ServiceCollection вручную. Без этой строки:
+        // "Unable to resolve service for type '...AggregateCompletion'". Тот же класс, что BE-156 в Journal.
+        sc.AddScoped<Catalog.DomainServices.AggregateCompletion>();
         sc.AddScoped<IObserver<AggregateResult<ICatalog, ICatalogAnemicModel>>, BusAdapter>();
 
         var actor = new StubActor { ClientId = Guid.NewGuid() };
         sc.AddSingleton<IActorProvider>(actor);
         using var sp = sc.BuildServiceProvider();
+        // BE-159: тест пишет через event store, поэтому на свежей базе нужно применить ВСЕ цепочки миграций,
+        // а не только read (иначе 42P01 «отношение Commands.DomainEvents не существует»).
+        // EventStoreDbContext требует storeOptions из AddEventStorePostgres — вручную не собрать,
+        // поэтому миграции выполняем через тот же контейнер, что и сам тест.
+        using (var esScope = sp.CreateScope())
+        {
+            esScope.ServiceProvider.GetRequiredService<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>().Database.Migrate();
+        }
 
         // e2e: консьюмер подписан на шину
         var handler = new CatalogEventHandler(sp.GetRequiredService<IServiceScopeFactory>());

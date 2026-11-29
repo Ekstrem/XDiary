@@ -40,5 +40,5 @@ dotnet test AppleHealthGateway.Domain.Tests/AppleHealthGateway.Domain.Tests.cspr
 ## Связь с артефактами
 
 - Канвасы: `03-ddd/BC-AppleHealthGateway/01..05-*.md`
-- ADR: `04-architecture/ADL/adr-001.md`, `adr-012.md`
+- ADR: `04-architecture/ADL/accepted/adr-001.md`, `04-architecture/ADL/accepted/adr-012.md`
 - Бэклог: `5-tech-backlog/back-end/BE-008.md`

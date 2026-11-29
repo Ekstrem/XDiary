@@ -44,5 +44,5 @@ dotnet test Privacy.Domain.Tests/Privacy.Domain.Tests.csproj --configuration Rel
 ## Связь с артефактами
 
 - Канвасы: `03-ddd/BC-Privacy/01..05-*.md`
-- ADR: `04-architecture/ADL/adr-008.md`
+- ADR: `04-architecture/ADL/accepted/adr-008.md`
 - Бэклог: `5-tech-backlog/back-end/BE-010.md`

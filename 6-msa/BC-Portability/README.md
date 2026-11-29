@@ -40,5 +40,5 @@ dotnet test Portability.Domain.Tests/Portability.Domain.Tests.csproj --configura
 ## Связь с артефактами
 
 - Канвасы: `03-ddd/BC-Portability/01..05-*.md`
-- ADR: `04-architecture/ADL/adr-011.md`
+- ADR: `04-architecture/ADL/accepted/adr-011.md`
 - Бэклог: `5-tech-backlog/back-end/BE-011.md`

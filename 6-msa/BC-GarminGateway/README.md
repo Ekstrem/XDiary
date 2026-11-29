@@ -41,5 +41,5 @@ dotnet test GarminGateway.Domain.Tests/GarminGateway.Domain.Tests.csproj --confi
 ## Связь с артефактами
 
 - Канвасы: `03-ddd/BC-GarminGateway/01..05-*.md`
-- ADR: `04-architecture/ADL/adr-001.md`, `adr-012.md`
+- ADR: `04-architecture/ADL/accepted/adr-001.md`, `04-architecture/ADL/accepted/adr-012.md`
 - Бэклог: `5-tech-backlog/back-end/BE-007.md`

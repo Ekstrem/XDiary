@@ -40,5 +40,5 @@ dotnet test Partners.Domain.Tests/Partners.Domain.Tests.csproj --configuration R
 ## Связь с артефактами
 
 - Канвасы: `03-ddd/BC-Partners/01..05-*.md`
-- ADR: `04-architecture/ADL/adr-001.md`, `adr-002.md`
+- ADR: `04-architecture/ADL/accepted/adr-001.md`, `04-architecture/ADL/accepted/adr-002.md`
 - Бэклог: `5-tech-backlog/back-end/BE-003.md`
