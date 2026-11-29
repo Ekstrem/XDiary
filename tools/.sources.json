@@ -160,6 +160,11 @@
       "synced_at": "2026-11-13",
       "upstream": "tools/check_ports.py"
     },
+    "check_pragma_disable.py": {
+      "sha256": "9963cd32723a23ae5222f518fbfc64f065fe80aa68f597b9b21f7b4250d88e84",
+      "synced_at": "2026-11-24",
+      "upstream": "tools/check_pragma_disable.py"
+    },
     "check_probe_freshness.py": {
       "sha256": "e773defb443d74f6711ae1318d0a4bc963b4ee109bc413844701f183192d21d0",
       "synced_at": "2026-11-13",
@@ -201,8 +206,8 @@
       "upstream": "tools/check_schema.py"
     },
     "check_secrets.py": {
-      "sha256": "87aa6daa6be8166e1d0cce7a74543119197103dc7a37b11d0b793361ff9339de",
-      "synced_at": "2026-11-19",
+      "sha256": "c65320d2ddfa87d78e96fc9add0654521351e05b94b7dc9e758f1a1cfccae20f",
+      "synced_at": "2026-11-29",
       "upstream": "tools/check_secrets.py"
     },
     "check_service_auth.py": {
@@ -429,11 +434,6 @@
       "sha256": "6c8a2a96de67e74aad9ae478e655d5812ef16151c9e209e037ba6eb96213a64e",
       "synced_at": "2026-11-19",
       "upstream": "tools/wip.py"
-    },
-    "check_pragma_disable.py": {
-      "sha256": "9963cd32723a23ae5222f518fbfc64f065fe80aa68f597b9b21f7b4250d88e84",
-      "synced_at": "2026-11-24",
-      "upstream": "tools/check_pragma_disable.py"
     }
   },
   "upstream": "Ekstrem/LoopMaker"
