@@ -1,7 +1,9 @@
 // Обход S6: dotnet test в песочнице падает на testhost (Win32Exception 5).
 // Запускает xunit.console.dll (пакет xunit.runner.console) напрямую, без VSTest.
-// Для тестовых проектов на xUnit 2 (Microsoft.NET.Test.Sdk). Для новых проектов
-// предпочитайте templates/test-runner-v3 — там self-hosted xUnit v3 без внешнего раннера.
+// Для тестовых проектов на xUnit 2 (Microsoft.NET.Test.Sdk).
+// НЕ мигрировать существующие наборы 6-msa на xunit.v3 (@DR 2026-11-29 20:05): шаблон
+// test-runner-v3 в навыке edm-net — только для новых тестовых проектов в песочнице; здесь testhost
+// уже обходится этим раннером, миграция даст больше работы, чем снимет.
 //
 //   dotnet run --project tools/TestRunner -- <tests.dll> [<tests.dll> ...] [--report <dir>]
 //
