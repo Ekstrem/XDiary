@@ -21,7 +21,7 @@
       "upstream": "tools/chat_rotate.py"
     },
     "check_adr.py": {
-      "sha256": "803c711a0ee2ff11aaa01e959480a398a4d6a26fe4d8b295ab38a1f6c9c5fc39",
+      "sha256": "5664395ac3280d3f3ae6582e562c3074afb9a9182ebee7b4d0b43fb35f61febf",
       "synced_at": "2026-11-29",
       "upstream": "tools/check_adr.py"
     },
