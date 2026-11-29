@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="716" viewBox="0 0 1180 716" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="ah" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+<marker id="ahg" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#2E8B57"/></marker>
+<marker id="ahx" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#B33"/></marker>
+</defs>
+<rect width="1180" height="716" fill="#FFFFFF"/>
+<text x="40" y="32" font-size="18" font-weight="bold" fill="#222">ADR-038 · Вариант E — GitOps: ArgoCD на k3s-стенде (прод остаётся на VPS)</text>
+<text x="40" y="52" font-size="12" fill="#555">C4 Deployment. Зелёное «новое» — что добавляет вариант E; серое — как есть (вариант D для прода).</text>
+<rect x="40" y="106" width="210" height="450" rx="6" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="50" y="123" font-size="12" font-weight="bold" text-anchor="start" fill="#222">GitHub · repo + Actions</text>
+<rect x="56" y="130" width="178" height="50" rx="4" fill="#438DD5" stroke="#2E8B57" stroke-width="3"/>
+<text x="145.0" y="148.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">репо + k8s/</text>
+<text x="145.0" y="160.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">манифесты: Deployment,</text>
+<text x="145.0" y="172.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">Ingress (git = правда)</text>
+<rect x="190.0" y="134" width="38.0" height="16" rx="8" fill="#2E8B57" stroke="#2E8B57" stroke-width="1"/>
+<text x="209.0" y="146" font-size="10" font-weight="bold" text-anchor="middle" fill="#FFFFFF">новое</text>
+<rect x="56" y="188" width="178" height="40" rx="4" fill="#438DD5" stroke="#2E8B57" stroke-width="3"/>
+<text x="145.0" y="207.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">playbooks/</text>
+<text x="145.0" y="219.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">bootstrap VPS и узлов</text>
+<rect x="190.0" y="192" width="38.0" height="16" rx="8" fill="#2E8B57" stroke="#2E8B57" stroke-width="1"/>
+<text x="209.0" y="204" font-size="10" font-weight="bold" text-anchor="middle" fill="#FFFFFF">новое</text>
+<rect x="56" y="236" width="178" height="30" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="145.0" y="249.5" font-size="11" font-weight="bold" text-anchor="middle" fill="#FFFFFF">images.lock</text>
+<text x="145.0" y="261.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">digest</text>
+<rect x="56" y="274" width="178" height="30" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="145.0" y="293.5" font-size="11" font-weight="bold" text-anchor="middle" fill="#FFFFFF">Actions runner</text>
+<rect x="270" y="66" width="430" height="506" rx="10" fill="#EEF4FB" stroke="#7AA7D9" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="282" y="84" font-size="12" font-weight="bold" text-anchor="start" fill="#2E5C8A">Tailscale-сеть (ADR-015)</text>
+<text x="282" y="99" font-size="11" font-weight="normal" text-anchor="start" fill="#2E5C8A">прод: вариант D (Ansible + pull)</text>
+<rect x="290" y="106" width="390" height="450" rx="6" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="300" y="123" font-size="12" font-weight="bold" text-anchor="start" fill="#222">VPS-1 · прод (вариант D)</text>
+<rect x="306" y="130" width="358" height="40" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="485.0" y="149.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">конфиг-слой /opt</text>
+<text x="485.0" y="161.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">доставляется playbook'ом</text>
+<rect x="306" y="178" width="358" height="30" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="485.0" y="192.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">12 контейнеров</text>
+<text x="485.0" y="204.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">digest из images.lock</text>
+<rect x="306" y="216" width="358" height="30" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="485.0" y="235.5" font-size="11" font-weight="bold" text-anchor="middle" fill="#FFFFFF">postgres (БД на BC)</text>
+<rect x="720" y="66" width="440" height="506" rx="10" fill="#EEF4FB" stroke="#7AA7D9" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="732" y="84" font-size="12" font-weight="bold" text-anchor="start" fill="#2E5C8A">Домашняя сеть (Ethernet)</text>
+<text x="732" y="99" font-size="11" font-weight="normal" text-anchor="start" fill="#2E5C8A">тест-стенд: SUT + мониторинг</text>
+<rect x="740" y="106" width="400" height="450" rx="6" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="750" y="123" font-size="12" font-weight="bold" text-anchor="start" fill="#222">k3s · Orange Pi (тест-стенд)</text>
+<rect x="756" y="130" width="368" height="44" rx="4" fill="#FFFFFF" stroke="#444444" stroke-width="1.5"/>
+<text x="940.0" y="151.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#222222">OPi 5 Plus · control plane</text>
+<text x="940.0" y="163.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#555555">taint CriticalAddonsOnly</text>
+<rect x="756" y="182" width="368" height="50" rx="4" fill="#438DD5" stroke="#2E8B57" stroke-width="3"/>
+<text x="940.0" y="200.5" font-size="13" font-weight="bold" text-anchor="middle" fill="#FFFFFF">ArgoCD</text>
+<text x="940.0" y="212.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">watch git · selfHeal · prune</text>
+<text x="940.0" y="224.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">reconcile: дрейф невозможен</text>
+<rect x="1080.0" y="186" width="38.0" height="16" rx="8" fill="#2E8B57" stroke="#2E8B57" stroke-width="1"/>
+<text x="1099.0" y="198" font-size="10" font-weight="bold" text-anchor="middle" fill="#FFFFFF">новое</text>
+<rect x="756" y="246" width="368" height="50" rx="4" fill="#438DD5" stroke="#2E8B57" stroke-width="3"/>
+<text x="940.0" y="264.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">OPi 5 · worker (SUT)</text>
+<text x="940.0" y="276.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">XDiary-сервисы (манифесты k8s/)</text>
+<text x="940.0" y="288.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">образы multi-arch по digest</text>
+<rect x="1080.0" y="250" width="38.0" height="16" rx="8" fill="#2E8B57" stroke="#2E8B57" stroke-width="1"/>
+<text x="1099.0" y="262" font-size="10" font-weight="bold" text-anchor="middle" fill="#FFFFFF">новое</text>
+<rect x="756" y="306" width="368" height="50" rx="4" fill="#438DD5" stroke="#2E8B57" stroke-width="3"/>
+<text x="940.0" y="324.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">Prometheus + Grafana</text>
+<text x="940.0" y="336.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">скрейп SUT и прода (Tailscale)</text>
+<text x="940.0" y="348.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">k6 remote-write (TE-010)</text>
+<rect x="1080.0" y="310" width="38.0" height="16" rx="8" fill="#2E8B57" stroke="#2E8B57" stroke-width="1"/>
+<text x="1099.0" y="322" font-size="10" font-weight="bold" text-anchor="middle" fill="#FFFFFF">новое</text>
+<rect x="756" y="364" width="368" height="36" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="940.0" y="381.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">postgres вне кластера</text>
+<text x="940.0" y="393.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">(pg-host — узлы stateless)</text>
+<rect x="756" y="412" width="368" height="36" rx="4" fill="#999999" stroke="#777777" stroke-width="1.5"/>
+<text x="940.0" y="429.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">k6 (laptop)</text>
+<text x="940.0" y="441.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#F2F2F2">нагрузка извне кластера</text>
+<path d="M234,208 L264,208 L264,150 L306,150" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M234,251 L244,251 L244,340 L282,340 L282,193 L306,193" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M234,155 L256,155 L256,61 L730,61 L730,207 L756,207" fill="none" stroke="#2E8B57" stroke-width="1.8" marker-end="url(#ahg)"/>
+<path d="M920,232 L920,246" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M960,306 L960,296" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M756,331 L708,331 L708,193 L664,193" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="40" y="612" font-size="12" font-weight="bold" text-anchor="start" fill="#222">Легенда:</text>
+<rect x="115" y="600" width="34" height="18" rx="3" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="157" y="614" font-size="11" font-weight="normal" text-anchor="start" fill="#222">deployment-узел</text>
+<rect x="285" y="600" width="34" height="18" rx="3" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="327" y="614" font-size="11" font-weight="normal" text-anchor="start" fill="#222">контейнер</text>
+<rect x="410" y="600" width="34" height="18" rx="3" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="452" y="614" font-size="11" font-weight="normal" text-anchor="start" fill="#222">host-процесс (systemd/journald)</text>
+<rect x="640" y="600" width="34" height="18" rx="3" fill="#999999" stroke="#777" stroke-width="1.5"/>
+<text x="682" y="614" font-size="11" font-weight="normal" text-anchor="start" fill="#222">внешняя система</text>
+<rect x="805" y="600" width="34" height="18" rx="3" fill="#EEF4FB" stroke="#7AA7D9" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="847" y="614" font-size="11" font-weight="normal" text-anchor="start" fill="#222">сеть (Tailscale)</text>
+<rect x="40" y="624" width="34" height="18" rx="3" fill="#FFFFFF" stroke="#2E8B57" stroke-width="3"/>
+<text x="82" y="638" font-size="11" font-weight="normal" text-anchor="start" fill="#222">новое в варианте</text>
+<path d="M210,633 L244,633" fill="none" stroke="#B33" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ahx)"/>
+<text x="252" y="638" font-size="11" font-weight="normal" text-anchor="start" fill="#222">связи нет (красный ✕ на линии)</text>
+<circle cx="500.0" cy="634" r="12" fill="#08427B"/><path d="M478.0,676 C478.0,648 522.0,648 522.0,676 Z" fill="#08427B"/>
+<text x="530" y="638" font-size="11" font-weight="normal" text-anchor="start" fill="#222">человек (C4 Person)</text>
+<text x="40" y="662" font-size="11" font-weight="normal" text-anchor="start" fill="#666" font-style="italic">C4 Deployment: контейнеры внутри deployment-узлов. Позиции элементов одинаковы во всех четырёх схемах — сравнивайте только дельту (зелёное).</text>
+</svg>
