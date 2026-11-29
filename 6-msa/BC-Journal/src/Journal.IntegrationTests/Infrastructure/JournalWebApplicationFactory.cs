@@ -37,8 +37,38 @@ public sealed class JournalWebApplicationFactory : WebApplicationFactory<Program
         foreach (var pair in _previousEnvironment) Environment.SetEnvironmentVariable(pair.Key, pair.Value);
     }
 
+    /// <summary>
+    /// Абсолютный content root проекта <c>Journal.Api</c>, вычисленный ОТ СБОРКИ ТЕСТОВ.
+    /// Не ищет .sln вверх по дереву — единственная зависимость: тесты и Api лежат в одном <c>src/</c>.
+    /// </summary>
+    public static string ResolveApiContentRoot()
+    {
+        // Идём вверх от каталога сборки тестов, пока не найдём каталог, где лежит Journal.Api.csproj.
+        // Не привязываемся к числу уровней: при обычной сборке это bin/Release/net8.0/, но OutDir может
+        // быть и другим (например -p:OutDir=bin/Release8/) — подсчёт «4 уровня» тогда молча даст неверный путь.
+        var dir = new DirectoryInfo(Path.GetDirectoryName(typeof(JournalWebApplicationFactory).Assembly.Location)!);
+        for (var i = 0; i < 8 && dir is not null; i++, dir = dir.Parent)
+        {
+            var candidate = Path.Combine(dir.FullName, "Journal.Api");
+            if (File.Exists(Path.Combine(candidate, "Journal.Api.csproj")))
+            {
+                return candidate;
+            }
+        }
+
+        throw new DirectoryNotFoundException(
+            $"Content root Journal.Api не найден: поднимались на 8 уровней от сборки тестов " +
+            $"({typeof(JournalWebApplicationFactory).Assembly.Location}) и не встретили каталог Journal.Api/Journal.Api.csproj. " +
+            "Тесты и Journal.Api должны лежать в одном каталоге src/.");
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
+        // BE-157 (@DR 2026-11-29 09:43): content root задаём ЯВНО, абсолютным путём от сборки тестов.
+        // По умолчанию WebApplicationFactory ищет {Context}.sln вверх — скрытая зависимость от формы дерева:
+        // на другой машине (сторонняя генерация, другой способ сборки) падает DirectoryNotFoundException.
+        // UseSolutionRelativeContentRoot не подходит: он сам ищет .sln и зависимость сохраняет.
+        builder.UseContentRoot(ResolveApiContentRoot());
         builder.UseSetting("Logging:LogLevel:Default", "None");
         builder.UseSetting("Logging:EventLog:LogLevel:Default", "None");
         builder.ConfigureLogging(logging => logging.ClearProviders());
