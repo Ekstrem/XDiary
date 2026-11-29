@@ -52,9 +52,15 @@ def git(*a, cwd='.'):
 
 
 def creation_date(path, root):
-    """Дата создания файла по git (--diff-filter=A); fallback — mtime."""
+    """Дата создания файла по git (--follow --diff-filter=A; переименование не меняет дату).
+
+    ADL разложен по папкам статусов (владелец 2026-11-29): без --follow git на новом
+    пути не найдёт A-коммит (файл добавлен на старом пути) и вернёт дату переезда —
+    старые ADR стали бы «новыми» и гейт покраснел бы на истории.
+    """
     rel = os.path.relpath(path, root).replace(os.sep, '/')
-    out = git('log', '--diff-filter=A', '--format=%cs', '--', rel, cwd=root).strip().splitlines()
+    out = git('log', '--follow', '--diff-filter=A', '--format=%cs', '--', rel,
+              cwd=root).strip().splitlines()
     if out and DATE.search(out[-1]):
         return out[-1].strip()
     import datetime
@@ -81,7 +87,8 @@ def classify(value):
 
 
 def adr_files(root):
-    return sorted(glob.glob(os.path.join(root, '04-architecture', 'ADL', 'adr-*.md')))
+    return sorted(glob.glob(os.path.join(root, '04-architecture', 'ADL', '**', 'adr-*.md'),
+                            recursive=True))
 
 
 def registry_path(root):

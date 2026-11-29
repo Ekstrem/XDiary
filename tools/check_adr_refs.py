@@ -37,9 +37,14 @@ SCAN_DIRS = ('7-deploy', '5-tech-backlog/devops', 'tools')
 ARCH_DIR = ('04-architecture',)
 
 
+def _adr_paths(root):
+    """Все ADR под ADL, рекурсивно (раскладка по папкам статусов, владелец 2026-11-29)."""
+    return glob.glob(os.path.join(root, '04-architecture', 'ADL', '**', 'adr-*.md'), recursive=True)
+
+
 def adr_status_map(root):
     out = {}
-    for path in glob.glob(os.path.join(root, '04-architecture', 'ADL', 'adr-*.md')):
+    for path in _adr_paths(root):
         m = re.search(r'adr-(\d{3})\.md$', os.path.basename(path))
         if not m:
             continue
@@ -77,7 +82,7 @@ def scan(root, statuses=None, dirs=None):
 def adr_status_raw(root):
     """номер -> сырой текст статуса (нужен, чтобы отличить «заменено ADR-NNN» от «отклонено»)."""
     out = {}
-    for path in glob.glob(os.path.join(root, '04-architecture', 'ADL', 'adr-*.md')):
+    for path in _adr_paths(root):
         m = re.search(r'adr-(\d{3})\.md$', os.path.basename(path))
         if not m:
             continue
@@ -95,7 +100,7 @@ def accepted_refs_rejected(root):
     statuses = adr_status_map(root)
     raw = adr_status_raw(root)
     problems, stale = [], []
-    for path in glob.glob(os.path.join(root, '04-architecture', 'ADL', 'adr-*.md')):
+    for path in _adr_paths(root):
         m = re.search(r'adr-(\d{3})\.md$', os.path.basename(path))
         if not m:
             continue

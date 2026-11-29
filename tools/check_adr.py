@@ -117,10 +117,16 @@ def check_file(path, strict=False):
 
 
 def iter_adrs(adr_dir):
-    for name in sorted(os.listdir(adr_dir)):
-        low = name.lower()
-        if low.startswith("adr-") and low.endswith(".md") and "template" not in low:
-            yield name, os.path.join(adr_dir, name)
+    """Рекурсивный обход: ADL разложен по папкам статусов (владелец 2026-11-29).
+
+    Возвращает (базовое имя, полный путь). Базовое имя (adr-NNN.md) — стабильный
+    ключ для --range и реестра; папка статуса в name не участвует.
+    """
+    for dirpath, _dirs, files in os.walk(adr_dir):
+        for name in sorted(files):
+            low = name.lower()
+            if low.startswith("adr-") and low.endswith(".md") and "template" not in low:
+                yield name, os.path.join(dirpath, name)
 
 
 CUTOFF_DEFAULT = "2026-11-08"   # ADR, созданные раньше, грандфазерятся (warning, не error)
@@ -132,9 +138,13 @@ def parse_creation_log(text):
     Возвращает путь → epoch ПЕРВОГО появления (A — добавлен, R — переименован).
     Для R в name-status две строки-пути (старый и новый) — учитываем оба, иначе
     переименованный старый ADR считался бы новым и молча получал error (@AR 09:26 п.3).
+    Переход на папки статусов (владелец 2026-11-29): у НОВОГО пути после R-коммита
+    нет более ранней записи, поэтому без шага 2 его датой становился день переезда —
+    все старые ADR стали бы «новыми». Шаг 2 переносит дату со старого пути на новый.
     """
     m = {}
     ts = None
+    renames = []
     for line in text.splitlines():
         if line.startswith("@@"):
             ts = int(line[2:].strip() or 0)
@@ -142,9 +152,17 @@ def parse_creation_log(text):
         if not line.strip() or ts is None:
             continue
         parts = line.split("\t")
-        for p in parts[1:]:
+        status = parts[0]
+        paths = parts[1:]
+        if status.startswith("R") and len(paths) >= 2:
+            renames.append((paths[0], paths[1]))
+        for p in paths:
             if p.endswith(".md"):
                 m[p] = min(m.get(p, ts), ts)
+    # R: переименование не меняет дату создания — переносим дату старого пути на новый.
+    for old, new in renames:
+        if old in m and (new not in m or m[old] < m[new]):
+            m[new] = m[old]
     return m
 
 
