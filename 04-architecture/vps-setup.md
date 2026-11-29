@@ -206,5 +206,5 @@ sudo dpkg-reconfigure -plow unattended-upgrades   # включить security-о
 
 ## Связанные артефакты
 - `vm-sizing.md` — расчёт ресурсов (4 vCPU / 6 ГБ / 80 ГБ суммарно).
-- `ADL/adr-009.md` — развёртывание на двух ВМ.
-- `ADL/adr-008.md` — аутентификация (JWT + PIN).
+- `ADL/accepted/adr-009.md` — развёртывание на двух ВМ.
+- `ADL/accepted/adr-008.md` — аутентификация (JWT + PIN).
