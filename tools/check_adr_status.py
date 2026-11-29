@@ -52,11 +52,34 @@ def git(*a, cwd='.'):
 
 
 def creation_date(path, root):
-    """Дата создания файла по git (--diff-filter=A); fallback — mtime."""
+    """Дата создания: git (--follow) → поле «Дата» → mtime (AR 2026-11-29).
+
+    Перенос в подпапку не должен делать ADR «новым»: берём МИНИМУМ
+    из git-даты и поля «Дата» в файле.
+    """
     rel = os.path.relpath(path, root).replace(os.sep, '/')
-    out = git('log', '--diff-filter=A', '--format=%cs', '--', rel, cwd=root).strip().splitlines()
+    out = git('log', '--follow', '--diff-filter=A', '--format=%cs', '--', rel, cwd=root).strip().splitlines()
+    git_date = None
     if out and DATE.search(out[-1]):
-        return out[-1].strip()
+        git_date = out[-1].strip()
+
+    # Поле «Дата» в файле — оригинальная дата (не меняется при переносе)
+    file_date = None
+    try:
+        for line in open(path, encoding='utf-8', errors='replace').read().splitlines():
+            dm = re.search(r'\*\*Дата:\*\*\s*(\d{4}-\d{2}-\d{2})', line)
+            if dm:
+                file_date = dm.group(1)
+                break
+    except OSError:
+        pass
+
+    if git_date and file_date:
+        return min(git_date, file_date)
+    if git_date:
+        return git_date
+    if file_date:
+        return file_date
     import datetime
     return datetime.date.fromtimestamp(os.path.getmtime(path)).isoformat()
 
@@ -81,7 +104,7 @@ def classify(value):
 
 
 def adr_files(root):
-    return sorted(glob.glob(os.path.join(root, '04-architecture', 'ADL', 'adr-*.md')))
+    return sorted(glob.glob(os.path.join(root, '04-architecture', 'ADL', '**', 'adr-*.md'), recursive=True))
 
 
 def registry_path(root):
@@ -112,8 +135,21 @@ def scan(root, canon=CANON_DEFAULT):
         if base is None:
             violations.append((rel, "статус вне словаря: %r" % (status or '— отсутствует')))
             continue
+        # Дата в отдельной строке «Дата:» тоже считается (AR 2026-11-29:
+        # старые ADR имеют статус и дату на разных строках)
+        file_date = None
+        try:
+            for line in open(path, encoding='utf-8', errors='replace').read().splitlines():
+                dm = re.search(r'\*\*Дата:\*\*\s*(\d{4}-\d{2}-\d{2})', line)
+                if dm:
+                    file_date = dm.group(1)
+                    break
+        except OSError:
+            pass
         low = (status or '').lower()
-        if base in ('Принято', 'Пересмотрен', 'Отменён') and not DATE.search(status or ''):
+        if (base in ('Принято', 'Пересмотрен', 'Отменён')
+                and not DATE.search(status or '')
+                and not file_date):
             violations.append((rel, "%s без даты: %r" % (base, status)))
         if base == 'Пересмотрен' and not ADR_REF.search(status or ''):
             violations.append((rel, "Пересмотрен без ссылки на ADR: %r" % status))
