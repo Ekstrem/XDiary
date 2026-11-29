@@ -1,4 +1,4 @@
-# AGENTS.md — XDiary
+﻿# AGENTS.md — XDiary
 
 Приватный дневник пары (PWA + микросервисы). Подробности продукта — `README.md`,
 путь по инкрементам — `01-user-stories/backlog.md`, домен — `03-ddd/`.
