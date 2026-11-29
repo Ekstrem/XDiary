@@ -45,5 +45,5 @@ dotnet build ApiGateway.csproj --configuration Release
 
 ## Связь с артефактами
 
-- ADR: `04-architecture/ADL/adr-006.md`, `adr-007.md`, `adr-008.md`
+- ADR: `04-architecture/ADL/accepted/adr-006.md`, `04-architecture/ADL/superseded/adr-007.md`, `04-architecture/ADL/accepted/adr-008.md`
 - Бэклог: `5-tech-backlog/back-end/BE-012.md`
