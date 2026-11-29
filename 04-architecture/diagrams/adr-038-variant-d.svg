@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="716" viewBox="0 0 1180 716" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="ah" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+<marker id="ahg" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#2E8B57"/></marker>
+<marker id="ahx" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#B33"/></marker>
+</defs>
+<rect width="1180" height="716" fill="#FFFFFF"/>
+<text x="40" y="32" font-size="18" font-weight="bold" fill="#222">ADR-038 · Вариант D — гибрид: Ansible для конфиг-слоя + --check в CI (предложен)</text>
+<text x="40" y="52" font-size="12" fill="#555">C4 Deployment. Серое — как есть; зелёное «новое» — дельта варианта; красный пунктир ✕ — чего вариант не даёт.</text>
+<rect x="50" y="106" width="250" height="450" rx="6" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="60" y="123" font-size="12" font-weight="bold" text-anchor="start" fill="#222">GitHub · repo + Actions</text>
+<rect x="66" y="130" width="218" height="64" rx="4" fill="#438DD5" stroke="#2E8B57" stroke-width="3"/>
+<text x="175.0" y="149.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">7-deploy/ (репо)</text>
+<text x="175.0" y="161.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">deploy.sh · update.sh · systemd/</text>
+<text x="175.0" y="173.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">provision-vps* · rotate-db</text>
+<text x="175.0" y="185.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">+ playbooks/ (роли хостов)</text>
+<rect x="240.0" y="134" width="38.0" height="16" rx="8" fill="#2E8B57" stroke="#2E8B57" stroke-width="1"/>
+<text x="259.0" y="146" font-size="10" font-weight="bold" text-anchor="middle" fill="#FFFFFF">новое</text>
+<rect x="66" y="202" width="218" height="34" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="175.0" y="217.5" font-size="11" font-weight="bold" text-anchor="middle" fill="#FFFFFF">workflows: release</text>
+<text x="175.0" y="229.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">образы всех сервисов с одного коммита</text>
+<rect x="66" y="244" width="100" height="30" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="116.0" y="257.5" font-size="11" font-weight="bold" text-anchor="middle" fill="#FFFFFF">images.lock</text>
+<text x="116.0" y="269.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">digest</text>
+<rect x="174" y="244" width="110" height="30" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="229.0" y="263.5" font-size="11" font-weight="bold" text-anchor="middle" fill="#FFFFFF">Actions runner</text>
+<rect x="66" y="356" width="218" height="60" rx="4" fill="#438DD5" stroke="#2E8B57" stroke-width="3"/>
+<text x="175.0" y="373.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">ansible-playbook</text>
+<text x="175.0" y="385.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">идемпотентный конфиг-слой;</text>
+<text x="175.0" y="397.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">SSH, отдельный ключ</text>
+<text x="175.0" y="409.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">(отступление от ADR-020)</text>
+<rect x="240.0" y="360" width="38.0" height="16" rx="8" fill="#2E8B57" stroke="#2E8B57" stroke-width="1"/>
+<text x="259.0" y="372" font-size="10" font-weight="bold" text-anchor="middle" fill="#FFFFFF">новое</text>
+<rect x="66" y="426" width="218" height="56" rx="4" fill="#438DD5" stroke="#2E8B57" stroke-width="3"/>
+<text x="175.0" y="441.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">ansible --check</text>
+<text x="175.0" y="453.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">1×/сутки в CI по расписанию;</text>
+<text x="175.0" y="465.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">расхождение хост↔репо</text>
+<text x="175.0" y="477.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">= красный прогон с диффом</text>
+<rect x="240.0" y="430" width="38.0" height="16" rx="8" fill="#2E8B57" stroke="#2E8B57" stroke-width="1"/>
+<text x="259.0" y="442" font-size="10" font-weight="bold" text-anchor="middle" fill="#FFFFFF">новое</text>
+<rect x="330" y="66" width="830" height="506" rx="10" fill="#EEF4FB" stroke="#7AA7D9" stroke-width="1.5" stroke-dasharray="6 4"/>
+<text x="342" y="84" font-size="12" font-weight="bold" text-anchor="start" fill="#2E5C8A">Tailscale-сеть (ADR-015)</text>
+<text x="342" y="99" font-size="11" font-weight="normal" text-anchor="start" fill="#2E5C8A">SSH для конфиг-слоя и pull для релизов — внутри сети</text>
+<rect x="350" y="106" width="420" height="450" rx="6" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="360" y="123" font-size="12" font-weight="bold" text-anchor="start" fill="#222">VPS-1 · прод · rootless podman</text>
+<rect x="790" y="106" width="350" height="450" rx="6" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="800" y="123" font-size="12" font-weight="bold" text-anchor="start" fill="#222">VPS-2 · dev + бэкап-таргет</text>
+<rect x="366" y="130" width="388" height="50" rx="4" fill="#438DD5" stroke="#2E8B57" stroke-width="3"/>
+<text x="560.0" y="154.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">конфиг-слой /opt</text>
+<text x="560.0" y="166.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">доставляется playbook'ом</text>
+<rect x="710.0" y="134" width="38.0" height="16" rx="8" fill="#2E8B57" stroke="#2E8B57" stroke-width="1"/>
+<text x="729.0" y="146" font-size="10" font-weight="bold" text-anchor="middle" fill="#FFFFFF">новое</text>
+<rect x="366" y="188" width="388" height="34" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="560.0" y="204.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">12 контейнеров</text>
+<text x="560.0" y="216.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">образы по digest из images.lock (ADR-022/027)</text>
+<rect x="366" y="230" width="200" height="56" rx="4" fill="#FFFFFF" stroke="#444444" stroke-width="1.5"/>
+<text x="466.0" y="251.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#222222">cron / timer 15 мин</text>
+<text x="466.0" y="263.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#555555">pull :single-&lt;SHA&gt;</text>
+<text x="466.0" y="275.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#555555">по images.lock</text>
+<rect x="578" y="230" width="176" height="56" rx="4" fill="#FFFFFF" stroke="#444444" stroke-width="1.5"/>
+<text x="666.0" y="251.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#222222">systemd --user</text>
+<text x="666.0" y="263.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#555555">heal-network</text>
+<text x="666.0" y="275.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#555555">heal-watch</text>
+<rect x="366" y="296" width="388" height="40" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="560.0" y="315.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">postgres (БД на BC)</text>
+<text x="560.0" y="327.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">пароли: .env (${DBPW_*}) + rotate-db</text>
+<rect x="806" y="130" width="318" height="50" rx="4" fill="#438DD5" stroke="#2E8B57" stroke-width="3"/>
+<text x="965.0" y="154.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">dev-стек (тот же)</text>
+<text x="965.0" y="166.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">конфигурируется той же ролью</text>
+<rect x="1080.0" y="134" width="38.0" height="16" rx="8" fill="#2E8B57" stroke="#2E8B57" stroke-width="1"/>
+<text x="1099.0" y="146" font-size="10" font-weight="bold" text-anchor="middle" fill="#FFFFFF">новое</text>
+<rect x="806" y="188" width="318" height="34" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="965.0" y="209.5" font-size="11" font-weight="bold" text-anchor="middle" fill="#FFFFFF">бэкапы: pg_dump (02:30)</text>
+<path d="M166,274 L166,320 L305,320 L305,196 L366,196" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M284,386 L316,386 L316,155 L366,155" fill="none" stroke="#2E8B57" stroke-width="1.8" marker-end="url(#ahg)"/>
+<path d="M284,454 L325,454 L325,440 L350,440" fill="none" stroke="#2E8B57" stroke-width="1.8" marker-end="url(#ahg)"/>
+<text x="430" y="434" font-size="10" font-weight="normal" text-anchor="start" fill="#2E8B57">дрейф = красный CI (--check)</text>
+<text x="40" y="612" font-size="12" font-weight="bold" text-anchor="start" fill="#222">Легенда:</text>
+<rect x="115" y="600" width="34" height="18" rx="3" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="157" y="614" font-size="11" font-weight="normal" text-anchor="start" fill="#222">deployment-узел</text>
+<rect x="285" y="600" width="34" height="18" rx="3" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="327" y="614" font-size="11" font-weight="normal" text-anchor="start" fill="#222">контейнер</text>
+<rect x="410" y="600" width="34" height="18" rx="3" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="452" y="614" font-size="11" font-weight="normal" text-anchor="start" fill="#222">host-процесс (systemd/journald)</text>
+<rect x="640" y="600" width="34" height="18" rx="3" fill="#999999" stroke="#777" stroke-width="1.5"/>
+<text x="682" y="614" font-size="11" font-weight="normal" text-anchor="start" fill="#222">внешняя система</text>
+<rect x="805" y="600" width="34" height="18" rx="3" fill="#EEF4FB" stroke="#7AA7D9" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="847" y="614" font-size="11" font-weight="normal" text-anchor="start" fill="#222">сеть (Tailscale)</text>
+<rect x="40" y="624" width="34" height="18" rx="3" fill="#FFFFFF" stroke="#2E8B57" stroke-width="3"/>
+<text x="82" y="638" font-size="11" font-weight="normal" text-anchor="start" fill="#222">новое в варианте</text>
+<path d="M210,633 L244,633" fill="none" stroke="#B33" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ahx)"/>
+<text x="252" y="638" font-size="11" font-weight="normal" text-anchor="start" fill="#222">связи нет (красный ✕ на линии)</text>
+<circle cx="500.0" cy="634" r="12" fill="#08427B"/><path d="M478.0,676 C478.0,648 522.0,648 522.0,676 Z" fill="#08427B"/>
+<text x="530" y="638" font-size="11" font-weight="normal" text-anchor="start" fill="#222">человек (C4 Person)</text>
+<text x="40" y="662" font-size="11" font-weight="normal" text-anchor="start" fill="#666" font-style="italic">C4 Deployment: контейнеры внутри deployment-узлов. Позиции элементов одинаковы во всех четырёх схемах — сравнивайте только дельту (зелёное).</text>
+</svg>
