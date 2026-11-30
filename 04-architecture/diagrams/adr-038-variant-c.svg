@@ -26,8 +26,8 @@
 <text x="229.0" y="263.5" font-size="11" font-weight="bold" text-anchor="middle" fill="#FFFFFF">Actions runner</text>
 <rect x="66" y="356" width="218" height="60" rx="4" fill="#438DD5" stroke="#2E8B57" stroke-width="3"/>
 <text x="175.0" y="373.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">ansible-playbook</text>
-<text x="175.0" y="385.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">идемпотентный конфиг-слой;</text>
-<text x="175.0" y="397.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">SSH, отдельный ключ</text>
+<text x="175.0" y="385.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">все среды: vps1 · vps2 ·</text>
+<text x="175.0" y="397.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">узлы k3s; SSH, отдельный ключ</text>
 <text x="175.0" y="409.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">(отступление от ADR-020)</text>
 <rect x="240.0" y="360" width="38.0" height="16" rx="8" fill="#2E8B57" stroke="#2E8B57" stroke-width="1"/>
 <text x="259.0" y="372" font-size="10" font-weight="bold" text-anchor="middle" fill="#FFFFFF">новое</text>
