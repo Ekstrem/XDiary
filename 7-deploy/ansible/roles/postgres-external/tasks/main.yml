@@ -1,0 +1,46 @@
+---
+# postgres-external — Service ExternalName + Endpoints на внешний PG (план §5.4).
+# Манифесты применяются с server-узла через k3s kubectl.
+- name: Каталог манифестов на server
+  ansible.builtin.file:
+    path: /tmp/xdiary-k8s
+    state: directory
+    mode: "0755"
+  become: true
+
+- name: Манифест postgres-external
+  ansible.builtin.copy:
+    dest: /tmp/xdiary-k8s/postgres-external.yml
+    mode: "0644"
+    content: |
+      apiVersion: v1
+      kind: Service
+      metadata:
+        name: postgres-external
+        namespace: default
+      spec:
+        type: ExternalName
+        externalName: {{ pg_external_ip }}
+      ---
+      apiVersion: v1
+      kind: Endpoints
+      metadata:
+        name: postgres-external
+        namespace: default
+      subsets:
+        - addresses:
+            - ip: {{ pg_external_ip }}
+          ports:
+            - port: {{ pg_external_port }}
+  become: true
+
+- name: Применить манифест postgres-external
+  ansible.builtin.command: "k3s kubectl apply -f /tmp/xdiary-k8s/postgres-external.yml"
+  register: apply_res
+  changed_when: "'configured' in apply_res.stdout or 'created' in apply_res.stdout"
+  become: true
+
+- name: Service postgres-external существует
+  ansible.builtin.command: "k3s kubectl get service postgres-external -o name"
+  changed_when: false
+  become: true

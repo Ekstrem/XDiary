@@ -1,0 +1,44 @@
+---
+# site.yml — применение k3s-пилота (ADR-038 §3.4 гейты 2–3).
+# Сначала dry-run: ansible-playbook -i inventory/hosts.yml site.yml --check --diff
+- name: base-os на всех узлах
+  hosts: k3s_nodes
+  become: true
+  roles:
+    - base-os
+
+- name: k3s server
+  hosts: k3s_servers
+  become: true
+  roles:
+    - k3s-server
+
+- name: k3s agents
+  hosts: k3s_agents
+  become: true
+  roles:
+    - k3s-agent
+
+- name: Traefik (на server-узле)
+  hosts: k3s_servers
+  become: true
+  roles:
+    - traefik
+
+- name: ArgoCD (на server-узле)
+  hosts: k3s_servers
+  become: true
+  roles:
+    - argocd
+
+- name: Monitoring (на server-узле)
+  hosts: k3s_servers
+  become: true
+  roles:
+    - monitoring
+
+- name: Внешний PostgreSQL
+  hosts: k3s_servers
+  become: true
+  roles:
+    - postgres-external
