@@ -5,77 +5,23 @@
 #   sudo caddy validate --config /etc/caddy/Caddyfile
 #   sudo systemctl reload caddy
 #
-# Отличие от dev: на проде нет явного обработчика корня — всё уходит в API-шлюз.
-# Это зафиксированное состояние (снято с машины), а НЕ рекомендация.
-# ФАКТ (проверено 2026-11-13, DO-067): `GET /` и `/js/app.js` на проде отдают **401**
-# с `WWW-Authenticate: Bearer` — это Kestrel deny-by-default (ADR-026), а не 502:
-# раньше шлюз отвечал 502, после выкатки fallback-политики отвечает 401. Прежняя
-# формулировка «отдаёт 502» устарела и врала тому, кто читал файл как источник правды.
-# Фронт (PWA) на проде — GitHub Pages, поэтому пользователи на `/` не ходят.
+# 2026-11-30 (инцидент прод-502): сайт HTTPS `xdiary-vps1.taile0b6ee.ts.net` на :443
+# УБРАН — порт 443 занят tailscaled (Funnel), Caddy падал «listen tcp :443: bind:
+# address already in use» (юнит `failed` с 2026-11-28 22:04). Публичный вход идёт
+# Funnel (443) -> Caddy :8081 -> APIM 18082. Раньше файл держал ДВА сайта (443 с TLS
+# + 8081 HTTP); 443-сайт был дублем 8081-сайта и конфликтовал с Funnel — оставлен
+# только :8081 (см. runbooks/apim.md «Инцидент прод-502 после ребута (2026-11-30)»).
+#
+# DO-062 (2026-11-11): access-log обязателен (`log` -> stdout -> journald).
+# DO-106 (2026-11-06): CORS на краю. Без этого браузер не пускал пользователя:
+# preflight (`OPTIONS` с `Origin`) уходил в APIM и получал 401, а в ответах не было
+# `Access-Control-Allow-Origin` — фронт на `https://ekstrem.github.io` (другой origin)
+# читал это как «Нет связи с сервером». HOTFIX на краю: preflight отвечаем здесь,
+# заголовок добавляем ко всем ответам. Снять после включения CORS в APIM (DO-106 п.1).
+# ADR-030: `/health` — liveness края, отдаёт Caddy (`respond "ok" 200`), не приложение.
+# DO-076: публичный вход через APIM-gateway (127.0.0.1:18082).
 
-xdiary-vps1.taile0b6ee.ts.net {
-	tls /etc/caddy/xdiary-vps1.taile0b6ee.ts.net.crt /etc/caddy/xdiary-vps1.taile0b6ee.ts.net.key
-
-	# ЗАСЛОНКА ОТКЛЮЧЕНА 2026-11-10: попытка `@clients_list method GET && path /api/v1/clients*`
-	# -> `respond 404` дала 404 на ВСЁ через Caddy (включая `/health`), то есть ломала внешний вход.
-	# Откатено на проде из `/etc/caddy/Caddyfile.bak-do` (после отката: /health 200, /clients 401,
-	# POST /clients 400). Причина перехвата не выяснена — нужен разбор `caddy adapt` на тестовом порту.
-	# Список клиентов и так закрыт на двух слоях: шлюз 401 (ADR-026) + маршрут удалён в BC-Client (BE-064).
-	# Вернуть только вместе с проверкой на отдельном порту, не на живом 443.
-
-	# DO-062 (2026-11-11): access-log обязателен, иначе на вопрос «были ли внешние
-	# обращения к X» ответить нечем — ровно так PII-инцидент 2026-11-10 остался без
-	# фактов (в Caddyfile директивы `log` не было, Funnel своих логов не пишет).
-	# `log` без аргументов пишет в stdout -> journald, отдельных прав/файлов не нужно.
-	log
-
-	# DO-076 шаг 3 (2026-11-05): публичный вход переведён на APIM-gateway.
-	# `/health` остаётся на YARP: в APIM маршрута `/health` нет (404), а внешняя
-	# проверка требует 200 — поэтому health идёт мимо APIM, как и раньше.
-	# ADR-030 (Принято 2026-11-05): `/health` — liveness КРАЯ, его отдаёт Caddy,
-	# а не приложение. Раньше здесь стоял прокси в YARP на :8080 (строка удалена) — то есть
-	# единственная оставшаяся публичная нагрузка YARP. Ответ отличается заголовком
-	# `Server: Caddy` вместо `Server: Kestrel` — по нему и проверяется, что прокси нет.
-	# DO-106 (2026-11-06): CORS на краю. Без этого браузер не пускал пользователя:
-	# preflight (`OPTIONS` с `Origin`) уходил в APIM и получал **401**, а в ответах
-	# не было `Access-Control-Allow-Origin` — фронт на `https://ekstrem.github.io`
-	# (другой origin) читал это как «Нет связи с сервером», хотя бэкенд жив.
-	# HOTFIX на краю: пока CORS не включён в самом APIM (правильное место, DO-106 п.1),
-	# preflight отвечаем здесь, а заголовок добавляем ко всем ответам.
-	# Снять после включения CORS в APIM, чтобы политика не жила в двух местах.
-	@preflight method OPTIONS
-	handle @preflight {
-		header Access-Control-Allow-Origin "https://ekstrem.github.io"
-		header Access-Control-Allow-Methods "GET, POST, PUT, PATCH, DELETE, OPTIONS"
-		header Access-Control-Allow-Headers "authorization, content-type, accept, x-requested-with"
-		header Access-Control-Max-Age "600"
-		header Vary "Origin"
-		respond "" 204
-	}
-	header {
-		Access-Control-Allow-Origin "https://ekstrem.github.io"
-		Access-Control-Expose-Headers "content-type, www-authenticate"
-		Vary "Origin"
-	}
-
-	handle /health* {
-		respond "ok" 200
-	}
-
-	handle {
-		reverse_proxy 127.0.0.1:18082
-	}
-}
-
-# DO-076: Funnel проксирует в HTTP-апстрим; развилка повторена на loopback:8081.
 http://:8081 {
-	# DO-106 (2026-11-06): CORS на краю. Без этого браузер не пускал пользователя:
-	# preflight (`OPTIONS` с `Origin`) уходил в APIM и получал **401**, а в ответах
-	# не было `Access-Control-Allow-Origin` — фронт на `https://ekstrem.github.io`
-	# (другой origin) читал это как «Нет связи с сервером», хотя бэкенд жив.
-	# HOTFIX на краю: пока CORS не включён в самом APIM (правильное место, DO-106 п.1),
-	# preflight отвечаем здесь, а заголовок добавляем ко всем ответам.
-	# Снять после включения CORS в APIM, чтобы политика не жила в двух местах.
 	@preflight method OPTIONS
 	handle @preflight {
 		header Access-Control-Allow-Origin "https://ekstrem.github.io"
