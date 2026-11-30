@@ -19,10 +19,10 @@
   failed_when: false
   become: true
 
-- name: Установка ArgoCD (stable manifest)
+- name: Установка ArgoCD (пин v2.13.3: у v3 CRD applicationsets >256KB annotations — k8s не принимает)
   ansible.builtin.shell: |
     k3s kubectl apply -n argocd \
-      -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
+      -f https://raw.githubusercontent.com/argoproj/argo-cd/v2.13.3/manifests/install.yaml
   args:
     executable: /bin/bash
   when: argocd_deploy.rc != 0
