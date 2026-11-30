@@ -7,9 +7,11 @@
   failed_when: false
   become: true
 
-- name: Установка helm при отсутствии
+- name: Установка helm (прямое скачивание arm64; get-helm-3 скрипт несовместим с dash)
   ansible.builtin.shell: |
-    curl -fsSL https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | sh -
+    curl -fsSL -o /tmp/helm.tgz https://get.helm.sh/helm-v3.16.4-linux-arm64.tar.gz
+    tar -xzf /tmp/helm.tgz -C /usr/local/bin --strip-components=1 linux-arm64/helm
+    rm -f /tmp/helm.tgz
   args:
     executable: /bin/bash
     creates: /usr/local/bin/helm
@@ -27,6 +29,8 @@
   ansible.builtin.command: "helm repo update"
   changed_when: true
   become: true
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
 
 - name: Release monitoring установлен?
   ansible.builtin.command: "helm status monitoring -n monitoring"
@@ -34,6 +38,8 @@
   changed_when: false
   failed_when: false
   become: true
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
 
 - name: Установка kube-prometheus-stack (tolerations на server, alertmanager off)
   ansible.builtin.command: >
@@ -48,8 +54,12 @@
     --set alertmanager.enabled=false
   when: mon_status.rc != 0
   become: true
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
 
 - name: Release monitoring установлен (финальная проверка)
   ansible.builtin.command: "helm status monitoring -n monitoring"
   changed_when: false
   become: true
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
