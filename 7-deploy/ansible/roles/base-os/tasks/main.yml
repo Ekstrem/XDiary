@@ -13,13 +13,13 @@
       hostname={{ ansible_hostname }} != inventory {{ inventory_hostname }} —
       hostname задан вручную владельцем (план §3.2a); правим только по явному слову
 
-- name: Фактический IP узла совпадает с инвентарём
+- name: Инвентарный IP присутствует на узле (сервер двухинтерфейсный — default route другой)
   ansible.builtin.assert:
     that:
-      - ansible_default_ipv4.address == ansible_host
+      - ansible_host in ansible_all_ipv4_addresses
     fail_msg: >-
-      IP={{ ansible_default_ipv4.address }} != inventory {{ ansible_host }} —
-      LAN менялась (10.10.x); обновить инвентарь, а не сеть
+      IP={{ ansible_host }} не найден на узле (все адреса: {{ ansible_all_ipv4_addresses | join(', ') }}) —
+      LAN менялась; обновить инвентарь, а не сеть
 
 - name: Swap выключен (требование K8s)
   ansible.builtin.shell: |
