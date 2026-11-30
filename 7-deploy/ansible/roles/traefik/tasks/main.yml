@@ -44,9 +44,9 @@
   environment:
     KUBECONFIG: /etc/rancher/k3s/k3s.yaml
 
-- name: Установка traefik (NodePort, toleration CriticalAddonsOnly)
+- name: Установка traefik (NodePort, toleration CriticalAddonsOnly; чарт запинен 25.3.2 — в новых схеме нет service.type)
   ansible.builtin.command: >
-    helm install traefik traefik/traefik
+    helm install traefik traefik/traefik --version 25.3.2
     --namespace kube-system
     --set tolerations[0].key=CriticalAddonsOnly
     --set tolerations[0].operator=Exists
