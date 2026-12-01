@@ -79,7 +79,7 @@ def build(rows, sha, registry='ghcr.io', owner='ekstrem', dry_run=False, only=No
         csproj_rel = m.group(1) if m else ''
         csproj_path = os.path.join(path, csproj_rel.replace('/', os.sep)) if csproj_rel else ''
         if csproj_path and os.path.exists(csproj_path):
-            csrc = io.open(csproj_path, encoding='utf-8', errors='replace').read()
+            csrc = open(csproj_path, encoding='utf-8', errors='replace').read()
             if re.search(r'ProjectReference Include="\.\.[\\/]', csrc):
                 ctx = path.split('/')[0]
         full_sha = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
