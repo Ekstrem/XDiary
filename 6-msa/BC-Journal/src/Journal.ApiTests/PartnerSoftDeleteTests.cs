@@ -24,20 +24,17 @@ namespace XDiary.Tests.E2E;
 /// </summary>
 public class PartnerSoftDeleteTests
 {
-    private static async Task<(HttpClient c, E2ESession s)> SessionAsync()
-    {
-        var c = E2EInfra.Client();
-        var s = await E2EInfra.LoginAsync(c);
-        c.DefaultRequestHeaders.Authorization = new("Bearer", s.AccessToken);
-        return (c, s);
-    }
+    /// <summary>Сессия с ожиданием готовности Partners за шлюзом (BE-162): сразу после deploy сервис поднимается 35–45 с, первый запрос без этого даёт 504.</summary>
+    private static async Task<HttpClient> SessionAsync() => await E2EInfra.AuthorizedSessionAsync("api/v1/partners");
 
     /// <summary>Создаёт партнёра и возвращает его id. Два шага: регистрация (имя) → профиль (пол) — контракт E7.</summary>
     private static async Task<Guid> CreatePartnerAsync(HttpClient c, string name)
     {
         var reg = await c.PostAsJsonAsync("api/v1/partners", new { name });
-        Assert.Equal(HttpStatusCode.OK, reg.StatusCode);
-        using var doc = JsonDocument.Parse(await reg.Content.ReadAsStringAsync());
+        var body = await reg.Content.ReadAsStringAsync();
+        // BE-162: код И тело — «Expected OK / Actual GatewayTimeout» без тела не отличало 504 шлюза от 500 сервиса.
+        Assert.True(reg.IsSuccessStatusCode, $"POST /api/v1/partners → {(int)reg.StatusCode}: {body}");
+        using var doc = JsonDocument.Parse(body);
         var id = doc.RootElement.GetProperty("id").GetGuid();
         Assert.NotEqual(Guid.Empty, id);
         return id;
@@ -60,7 +57,7 @@ public class PartnerSoftDeleteTests
     [ApiFact]
     public async Task Remove_PartnerDisappearsFromList()
     {
-        var (c, _) = await SessionAsync();
+        var c = await SessionAsync();
         var name = "TE-soft-" + Guid.NewGuid().ToString("N")[..8];
         var id = await CreatePartnerAsync(c, name);
 
@@ -70,14 +67,17 @@ public class PartnerSoftDeleteTests
         var remove = await c.PostAsJsonAsync($"api/v1/partners/{id}/remove", new { });
         Assert.Equal(HttpStatusCode.OK, remove.StatusCode);
 
-        var after = await ListPartnerIdsAsync(c);
-        Assert.DoesNotContain(id, after);
+        // BE-162: read-модель догоняет команду асинхронно — ждём условие, а не «первый GET после remove».
+        var gone = await E2EInfra.WaitUntilAsync(
+            async () => !(await ListPartnerIdsAsync(c)).Contains(id),
+            "удалённый партнёр исчез из GET /partners");
+        Assert.True(gone, $"партнёр {id} остаётся в GET /partners после remove");
     }
 
     [ApiFact]
     public async Task Remove_IsIdempotent_SecondCallIsNotServerError()
     {
-        var (c, _) = await SessionAsync();
+        var c = await SessionAsync();
         var id = await CreatePartnerAsync(c, "TE-soft-idem-" + Guid.NewGuid().ToString("N")[..8]);
 
         var first = await c.PostAsJsonAsync($"api/v1/partners/{id}/remove", new { });
@@ -87,25 +87,28 @@ public class PartnerSoftDeleteTests
         var second = await c.PostAsJsonAsync($"api/v1/partners/{id}/remove", new { });
         Assert.InRange((int)second.StatusCode, 200, 499);
 
-        var after = await ListPartnerIdsAsync(c);
-        Assert.DoesNotContain(id, after);
+        var gone = await E2EInfra.WaitUntilAsync(
+            async () => !(await ListPartnerIdsAsync(c)).Contains(id),
+            "повторный remove не оживил партнёра");
+        Assert.True(gone, $"партнёр {id} снова в GET /partners после повторного remove");
     }
 
     [ApiFact]
     public async Task Remove_ThenGet_ReturnsNotFoundOrForbidden_NotOk()
     {
-        var (c, _) = await SessionAsync();
+        var c = await SessionAsync();
         var id = await CreatePartnerAsync(c, "TE-soft-get-" + Guid.NewGuid().ToString("N")[..8]);
 
         var remove = await c.PostAsJsonAsync($"api/v1/partners/{id}/remove", new { });
         Assert.Equal(HttpStatusCode.OK, remove.StatusCode);
 
-        var get = await c.GetAsync($"api/v1/partners/{id}");
         // 404 — «нет такого»; 403 — если проверка владельца идёт раньше выборки. 200 — дефект:
-        // удалённый партнёр продолжает отдаваться как живой.
-        Assert.True(
-            get.StatusCode is HttpStatusCode.NotFound or HttpStatusCode.Forbidden,
-            $"после Remove ожидали 404/403, получили {(int)get.StatusCode}");
+        // удалённый партнёр продолжает отдаваться как живой. Read-модель догоняет асинхронно — ждём условие.
+        HttpStatusCode last = HttpStatusCode.OK;
+        var notOk = await E2EInfra.WaitUntilAsync(
+            async () => { last = (await c.GetAsync($"api/v1/partners/{id}")).StatusCode; return last is HttpStatusCode.NotFound or HttpStatusCode.Forbidden; },
+            "GET удалённого партнёра отдаёт 404/403");
+        Assert.True(notOk, $"после Remove ожидали 404/403, получили {(int)last}");
     }
 
     /// <summary>
@@ -137,7 +140,7 @@ public class PartnerSoftDeleteTests
             return;
         }
 
-        var (c, _) = await SessionAsync();
+        var c = await SessionAsync();
         var partnerName = "TE-soft-hist-" + Guid.NewGuid().ToString("N")[..8];
         var partnerId = await CreatePartnerAsync(c, partnerName);
 
