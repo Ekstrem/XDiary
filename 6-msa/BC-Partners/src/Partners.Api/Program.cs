@@ -64,6 +64,8 @@ builder.Services.AddSingleton<Microsoft.EntityFrameworkCore.DbContextOptions>(sp
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IActorProvider, HttpActorProvider>();
 builder.Services.AddHealthChecks().AddCheck<DbHealthCheck>("postgres");
+// ADR-037 (BE-164): метрики OpenTelemetry → /metrics (Prometheus), одна регистрация на BC; service_name = имя сервиса в lock.
+builder.Services.AddXdiaryMetrics("partners", XDiary.Contracts.Versioning.BuildInfo.Read(typeof(Program).Assembly).Version);
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -84,6 +86,7 @@ app.MapControllers();
 app.MapHealthChecks("/health").AllowAnonymous();
 // ADR-035 (BE-163): GET /version — {version, commit, builtAt, digest}.
 app.MapXdiaryVersion(typeof(Program).Assembly);
+app.MapXdiaryMetrics();
 app.Run();
 
 public partial class Program { }

@@ -36,6 +36,8 @@ builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.JwtBearer
     });
 builder.Services.AddAuthorization();
 
+// ADR-037 (BE-164): метрики OpenTelemetry → /metrics (Prometheus), одна регистрация на BC; service_name = имя сервиса в lock.
+builder.Services.AddXdiaryMetrics("api-gateway", XDiary.Contracts.Versioning.BuildInfo.Read(typeof(Program).Assembly).Version);
 var app = builder.Build();
 
 app.UseCors();
@@ -89,6 +91,7 @@ app.MapReverseProxy();
 app.MapControllers();
 // ADR-035 (BE-163): GET /version — {version, commit, builtAt, digest}.
 app.MapXdiaryVersion(typeof(Program).Assembly);
+app.MapXdiaryMetrics();
 app.MapGet("/health", () => Results.Ok("ok"));
 
 app.Run();
