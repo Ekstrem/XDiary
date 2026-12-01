@@ -35,6 +35,10 @@ tag_of() {
   [ -f "$LOCK_FILE" ] || { echo ""; return; }
   awk -v s="$1" '!/^#/ && NF>=2 && $1==s {print $2; exit}' "$LOCK_FILE"
 }
+dig_of() {
+  [ -f "$LOCK_FILE" ] || { echo ""; return; }
+  awk -v s="$1" '!/^#/ && NF>=2 && $1==s {for (i=3;i<=NF;i++) if ($i ~ /^digest=/) {sub(/^digest=/,"",$i); print $i; exit}}' "$LOCK_FILE"
+}
 DEPLOY_DIR="${DEPLOY_DIR:-/opt/xdiary/7-deploy}"
 # DO-111: строка запуска из deploy.sh содержит ${DB_PASSWORD}; значение берём из secrets/.env,
 # иначе при пересоздании одного сервиса переменная окажется пустой и сервис упадёт с 28P01.
@@ -321,6 +325,8 @@ ADD_HOSTS="$(gen_expected)"
     exit 4
   fi
   echo "TAG=$lock_tag"
+  lock_digest="$(dig_of "$SVC" 2>/dev/null || true)"
+  echo "DIGEST=$lock_digest"
   # DO-152: префикс команды — из выбранного режима, а не из deploy.sh (см. strip выше).
   # rootless → `podman run`, rootful → `sudo -n podman run` — один store с readiness.
   sed "s|^podman run|${PODMAN_SUDO:+${PODMAN_SUDO} }podman run|" "$BODY"

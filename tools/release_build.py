@@ -72,7 +72,12 @@ def build(rows, sha, registry='ghcr.io', owner='ekstrem', dry_run=False, only=No
         m = re.search(r'dotnet (?:restore|publish)\s+(\S+\.csproj)', df_text)
         ctx = path.split('/')[0] if (m and '/' in m.group(1)) else path
         print('::group::build %s -> %s (context=%s)' % (svc, tag, ctx))
-        r = subprocess.run(['docker', 'build', '-f', df, '-t', tag, ctx])
+        full_sha = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+        # BE-163: SOURCE_REVISION_ID -> AssemblyInformationalVersion 1.0.0+<sha>
+        # (в контексте 6-msa нет .git — SourceLink sha не увидит, передаём сборкой)
+        r = subprocess.run(['docker', 'build', '-f', df,
+                            '--build-arg', 'SOURCE_REVISION_ID=' + full_sha,
+                            '-t', tag, ctx])
         if r.returncode != 0:
             print('::error::%s: сборка упала' % svc)
             return None
