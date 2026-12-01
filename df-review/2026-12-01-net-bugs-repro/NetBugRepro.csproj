@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Стенд @DR 2026-12-01: проверка подозрений NET-01..NET-05 из df-review/net-bug-prompts.md
+       на ОПУБЛИКОВАННЫХ пакетах (nuget cache). Только измерение, ничего не правит. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <!-- Стенд запускается без сети: NU1900 не должен ронять restore. -->
+    <NuGetAudit>false</NuGetAudit>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.11.1" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2" />
+    <PackageReference Include="xunit.runner.console" Version="2.9.2" PrivateAssets="all" />
+    <PackageReference Include="DigiTFactory.Libraries.SeedWorks" Version="0.9.5" />
+    <PackageReference Include="DigiTFactory.Libraries.EventBus.Postgres" Version="0.1.1" />
+    <PackageReference Include="DigiTFactory.Libraries.EventBus.Kafka" Version="0.1.1" />
+    <PackageReference Include="DigiTFactory.Libraries.CommandRepository.Postgres" Version="0.4.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="8.0.1" />
+    <PackageReference Include="Microsoft.Extensions.Logging" Version="8.0.1" />
+  </ItemGroup>
+
+</Project>
