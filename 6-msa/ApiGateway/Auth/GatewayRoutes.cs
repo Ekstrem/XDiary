@@ -17,6 +17,13 @@ public static class GatewayRoutes
             return true;
         }
 
+        // ADR-035 (BE-163): GET /version — сведения о сборке самого шлюза ({version, commit, builtAt, digest});
+        // только GET, как служебный маршрут в одном ряду с /health. Периметр (публично/изнутри) — ADR-026/@AR.
+        if (HttpMethods.IsGet(method) && path == "/version")
+        {
+            return true;
+        }
+
         if (!HttpMethods.IsPost(method))
         {
             return false;      // всё, что не POST, требует JWT (deny-by-default)
