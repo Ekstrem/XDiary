@@ -1,0 +1,82 @@
+# Вертикальный срез ADR-038 §3.4 гейт 3: Journal на worker-узле.
+# Air-gap: образ импортирован в containerd worker (k3s ctr import) -> imagePullPolicy: Never.
+# До PreSync Job (§3.1): Recreate + replicas 1 (миграции в startup Journal.Migrate()).
+# Секрет journal-pilot-secrets создан kubectl (значения вне репо, AGENTS §6).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: journal
+  namespace: xdiary-pilot
+  labels:
+    app.kubernetes.io/name: journal
+    app.kubernetes.io/part-of: xdiary-pilot
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: journal
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: journal
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "8080"
+        prometheus.io/path: "/metrics"
+    spec:
+      nodeSelector:
+        kubernetes.io/hostname: k3s-worker1
+      containers:
+      - name: journal
+        image: ghcr.io/ekstrem/xdiary-journal:pilot-44d71c2
+        imagePullPolicy: Never
+        ports:
+        - containerPort: 8080
+        envFrom:
+        - secretRef:
+            name: journal-pilot-secrets
+        env:
+        - name: ASPNETCORE_URLS
+          value: "http://+:8080"
+        resources:
+          requests:
+            cpu: 100m
+            memory: 128Mi
+          limits:
+            cpu: 500m
+            memory: 512Mi
+        startupProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          periodSeconds: 5
+          failureThreshold: 24      # до 2 минут на EF-миграции при старте
+        readinessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          periodSeconds: 10
+        livenessProbe:
+          httpGet:
+            path: /health
+            port: 8080
+          periodSeconds: 15
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: journal
+  namespace: xdiary-pilot
+  annotations:
+    prometheus.io/scrape: "true"
+    prometheus.io/port: "8080"
+    prometheus.io/path: "/metrics"
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: journal
+  ports:
+  - port: 8080
+    targetPort: 8080
