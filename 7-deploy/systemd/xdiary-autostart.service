@@ -1,0 +1,16 @@
+[Unit]
+Description=XDiary: автостарт podman-стека после ребута (pg + 12 сервисов + APIM)
+# Факт 2026-11-30: после ребута ДЦ 12 сервисов поднялись, но APIM-стек остался
+# в Created — автостарта у podman 3.4 rootless нет (podman-restart.service
+# отсутствует). Юнит поднимает всё в детерминированном порядке; podman start
+# на уже-запущенном контейнере — безвредный no-op.
+After=podman.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash -c 'podman start xdiary-pg xdiary-journal xdiary-partners xdiary-catalog xdiary-somatic-series xdiary-daily-metrics xdiary-garmin-gateway xdiary-apple-health-gateway xdiary-analytics xdiary-privacy xdiary-portability xdiary-client xdiary-api-gateway; podman start xdiary-apim-mongo; sleep 3; podman start xdiary-apim-management xdiary-apim-ui xdiary-apim-portal-ui; sleep 2; podman start xdiary-apim-gateway'
+RemainAfterExit=yes
+TimeoutStartSec=300
+
+[Install]
+WantedBy=default.target

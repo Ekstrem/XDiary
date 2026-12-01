@@ -443,3 +443,50 @@ ssh -p 8237 -i <ключ> -N -L 18085:127.0.0.1:18085 deploy@31.192.111.168
 
 Без флага контур поднимается как раньше (без портала) — так экономится память.
 Управленческая консоль (`18084`) от флага не зависит и работает всегда.
+
+## Инцидент прод-502 после ребута (2026-11-30): 3 слоя + pre-flight
+
+**Симптом:** после ребута VPS-1 публичный вход 502/404 (`/health` 404, API 500/502); у
+шлюза в логе `MongoTimeoutException … 10.88.0.44:27017 … NoRouteToHostException`, затем
+`UnknownHostException: Failed to resolve 'xdiary-catalog'`.
+
+**Корень — 3 независимых слоя, все в механике, не в коде продукта:**
+
+1. **mongo не в сети `apim`.** `xdiary-apim-mongo` после ребута оказался на сети `podman`
+   (10.88.0.2) вместо `apim`; gateway/management остались на `apim`. Шлюз не видит mongo
+   (разные сети). Лечение: `podman network connect apim xdiary-apim-mongo`, затем
+   `podman network disconnect podman xdiary-apim-mongo` (mongo НЕ пересоздаётся — данные целы).
+2. **Устаревший URI mongo.** У gateway/management `gravitee_management_mongodb_uri` указывал на
+   старый IP `10.88.0.44` (недостижим) → `MongoTimeoutException` + crash-loop шлюза → высокий
+   CPU → троттлинг провайдера (steal). Лечение: пересоздать gateway/management с актуальным IP
+   (`bash 7-deploy/apim/up.sh` пересоздаёт оба и берёт `mongo_ip()`).
+3. **DNS шлюза.** У gateway в `/etc/resolv.conf` был только NS сети `apim` (10.89.10.1), а
+   бэкенды (`xdiary-catalog` и др.) живут на `xdiary` (10.89.9.1). Следствие —
+   `UnknownHostException: Failed to resolve 'xdiary-catalog'` → 500. Лечение: пересоздать шлюз
+   с обеими сетями и обоими NS: `--network apim --network xdiary --dns 10.89.9.1 --dns 10.89.10.1`
+   (или `podman network connect xdiary` + явные `--dns`).
+
+**Pre-flight (обязателен после ребута / пересоздания APIM-стека):**
+
+```bash
+# 1) mongo и gateway в ОДНОЙ сети apim
+podman inspect xdiary-apim-mongo   --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}'
+podman inspect xdiary-apim-gateway --format '{{range $k,$v := .NetworkSettings.Networks}}{{$k}} {{end}}'
+#   у mongo обязан быть apim (не только podman)
+
+# 2) URI mongo в gateway/management == актуальный IP mongo
+podman inspect xdiary-apim-gateway --format '{{range .Config.Env}}{{println .}}{{end}}' | grep mongo
+
+# 3) resolv.conf шлюза содержит ОБА NS (apim + xdiary)
+podman exec xdiary-apim-gateway cat /etc/resolv.conf
+#   ждём 10.89.9.1 (xdiary) и 10.89.10.1 (apim)
+
+# 4) шлюз резолвит бэкенды (xdiary)
+podman exec xdiary-apim-gateway sh -c 'getent hosts xdiary-catalog || echo NO_RESOLVE'
+```
+
+**Диагностическое правило (владелец, 2026-11-30):** высокий `st` (steal) в `top` — это
+**провайдер троттлит НАШЕ высокое CPU**, а не «шумный сосед». Порядок диагностики: сначала
+ищем runaway-процесс (crash-loop шлюза, осиротевший `podman logs` — каждый по 56-64% CPU),
+потом обвиняем хостинг. `podman logs` на контейнерах с journald-драйвером может виснуть и
+жечь CPU — всегда под `timeout`.

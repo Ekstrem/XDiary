@@ -1,0 +1,50 @@
+---
+# k3s-agent — присоединение worker к server. Токен — из env K3S_TOKEN (AGENTS §6).
+# Если узел выключен (наш случай 2026-12-01) — play упадёт с внятной причиной:
+# включение worker — действие владельца, не Ansible.
+- name: Узел доступен по SSH
+  ansible.builtin.wait_for_connection:
+    timeout: 30
+
+- name: k3s-бинарник присутствует?
+  ansible.builtin.stat:
+    path: /usr/local/bin/k3s
+  register: k3s_bin
+  become: true
+
+- name: Сервис k3s-agent активен?
+  ansible.builtin.command: "systemctl is-active k3s-agent"
+  register: k3s_agent_svc
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Токен передан через env
+  ansible.builtin.assert:
+    that: k3s_token | length > 0
+    fail_msg: "K3S_TOKEN не задан (export K3S_TOKEN=...) — токен в репо не хранится (AGENTS §6)"
+  when: not (k3s_bin.stat.exists and k3s_agent_svc.stdout == 'active')
+
+- name: Установка k3s agent (пропускается на живом агенте)
+  ansible.builtin.shell: |
+    curl -sfL https://get.k3s.io | \
+      K3S_URL=https://{{ hostvars['k3s-server'].ansible_host }}:{{ k3s_api_port }} \
+      K3S_TOKEN={{ k3s_token }} sh -
+  args:
+    executable: /bin/bash
+    creates: /usr/local/bin/k3s
+  environment:
+    K3S_TOKEN: "{{ k3s_token }}"
+  when: not (k3s_bin.stat.exists and k3s_agent_svc.stdout == 'active')
+  become: true
+
+- name: Сервис k3s-agent активен после установки
+  ansible.builtin.command: "systemctl is-active k3s-agent"
+  register: agent_after
+  changed_when: false
+  become: true
+
+- name: Агент работает
+  ansible.builtin.assert:
+    that: agent_after.stdout == 'active'
+    fail_msg: "k3s-agent не активен — смотреть journalctl -u k3s-agent на узле"

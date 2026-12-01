@@ -1,0 +1,67 @@
+---
+# traefik — Helm, NodePort 30080/30443, toleration на tainted server-узел (план §5.1).
+# Идемпотентность: helm install с одинаковым release = no-op ошибку не создаёт, но
+# проверяем наличие release до установки.
+# Все kubectl/helm шаги — через k3s kubectl/helm на server-узле.
+- name: helm присутствует на server
+  ansible.builtin.command: "which helm"
+  register: helm_which
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Установка helm (прямое скачивание arm64; get-helm-3 скрипт несовместим с dash)
+  ansible.builtin.shell: |
+    curl -fsSL -o /tmp/helm.tgz https://get.helm.sh/helm-v3.16.4-linux-arm64.tar.gz
+    tar -xzf /tmp/helm.tgz -C /usr/local/bin --strip-components=1 linux-arm64/helm
+    rm -f /tmp/helm.tgz
+  args:
+    executable: /bin/bash
+    creates: /usr/local/bin/helm
+  when: helm_which.rc != 0
+  become: true
+
+- name: Репозиторий traefik добавлен
+  ansible.builtin.command: "helm repo add traefik https://traefik.github.io/charts"
+  register: repo_add
+  changed_when: "'has been added' in repo_add.stdout"
+  failed_when: repo_add.rc != 0 and 'already exists' not in repo_add.stderr
+  become: true
+
+- name: helm repo update
+  ansible.builtin.command: "helm repo update"
+  changed_when: true
+  become: true
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
+- name: Release traefik установлен?
+  ansible.builtin.command: "helm status traefik -n kube-system"
+  register: traefik_status
+  changed_when: false
+  failed_when: false
+  become: true
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
+- name: Установка traefik (NodePort, toleration CriticalAddonsOnly; чарт запинен 25.3.2 — в новых схеме нет service.type)
+  ansible.builtin.command: >
+    helm install traefik traefik/traefik --version 27.0.2
+    --namespace kube-system
+    --set tolerations[0].key=CriticalAddonsOnly
+    --set tolerations[0].operator=Exists
+    --set tolerations[0].effect=NoSchedule
+    --set service.type=NodePort
+    --set ports.web.nodePort={{ traefik_web_nodeport }}
+    --set ports.websecure.nodePort={{ traefik_websecure_nodeport }}
+  when: traefik_status.rc != 0
+  become: true
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
+- name: Release traefik установлен (финальная проверка)
+  ansible.builtin.command: "helm status traefik -n kube-system"
+  changed_when: false
+  become: true
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml

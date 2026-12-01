@@ -1,0 +1,67 @@
+name: Graphify Rebuild
+
+# Регенерация графа кода при изменениях в 6-msa
+# Граф используется агентами @AR, @BE, @DR через MCP (AGENTS.md §5)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '6-msa/**/*.cs'
+      - '6-msa/**/*.csproj'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: graphify-rebuild
+  cancel-in-progress: true
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install graphify
+        run: npm install -g @graphify/cli
+
+      - name: Rebuild code graph
+        working-directory: 6-msa
+        run: |
+          graphify build \
+            --output graphify-out \
+            --include 'src/**/*.cs' \
+            --include 'src/**/*.csproj' \
+            --exclude 'bin/**' \
+            --exclude 'obj/**' \
+            --label community
+
+      - name: Check for changes
+        id: changes
+        run: |
+          git add 6-msa/graphify-out/graph.json 6-msa/graphify-out/manifest.json
+          if git diff --cached --quiet; then
+            echo "changed=false" >> $GITHUB_OUTPUT
+          else
+            echo "changed=true" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Commit updated graph
+        if: steps.changes.outputs.changed == 'true'
+        run: |
+          git config user.name "graphify-bot"
+          git config user.email "graphify-bot@users.noreply.github.com"
+          branch="graphify-$(date +%s)"
+          git checkout -b "$branch"
+          git commit -m "bot: graph rebuild $(git rev-parse --short HEAD)"
+          git push origin "HEAD:$branch"
+          echo "Graph updated: $branch"

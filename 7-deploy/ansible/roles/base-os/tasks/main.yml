@@ -1,0 +1,66 @@
+---
+# base-os — подготовка ОС на k3s-узлах (план владельца §3.2).
+# ВАЖНО: сетевые настройки (IP/шлюз) НЕ меняем — только проверяем (assert).
+# Смена сети по SSH = риск потери доступа; статические IP уже настроены владельцем.
+- name: Факты узла
+  ansible.builtin.setup:
+
+- name: Hostname соответствует инвентарю
+  ansible.builtin.assert:
+    that:
+      - ansible_hostname == inventory_hostname
+    fail_msg: >-
+      hostname={{ ansible_hostname }} != inventory {{ inventory_hostname }} —
+      hostname задан вручную владельцем (план §3.2a); правим только по явному слову
+
+- name: Инвентарный IP присутствует на узле (сервер двухинтерфейсный — default route другой)
+  ansible.builtin.assert:
+    that:
+      - ansible_host in ansible_all_ipv4_addresses
+    fail_msg: >-
+      IP={{ ansible_host }} не найден на узле (все адреса: {{ ansible_all_ipv4_addresses | join(', ') }}) —
+      LAN менялась; обновить инвентарь, а не сеть
+
+- name: Swap выключен (требование K8s)
+  ansible.builtin.shell: |
+    swapoff -a
+    sed -i.bak '/\sswap\s/d' /etc/fstab
+  args:
+    executable: /bin/bash
+  changed_when: false
+  become: true
+
+- name: Проверка отсутствия swap
+  ansible.builtin.shell: swapon --show=NAME --noheadings | wc -l
+  register: swap_count
+  changed_when: false
+
+- name: Swap действительно выключен
+  ansible.builtin.assert:
+    that: swap_count.stdout | int == 0
+    fail_msg: "swap ещё активен: {{ swap_count.stdout }} устройств"
+
+- name: cgroups v2 доступны
+  ansible.builtin.shell: "grep -c nodev.*cgroup2 /proc/filesystems || true"
+  register: cgroup2
+  changed_when: false
+
+- name: cgroups v2 включены
+  ansible.builtin.assert:
+    that: cgroup2.stdout | int > 0
+    fail_msg: "cgroups v2 не найдены — см. план владельца §3.2d"
+
+- name: Записи /etc/hosts для всех узлов кластера
+  ansible.builtin.lineinfile:
+    path: /etc/hosts
+    line: "{{ hostvars[item].ansible_host }}  {{ item }}"
+    regexp: "^{{ hostvars[item].ansible_host | regex_escape }}\\s"
+    state: present
+    create: true
+  loop: "{{ groups['k3s_nodes'] }}"
+  become: true
+
+- name: curl присутствует (нужен установщику k3s)
+  ansible.builtin.command: "which curl"
+  changed_when: false
+  check_mode: false

@@ -1,0 +1,65 @@
+---
+# monitoring — kube-prometheus-stack (план §5.3). Скрейп SUT и пробников TE-111 — в values на следующем шаге пилота.
+- name: helm присутствует
+  ansible.builtin.command: "which helm"
+  register: helm_which
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Установка helm (прямое скачивание arm64; get-helm-3 скрипт несовместим с dash)
+  ansible.builtin.shell: |
+    curl -fsSL -o /tmp/helm.tgz https://get.helm.sh/helm-v3.16.4-linux-arm64.tar.gz
+    tar -xzf /tmp/helm.tgz -C /usr/local/bin --strip-components=1 linux-arm64/helm
+    rm -f /tmp/helm.tgz
+  args:
+    executable: /bin/bash
+    creates: /usr/local/bin/helm
+  when: helm_which.rc != 0
+  become: true
+
+- name: Репозиторий prometheus-community добавлен
+  ansible.builtin.command: "helm repo add prometheus-community https://prometheus-community.github.io/helm-charts"
+  register: repo_add
+  changed_when: "'has been added' in repo_add.stdout"
+  failed_when: repo_add.rc != 0 and 'already exists' not in repo_add.stderr
+  become: true
+
+- name: helm repo update
+  ansible.builtin.command: "helm repo update"
+  changed_when: true
+  become: true
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
+- name: Release monitoring установлен?
+  ansible.builtin.command: "helm status monitoring -n monitoring"
+  register: mon_status
+  changed_when: false
+  failed_when: false
+  become: true
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
+- name: Установка kube-prometheus-stack (tolerations на server, alertmanager off)
+  ansible.builtin.command: >
+    helm install monitoring prometheus-community/kube-prometheus-stack --version 66.3.1
+    --namespace monitoring --create-namespace
+    --set prometheus.prometheusSpec.tolerations[0].key=CriticalAddonsOnly
+    --set prometheus.prometheusSpec.tolerations[0].operator=Exists
+    --set prometheus.prometheusSpec.tolerations[0].effect=NoSchedule
+    --set grafana.tolerations[0].key=CriticalAddonsOnly
+    --set grafana.tolerations[0].operator=Exists
+    --set grafana.tolerations[0].effect=NoSchedule
+    --set alertmanager.enabled=false
+  when: mon_status.rc != 0
+  become: true
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml
+
+- name: Release monitoring установлен (финальная проверка)
+  ansible.builtin.command: "helm status monitoring -n monitoring"
+  changed_when: false
+  become: true
+  environment:
+    KUBECONFIG: /etc/rancher/k3s/k3s.yaml

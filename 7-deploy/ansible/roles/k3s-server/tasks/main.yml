@@ -1,0 +1,55 @@
+---
+# k3s-server — установка ТОЛЬКО при отсутствии (кластер уже работает с 22 дней, факт 2026-12-01).
+# Идемпотентность: active-сервис → все шаги установки пропускаются.
+- name: k3s-бинарник присутствует?
+  ansible.builtin.stat:
+    path: /usr/local/bin/k3s
+  register: k3s_bin
+  become: true
+
+- name: Сервис k3s активен?
+  ansible.builtin.command: "systemctl is-active k3s"
+  register: k3s_svc
+  changed_when: false
+  failed_when: false
+  become: true
+
+- name: Флаг «установлен и работает»
+  ansible.builtin.set_fact:
+    k3s_server_installed: "{{ k3s_bin.stat.exists and k3s_svc.stdout == 'active' }}"
+
+- name: Установка k3s server (пропускается на живом кластере)
+  ansible.builtin.shell: |
+    curl -sfL https://get.k3s.io | sh -s - server \
+      --disable traefik \
+      --disable servicelb \
+      --tls-san {{ ansible_host }} \
+      --node-taint CriticalAddonsOnly=true:NoSchedule
+  args:
+    executable: /bin/bash
+    creates: /usr/local/bin/k3s
+  when: not k3s_server_installed
+  become: true
+
+- name: Сервис k3s активен после установки
+  ansible.builtin.command: "systemctl is-active k3s"
+  register: k3s_after
+  changed_when: false
+  become: true
+
+- name: k3s работает
+  ansible.builtin.assert:
+    that: k3s_after.stdout == 'active'
+    fail_msg: "k3s не активен после шага установки/проверки"
+
+- name: node-token присутствует (для агентов, значение наружу не печатаем)
+  ansible.builtin.stat:
+    path: /var/lib/rancher/k3s/server/node-token
+  register: node_token
+  become: true
+
+- name: node-token на месте
+  ansible.builtin.assert:
+    that: node_token.stat.exists
+    fail_msg: "node-token не найден — агент не сможет присоединиться"
+  become: true
