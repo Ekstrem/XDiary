@@ -24,6 +24,13 @@ public static class GatewayRoutes
             return true;
         }
 
+        // ADR-037 (BE-164): GET /metrics — только GET, служебный маршрут в одном ряду с /health и /version;
+        // наружу не публикуется (периметр Caddy/APIM — @DO/@AR), в метриках нет идентификаторов пользователей.
+        if (HttpMethods.IsGet(method) && path == "/metrics")
+        {
+            return true;
+        }
+
         if (!HttpMethods.IsPost(method))
         {
             return false;      // всё, что не POST, требует JWT (deny-by-default)

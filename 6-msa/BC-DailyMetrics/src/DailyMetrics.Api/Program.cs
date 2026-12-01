@@ -51,6 +51,8 @@ builder.Services.AddSingleton<DailyMetrics.Api.Events.DailyMetricsEventStoreHand
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<IDailyMetricsEventPublisher, HttpDailyMetricsEventPublisher>();
 builder.Services.AddHealthChecks().AddCheck<DbHealthCheck>("postgres");
+// ADR-037 (BE-164): метрики OpenTelemetry → /metrics (Prometheus), одна регистрация на BC; service_name = имя сервиса в lock.
+builder.Services.AddXdiaryMetrics("daily-metrics", XDiary.Contracts.Versioning.BuildInfo.Read(typeof(Program).Assembly).Version);
 var app = builder.Build();
 
 using (var scope = app.Services.CreateScope())
@@ -66,4 +68,5 @@ app.MapControllers();
 app.MapHealthChecks("/health").AllowAnonymous();
 // ADR-035 (BE-163): GET /version — {version, commit, builtAt, digest}.
 app.MapXdiaryVersion(typeof(Program).Assembly);
+app.MapXdiaryMetrics();
 app.Run();
