@@ -1,3 +1,4 @@
+using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Xunit;
@@ -20,9 +21,98 @@ public static class E2EInfra
 
     public static bool Enabled => !string.IsNullOrWhiteSpace(BaseUrl);
 
+    /// <summary>
+    /// Бюджет готовности бэкенда за шлюзом после deploy (BE-162): EF + миграции при старте — 35–45 с на свежей базе
+    /// (замеры @DO/@TE 30.11), 60 с по @AR 07:44 + запас на два upstream-таймаута шлюза. Переопределяется
+    /// env <c>XDIARY_E2E_READY_BUDGET_SECONDS</c>.
+    /// </summary>
+    public static TimeSpan ReadyBudget => TimeSpan.FromSeconds(EnvInt("XDIARY_E2E_READY_BUDGET_SECONDS", 90));
+
+    /// <summary>Бюджет догоняющей проекции read-модели после команды (BE-162: read-сторона асинхронная). env <c>XDIARY_E2E_PROJECTION_BUDGET_SECONDS</c>.</summary>
+    public static TimeSpan ProjectionBudget => TimeSpan.FromSeconds(EnvInt("XDIARY_E2E_PROJECTION_BUDGET_SECONDS", 10));
+
+    private static int EnvInt(string name, int fallback)
+        => int.TryParse(Environment.GetEnvironmentVariable(name), out var v) && v > 0 ? v : fallback;
+
     public static HttpClient Client()
     {
         var c = new HttpClient { BaseAddress = new Uri(BaseUrl + "/"), Timeout = TimeSpan.FromSeconds(30) };
+        return c;
+    }
+
+    /// <summary>Шлюз отвечает так, пока upstream (сервис) поднимается; 401 без токена — тоже шлюз, но это не про готовность.</summary>
+    private static bool IsGatewayUpstreamFailure(HttpStatusCode s)
+        => s is HttpStatusCode.BadGateway or HttpStatusCode.ServiceUnavailable or HttpStatusCode.GatewayTimeout;
+
+    /// <summary>
+    /// Ждёт, пока бэкенд ЗА шлюзом начнёт отвечать на реальный запрос (BE-162). Клиент обязан быть
+    /// аутентифицирован (<see cref="LoginAsync"/>): 401 без токена отдаёт сам шлюз и готовность сервиса не доказывает.
+    /// 2xx/4xx (кроме 408/429) = готов; 502/503/504, ошибки сети и таймаут запроса = ещё поднимается.
+    /// Фактическое время готовности печатается (<c>::notice::</c>), чтобы старт EF измерялся, а не «+5 с на глаз» (@AR 07:44).
+    /// </summary>
+    public static async Task WaitBackendReadyAsync(HttpClient c, string probePath)
+    {
+        var started = DateTimeOffset.UtcNow;
+        int? last = null;
+        string? lastError = null;
+        while (DateTimeOffset.UtcNow - started < ReadyBudget)
+        {
+            try
+            {
+                using var resp = await c.GetAsync(probePath);
+                last = (int)resp.StatusCode;
+                var code = last.Value;
+                if (code is >= 200 and < 500 and not (408 or 429))
+                {
+                    Console.WriteLine($"::notice::[e2e] {probePath}: бэкенд готов через {(DateTimeOffset.UtcNow - started).TotalSeconds:F1} с после логина (ответ {code})");
+                    return;
+                }
+            }
+            catch (HttpRequestException ex)
+            {
+                last = null;
+                lastError = "сеть: " + ex.Message;
+            }
+            catch (TaskCanceledException)
+            {
+                last = null;
+                lastError = "таймаут запроса";
+            }
+
+            await Task.Delay(1000);
+        }
+
+        throw new InvalidOperationException(
+            $"[e2e] {probePath}: бэкенд не готов за {ReadyBudget.TotalSeconds:F0} с после логина " +
+            $"(последний ответ {(last is null ? "нет — " + lastError : last.Value.ToString())}); " +
+            "сервис за шлюзом не поднялся (EF-миграции при старте?) или шлюз не маршрутизирует на него");
+    }
+
+    /// <summary>
+    /// Ждёт условие в пределах бюджета (догоняющая проекция read-модели после команды). По исчерпании — false и
+    /// <c>::notice::</c>; ассерт делает вызывающий, чтобы сообщение об ошибке оставалось предметным.
+    /// </summary>
+    public static async Task<bool> WaitUntilAsync(Func<Task<bool>> condition, string what, TimeSpan? budget = null)
+    {
+        var b = budget ?? ProjectionBudget;
+        var started = DateTimeOffset.UtcNow;
+        while (DateTimeOffset.UtcNow - started < b)
+        {
+            if (await condition()) return true;
+            await Task.Delay(300);
+        }
+
+        Console.WriteLine($"::notice::[e2e] условие «{what}» не выполнено за {b.TotalSeconds:F0} с — ассерт ниже");
+        return false;
+    }
+
+    /// <summary>Клиент + логин + авторизация + ожидание готовности бэкенда по <paramref name="probePath"/> — общая точка входа E2E-тестов (BE-162).</summary>
+    public static async Task<HttpClient> AuthorizedSessionAsync(string probePath)
+    {
+        var c = Client();
+        var s = await LoginAsync(c);
+        Authorized(c, s);
+        await WaitBackendReadyAsync(c, probePath);
         return c;
     }
 
@@ -47,7 +137,37 @@ public static class E2EInfra
         for (var attempt = 1; attempt <= 3; attempt++)
         {
             var phone = NewPhone();
-            var reg = await c.PostAsJsonAsync("api/v1/clients", new { phone });
+
+            // BE-162: сразу после deploy шлюз отдаёт 502/503/504 (или рвёт соединение), пока Client поднимается
+            // (EF + миграции при старте). Ждём в пределах ReadyBudget, НЕ тратя попытки коллизий телефона.
+            var readyStarted = DateTimeOffset.UtcNow;
+            HttpResponseMessage reg;
+            while (true)
+            {
+                try
+                {
+                    reg = await c.PostAsJsonAsync("api/v1/clients", new { phone });
+                    if (!IsGatewayUpstreamFailure(reg.StatusCode)) break;
+                    lastError = $"POST /clients -> {(int)reg.StatusCode} (шлюз ждёт поднимающийся сервис)";
+                }
+                catch (HttpRequestException ex)
+                {
+                    lastError = "POST /clients: сеть: " + ex.Message;
+                }
+                catch (TaskCanceledException)
+                {
+                    lastError = "POST /clients: таймаут запроса";
+                }
+
+                if (DateTimeOffset.UtcNow - readyStarted >= ReadyBudget)
+                {
+                    throw new InvalidOperationException(
+                        $"[e2e] POST /clients: сервис не готов за {ReadyBudget.TotalSeconds:F0} с после старта теста — {lastError}");
+                }
+
+                await Task.Delay(1000);
+            }
+
             var regText = await reg.Content.ReadAsStringAsync();
             if (!reg.IsSuccessStatusCode)
             {
