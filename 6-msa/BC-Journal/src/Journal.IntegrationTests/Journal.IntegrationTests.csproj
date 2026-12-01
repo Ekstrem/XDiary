@@ -17,7 +17,8 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-      <PackageReference Include="DigiTFactory.Libraries.Testing" Version="0.2.1" />
+      <!-- BE-161 (QG-707): Testing 0.3.0 — ProjectionCoverage (в 0.2.1 типа нет); на nuget.org у runtime-пакета последняя 0.3.0 -->
+    <PackageReference Include="DigiTFactory.Libraries.Testing" Version="0.3.0" />
 </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\Journal.Domain\Journal.Domain.csproj" />

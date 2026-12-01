@@ -16,7 +16,7 @@ public class ProjectionIdempotencyTests
     private static CommandToAggregate Cmd(string name, long version)
         => CommandToAggregate.Commit(Guid.NewGuid(), name, "test", version);
 
-    private static (JournalEventHandler Handler, FakeReadStore<JournalReadModel> Records, FakeReadStore<JournalDefaultsReadModel> Defaults) CreateHandler(JournalReadModel? existing = null)
+    internal static (JournalEventHandler Handler, FakeReadStore<JournalReadModel> Records, FakeReadStore<JournalDefaultsReadModel> Defaults) CreateHandler(JournalReadModel? existing = null)
     {
         var records = new FakeReadStore<JournalReadModel>();
         if (existing is not null) records.Items[existing.Id] = existing;
@@ -25,7 +25,7 @@ public class ProjectionIdempotencyTests
         return (handler, records, defaults);
     }
 
-    private static IDomainEvent<IJournal> PlaceEvent(Guid id, string place, long version)
+    internal static IDomainEvent<IJournal> PlaceEvent(Guid id, string place, long version)
     {
         var start = Aggregate.CreateInstance(new AnemicModel { Id = id, Version = 0 }).StartManualEntry(Guid.NewGuid(), Cmd("StartManualEntry", version - 1));
         return Aggregate.CreateInstance(start.Model()).SpecifyPlace(place, Cmd("SpecifyPlace", version)).Event;
@@ -108,7 +108,7 @@ public class ProjectionIdempotencyTests
         Assert.Equal(new[] { "tag" }, model.Tags);
     }
 
-    private sealed class FakeReadStore<T> : IReadModelStore<IJournal, T>, IReadRepository<IJournal, T>
+    internal sealed class FakeReadStore<T> : IReadModelStore<IJournal, T>, IReadRepository<IJournal, T>
         where T : class, IReadModel<IJournal>
     {
         public readonly Dictionary<Guid, T> Items = new();
