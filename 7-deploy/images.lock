@@ -7,16 +7,16 @@
 #
 # Формат: <service> <tag> <путь>  commit=<sha>
 # Проверка: python tools/gen_images_lock.py --verify-registry
-journal              single-8eb9bea     6-msa/BC-Journal  commit=8eb9bea  digest=sha256:198ee8e38122f51fa9caf74be183de1890026f8ba40303536689029e325f22d4
-partners             single-8eb9bea     6-msa/BC-Partners  commit=8eb9bea  digest=sha256:1aed3334f1bae1ec2b91205047e5e0734ff73d9e58a4f9201b4b3e46d9cc399e
-catalog              single-8eb9bea     6-msa/BC-Catalog  commit=8eb9bea  digest=sha256:00efdc15ba21f4dedd459c14e4b79daf8948b9c68208175248dedcafe0f81395
-somatic-series       single-8eb9bea     6-msa/BC-SomaticSeries  commit=8eb9bea  digest=sha256:3ae993f4d443b2d49e76d3e6963f22846eae94b226e9d80c5c4f7a960f9b09b8
-daily-metrics        single-8eb9bea     6-msa/BC-DailyMetrics  commit=8eb9bea  digest=sha256:beb24695315b90b992439638dee2e8e4b7902be32c9e73b2271a994513c6f48c
-garmin-gateway       single-8eb9bea     6-msa/BC-GarminGateway  commit=8eb9bea  digest=sha256:4e85c089616dc5871f516b464a5ed304aa42d12964867c9e702fbcd0de82d44f
-apple-health-gateway single-8eb9bea     6-msa/BC-AppleHealthGateway  commit=8eb9bea  digest=sha256:069a6ad068e759711db5189d9068e52e1af86bbff429d044d6bf9be1130a6cdc
-analytics            single-8eb9bea     6-msa/BC-Analytics  commit=8eb9bea  digest=sha256:ecf6678df6b804dd63c96688156e144598882192ca07fce6b45e24f74a6a436b
-privacy              single-8eb9bea     6-msa/BC-Privacy  commit=8eb9bea  digest=sha256:42a7ee4fb51fbe857e30baebfbf4fc4b14996e0ef24c69eae60f5a1f4a20e688
-portability          single-8eb9bea     6-msa/BC-Portability  commit=8eb9bea  digest=sha256:f93043ee144a5ace73f43c28701c96cda306c03256e39fa95c2c8b9e4201d07d
-client               single-8eb9bea     6-msa/BC-Client  commit=8eb9bea  digest=sha256:c7f1b567f22c2d8e9d1055ef46d93fd8e0f5ee31e8e76337d53ff20ba141771c
-api-gateway          single-8eb9bea     6-msa/ApiGateway  commit=8eb9bea  digest=sha256:51fcd12e8279445be91e089eb69408ebabf7ef66ccd384a432a08174018af4fc
+journal              single-9819c59     6-msa/BC-Journal  commit=9819c59  digest=sha256:dde9fba03bf99113aa969dcf1d58198bcf47a4d74e68cbb7625aea5ed28fb18a
+partners             single-9819c59     6-msa/BC-Partners  commit=9819c59  digest=sha256:e25186b612bef0c20c820e3e8277899f5f81a2aeb2d6a09745e1334ab0e43801
+catalog              single-9819c59     6-msa/BC-Catalog  commit=9819c59  digest=sha256:06e513d627a69fce2b8879ab7aaa8166b9a569628341a2a4f163ddbc5aedf97e
+somatic-series       single-9819c59     6-msa/BC-SomaticSeries  commit=9819c59  digest=sha256:c1a8473b05242b2567bb97c5f8cd4bbb8bbb11e93a67a8e1d37a24841ce978b8
+daily-metrics        single-9819c59     6-msa/BC-DailyMetrics  commit=9819c59  digest=sha256:035352cf2ef205db8ca6a1386393e84ead2a51ae76ebf2ef4b072d5b9b58bc4f
+garmin-gateway       single-9819c59     6-msa/BC-GarminGateway  commit=9819c59  digest=sha256:195f26d401bce912e04ecdc0c72cca82be8f5264ec662d31aa4efc298291ea79
+apple-health-gateway single-9819c59     6-msa/BC-AppleHealthGateway  commit=9819c59  digest=sha256:d5059532236b33a578739c823a3d7b9f9eab24286f518cbf10d3effe5eba79b2
+analytics            single-9819c59     6-msa/BC-Analytics  commit=9819c59  digest=sha256:530c472f036ae99d7213d76c11208d1e37043e7d8093985f524f29a0046de8d8
+privacy              single-9819c59     6-msa/BC-Privacy  commit=9819c59  digest=sha256:0dcade6338c58401f578a93adc15ad54f7beed912a9c0983ba6c1761a8c636da
+portability          single-9819c59     6-msa/BC-Portability  commit=9819c59  digest=sha256:b316f42199b6ff15c5a3094b498c29da7679ad844fc3da6f1671b55703f75516
+client               single-9819c59     6-msa/BC-Client  commit=9819c59  digest=sha256:eca0b0567c4319ce3d6d2657f001004f655432fc6f95579fcb523e3ca7c09b5d
+api-gateway          single-aa0e8d4     6-msa/ApiGateway  commit=aa0e8d4  digest=sha256:7041523eac858b82a8e2987efc409135e2c46097d0fe8377bb5f7d67b1e3e1b1
 front                single-d3a9faa     8-front  commit=d3a9faa  # unverified: 403 на анонимный pull-token; front деплоится через Pages, не контейнером  digest=-
