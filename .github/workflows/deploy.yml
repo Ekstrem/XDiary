@@ -737,8 +737,11 @@ jobs:
           # С `8-front` в пути `CODE_TS` = время фронт-коммита, и сторож сравнивал его с
           # образами бэкенда — ложное «образы старше кода» (run #2038: `код 13:39`
           # при последнем коммите 6-msa `02:52`).
-          code_ts="$(git log -1 --format=%cI -- 6-msa 2>/dev/null || true)"
-          [ -n "$code_ts" ] || code_ts="$(git log -1 --format=%cI)"
+          code_ts="$(git log -1 --format=%cI -- '6-msa' ':(exclude)6-msa/**/*Tests*/**' 2>/dev/null || true)"
+          # DO-162-наблюдение @BE 14:17: тест-only мержи не меняют образы (Tests не входят
+          # в контейнеры) — CODE_TS считается без **/*Tests/** путей: тест-only merge ->
+          # code_ts пуст -> сторож DO-050 пропускает (no-op деплой зеленый), не краснит.
+          # тест-only мерж (или нет 6-msa-коммитов) -> CODE_TS пуст -> сторож DO-050 пропускает осознанно
           echo "CODE_TS=$code_ts" >> "$GITHUB_ENV"
           echo "CODE_TS (по коду, не по инфре): $code_ts"
       - name: Deploy prod (VPS-1)
