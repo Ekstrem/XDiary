@@ -4,6 +4,7 @@ using DigiTFactory.Libraries.CommandRepository.Postgres.Extensions;
 using DigiTFactory.Libraries.ReadRepository.Postgres.Extensions;
 using Partners.Domain;
 using Partners.Domain.Abstraction;
+using Partners.IntegrationTests.Infrastructure;
 using Partners.InternalContracts;
 using Partners.Storage;
 using Microsoft.EntityFrameworkCore;
@@ -14,26 +15,41 @@ using Xunit.Abstractions;
 namespace Partners.IntegrationTests;
 
 /// <summary>
-/// BE-118 (СЃРѕР·РґР°РЅРёРµ РѕР±СЉРµРєС‚РѕРІ Р‘Р”): EventStore + Command + Read РјРёРіСЂРёСЂСѓСЋС‚СЃСЏ РЅР° СЃРІРµР¶РµРј Postgres.
-/// Р“РѕРЅСЏРµС‚СЃСЏ РІ CI, РіРґРµ @DO РґР°С‘С‚ Postgres (env XDIARY_TEST_POSTGRES); Р±РµР· Р‘Р” вЂ” РїСЂРѕРїСѓСЃРє.
+/// BE-118 (создание объектов БД): EventStore + Command + Read мигрируются на СВЕЖЕМ Postgres —
+/// «пустая база» теперь обеспечена конструкцией (BE-158, часть B): класс создаёт одноразовую базу
+/// <see cref="PartnersTestDatabase"/> перед тестом и удаляет после, а не делит XDIARY_TEST_POSTGRES с остальными.
+/// Гоняется там, где есть Postgres (env XDIARY_TEST_POSTGRES); без БД — пропуск.
 /// </summary>
-public sealed class DatabaseCreationTests
+public sealed class DatabaseCreationTests : IAsyncLifetime
 {
     private readonly ITestOutputHelper _out;
+    private string _databaseName = string.Empty;
 
     public DatabaseCreationTests(ITestOutputHelper output) => _out = output;
+
+    public async Task InitializeAsync()
+    {
+        if (!PartnersTestDatabase.Available) return;
+        _databaseName = PartnersTestDatabase.NewDatabaseName();
+        await PartnersTestDatabase.CreateAsync(_databaseName);
+    }
+
+    public async Task DisposeAsync()
+    {
+        if (PartnersTestDatabase.Available) await PartnersTestDatabase.DropAsync(_databaseName);
+    }
 
     [Trait("Requires", "Postgres")]
     [Fact]
     public void Migrate_CreatesSchema_OnFreshDatabase()
     {
-        var cs = Environment.GetEnvironmentVariable("XDIARY_TEST_POSTGRES");
-        if (string.IsNullOrWhiteSpace(cs))
+        if (!PartnersTestDatabase.Available)
         {
-            _out.WriteLine("SKIPPED: XDIARY_TEST_POSTGRES РЅРµ Р·Р°РґР°РЅ вЂ” С‚РµСЃС‚ СЃРѕР·РґР°РЅРёСЏ Р‘Р” СЂР°Р±РѕС‚Р°РµС‚ С‚РѕР»СЊРєРѕ РІ CI (Postgres РѕС‚ @DO).");
+            _out.WriteLine("SKIPPED: XDIARY_TEST_POSTGRES не задан — тест создания БД работает только там, где есть Postgres.");
             return;
         }
 
+        var cs = PartnersTestDatabase.ConnectionStringFor(_databaseName);
         var services = new ServiceCollection();
         services.AddDbContext<EventStoreDbContext>(o => o.UseNpgsql(cs, x => x.MigrationsAssembly("Partners.Storage").EnableRetryOnFailure()));
         services.AddEventStorePostgres<IPartners, IPartnerAnemicModel>(cs, null);

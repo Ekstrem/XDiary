@@ -68,4 +68,6 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health").AllowAnonymous();
+// ADR-035 (BE-163): GET /version — {version, commit, builtAt, digest}.
+app.MapXdiaryVersion(typeof(Program).Assembly);
 app.Run();

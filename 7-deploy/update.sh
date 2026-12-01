@@ -49,10 +49,15 @@ lock_digest() {
 }
 PODMAN_SUDO=""
 if [ "$(id -u)" -ne 0 ]; then
-  if podman ps --format '{{.Names}}' 2>/dev/null | grep -qx 'xdiary-pg'; then
+  PS_OUT=$(podman ps --format '{{.Names}}' 2>/dev/null); PS_RC=$?
+  if [ "$PS_RC" -ne 0 ]; then
+    say "ОШИБКА: podman ps не выполним в этом окружении (rc=$PS_RC, XDG_RUNTIME_DIR=${XDG_RUNTIME_DIR:-unset}, HOME=${HOME:-unset}, uid=$(id -u)) — store не выбираю вслепую (канон DO-153: ошибка измерения = отказ + диагностика)"
+    exit 6
+  fi
+  if printf '%s\n' "$PS_OUT" | grep -qx 'xdiary-pg'; then
     PODMAN_SUDO=""          # контейнеры наши (rootless) — sudo не нужен
   else
-    PODMAN_SUDO="sudo -n"   # rootless пусто — среда root
+    PODMAN_SUDO="sudo -n"   # rootless пусто — среда root (легитимно для rootful-хостов)
   fi
   say "podman-режим: ${PODMAN_SUDO:-rootless (без sudo)}"
 fi

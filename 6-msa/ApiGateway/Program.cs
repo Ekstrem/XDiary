@@ -1,3 +1,4 @@
+using XDiary.Contracts;
 using System.Text;
 using ApiGateway.Auth;
 
@@ -86,6 +87,8 @@ app.UseAuthorization();
 
 app.MapReverseProxy();
 app.MapControllers();
+// ADR-035 (BE-163): GET /version — {version, commit, builtAt, digest}.
+app.MapXdiaryVersion(typeof(Program).Assembly);
 app.MapGet("/health", () => Results.Ok("ok"));
 
 app.Run();

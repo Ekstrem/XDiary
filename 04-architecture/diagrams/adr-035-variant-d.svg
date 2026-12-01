@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1180" height="716" viewBox="0 0 1180 716" font-family="Segoe UI, Roboto, Helvetica, Arial, sans-serif">
+<defs>
+<marker id="ah" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#333"/></marker>
+<marker id="ahg" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#2E8B57"/></marker>
+<marker id="ahx" markerWidth="10" markerHeight="10" refX="9" refY="5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0,0 L10,5 L0,10 z" fill="#B33"/></marker>
+</defs>
+<rect width="1180" height="716" fill="#FFFFFF"/>
+<text x="40" y="32" font-size="18" font-weight="bold" fill="#222">ADR-035 · Вариант D — git-теги релиза (версия набора, не сервиса)</text>
+<text x="40" y="52" font-size="12" fill="#555">Единая сетка во всех пяти схемах: версия в коде → реестр → lock → Gravitee (APIM) → прод. Различие — в содержимом. E — выбранный вариант.</text>
+<rect x="40" y="106" width="250" height="440" rx="6" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="50" y="123" font-size="12" font-weight="bold" text-anchor="start" fill="#222">GitHub · repo + CI</text>
+<rect x="56" y="130" width="218" height="84" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="165.0" y="165.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">Версия в коде</text>
+<text x="165.0" y="177.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">git-тег v2026.11.1</text>
+<text x="165.0" y="189.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">(на НАБОРЕ коммитов)</text>
+<rect x="56" y="224" width="218" height="36" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="165.0" y="246.5" font-size="11" font-weight="bold" text-anchor="middle" fill="#FFFFFF">CI: build + push</text>
+<rect x="56" y="268" width="218" height="40" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="165.0" y="286.5" font-size="10" font-weight="bold" text-anchor="middle" fill="#FFFFFF">гейт контракт↔версия</text>
+<text x="165.0" y="297.5" font-size="9" font-weight="normal" text-anchor="middle" fill="#EAF2FC">(check_semver_contract)</text>
+<rect x="320" y="106" width="250" height="240" rx="6" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="330" y="123" font-size="12" font-weight="bold" text-anchor="start" fill="#222">GHCR · реестр образов</text>
+<rect x="336" y="130" width="218" height="90" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="445.0" y="174.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">образ: метки</text>
+<text x="445.0" y="186.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">сборка с тега</text>
+<rect x="320" y="366" width="250" height="180" rx="6" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="330" y="383" font-size="12" font-weight="bold" text-anchor="start" fill="#222">images.lock</text>
+<rect x="336" y="390" width="218" height="70" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="445.0" y="424.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">строка</text>
+<text x="445.0" y="436.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">генерация с тега</text>
+<rect x="600" y="106" width="250" height="440" rx="6" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="610" y="123" font-size="12" font-weight="bold" text-anchor="start" fill="#222">Gravitee (APIM)</text>
+<rect x="616" y="130" width="218" height="70" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="725.0" y="164.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">версия API</text>
+<text x="725.0" y="176.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">версия = тег набора</text>
+<rect x="616" y="210" width="218" height="120" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="725.0" y="262.5" font-size="11" font-weight="bold" text-anchor="middle" fill="#FFFFFF">политика</text>
+<text x="725.0" y="274.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">жизнь кода и релиза</text>
+<text x="725.0" y="286.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">смешаны; тег мутабелен</text>
+<rect x="880" y="106" width="260" height="440" rx="6" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="890" y="123" font-size="12" font-weight="bold" text-anchor="start" fill="#222">прод (запущено)</text>
+<rect x="896" y="130" width="228" height="70" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="1010.0" y="164.0" font-size="12" font-weight="bold" text-anchor="middle" fill="#FFFFFF">идентификация</text>
+<text x="1010.0" y="176.0" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">git describe</text>
+<rect x="896" y="210" width="228" height="120" rx="4" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="1010.0" y="262.5" font-size="11" font-weight="bold" text-anchor="middle" fill="#FFFFFF">сверка</text>
+<text x="1010.0" y="274.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">версия ОТДЕЛЬНОГО сервиса</text>
+<text x="1010.0" y="286.5" font-size="10" font-weight="normal" text-anchor="middle" fill="#EAF2FC">не выражается</text>
+<path d="M290,242 L320,242" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M455,346 L455,366" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M570,440 L586,440 L586,570 L1000,570 L1000,546" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M265,106 L265,84 L700,84 L700,106" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#ah)"/>
+<path d="M850,165 L880,165" fill="none" stroke="#333" stroke-width="1.8" marker-end="url(#ah)"/>
+<text x="40" y="612" font-size="12" font-weight="bold" text-anchor="start" fill="#222">Легенда:</text>
+<rect x="115" y="600" width="34" height="18" rx="3" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="157" y="614" font-size="11" font-weight="normal" text-anchor="start" fill="#222">deployment-узел</text>
+<rect x="285" y="600" width="34" height="18" rx="3" fill="#438DD5" stroke="#2E6DB4" stroke-width="1.5"/>
+<text x="327" y="614" font-size="11" font-weight="normal" text-anchor="start" fill="#222">контейнер</text>
+<rect x="410" y="600" width="34" height="18" rx="3" fill="#FFFFFF" stroke="#444" stroke-width="1.5"/>
+<text x="452" y="614" font-size="11" font-weight="normal" text-anchor="start" fill="#222">host-процесс (systemd/journald)</text>
+<rect x="640" y="600" width="34" height="18" rx="3" fill="#999999" stroke="#777" stroke-width="1.5"/>
+<text x="682" y="614" font-size="11" font-weight="normal" text-anchor="start" fill="#222">внешняя система</text>
+<rect x="805" y="600" width="34" height="18" rx="3" fill="#EEF4FB" stroke="#7AA7D9" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="847" y="614" font-size="11" font-weight="normal" text-anchor="start" fill="#222">сеть (Tailscale)</text>
+<rect x="40" y="624" width="34" height="18" rx="3" fill="#FFFFFF" stroke="#2E8B57" stroke-width="3"/>
+<text x="82" y="638" font-size="11" font-weight="normal" text-anchor="start" fill="#222">новое в варианте</text>
+<path d="M210,633 L244,633" fill="none" stroke="#B33" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#ahx)"/>
+<text x="252" y="638" font-size="11" font-weight="normal" text-anchor="start" fill="#222">связи нет (красный ✕ на линии)</text>
+<circle cx="500.0" cy="634" r="12" fill="#08427B"/><path d="M478.0,676 C478.0,648 522.0,648 522.0,676 Z" fill="#08427B"/>
+<text x="530" y="638" font-size="11" font-weight="normal" text-anchor="start" fill="#222">человек (C4 Person)</text>
+<text x="40" y="662" font-size="11" font-weight="normal" text-anchor="start" fill="#666" font-style="italic">C4 Deployment: контейнеры внутри deployment-узлов. Позиции элементов одинаковы во всех четырёх схемах — сравнивайте только дельту (зелёное).</text>
+</svg>

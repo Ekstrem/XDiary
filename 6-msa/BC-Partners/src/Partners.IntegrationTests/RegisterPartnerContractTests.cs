@@ -1,14 +1,6 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Net.Http.Headers;
 using System.Net.Http.Json;
-using System.Security.Claims;
 using System.Text.Json;
-using Microsoft.AspNetCore.Hosting;
-using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.Extensions.Configuration;
-using Microsoft.IdentityModel.Tokens;
-using Partners.InternalContracts;
-using XDiary.Contracts;
+using Partners.IntegrationTests.Infrastructure;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -16,48 +8,35 @@ using Xunit.Abstractions;
 /// BE-128: уровень 3 — контрактный. Полный HTTP через WebApplicationFactory:
 /// JWT(sub=GUID) → POST /partners {name} → GET /partners содержит созданного с ClientId==sub.
 /// Красный при BE-128 (партнёр без clientId), зелёный после фикса.
-/// Хост — <see cref="PartnersWebApplicationFactory"/> (BE-157): content root задан явно, без поиска .sln.
+/// BE-158 (часть B): хост и база — в <see cref="PartnersApiFixture"/> (одноразовая БД на коллекцию, конфигурация через
+/// переменные окружения — почему не AddInMemoryCollection, написано в <see cref="PartnersWebApplicationFactory"/>);
+/// вместо фиксированного Task.Delay(2000) — поллинг с условием.
 /// </summary>
-public class RegisterPartnerContractTests : IClassFixture<PartnersWebApplicationFactory>
+[Collection(PartnersApiCollectionDefinition.Name)]
+public class RegisterPartnerContractTests
 {
-    private readonly WebApplicationFactory<Program>? _factory;
+    private readonly PartnersApiFixture _fixture;
     private readonly ITestOutputHelper _output;
 
-    public RegisterPartnerContractTests(PartnersWebApplicationFactory factory, ITestOutputHelper output)
+    public RegisterPartnerContractTests(PartnersApiFixture fixture, ITestOutputHelper output)
     {
-        var cs = Environment.GetEnvironmentVariable("XDIARY_TEST_POSTGRES");
-        if (cs is not null)
-        {
-            _factory = factory.WithWebHostBuilder(b => b.ConfigureAppConfiguration((ctx, cfg) =>
-                cfg.AddInMemoryCollection(new Dictionary<string, string?>
-                {
-                    ["ConnectionStrings:CommandDb"] = cs,
-                    ["ConnectionStrings:ReadDb"] = cs,
-                    ["Jwt:SigningKey"] = "eGRpYXJ5LWRldi1zaWduaW5nLWtleS1taW5pbXVtLTMyLWJ5dGVzLTIwMjY=",
-                    ["Jwt:Issuer"] = "xdiary",
-                })));
-        }
-        else
-        {
-            _factory = null;
-        }
+        _fixture = fixture;
         _output = output;
     }
 
     [Fact]
     public async Task Register_ThenList_ContainsCreatedPartner_WithSubAsClientId()
     {
-        // BE-128: контрактный тест требует Postgres. В CI без XDIARY_TEST_POSTGRES — пропускаем,
-        // а не падаем (иначе красный build-and-test на прогоне без БД).
-        if (_factory is null)
+        // BE-128: контрактный тест требует Postgres. Без XDIARY_TEST_POSTGRES — пропускаем, а не падаем
+        // (иначе красный build-and-test на прогоне без БД).
+        if (!_fixture.Available)
         {
             _output.WriteLine("SKIP: XDIARY_TEST_POSTGRES не задан");
             return;
         }
 
         var clientId = Guid.NewGuid();
-        using var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", MakeJwt(clientId));
+        using var client = _fixture.CreateClient(clientId);
 
         var reg = await client.PostAsJsonAsync("/api/v1/partners", new { name = "actor-test-partner" });
         var body = await reg.Content.ReadAsStringAsync();
@@ -68,29 +47,16 @@ public class RegisterPartnerContractTests : IClassFixture<PartnersWebApplication
         using var regDoc = JsonDocument.Parse(body);
         var partnerId = regDoc.RootElement.GetProperty("id").GetGuid();
 
-        // BE-128: проекция асинхронная (fire-and-forget) — даём ей завершиться перед чтением.
-        await Task.Delay(2000);
+        // BE-158: проекция асинхронная (fire-and-forget) — ждём условие, а не фиксированные 2 секунды.
+        var appeared = await _fixture.WaitForAsync(async () =>
+            (await PartnersApiFixture.ListPartnersAsync(client)).Any(x => x.Id == partnerId));
+        var list = await PartnersApiFixture.ListPartnersAsync(client);
+        _output.WriteLine($"GET count={list.Count} partnerId={partnerId} appeared={appeared}");
+        Assert.True(appeared, "созданный партнёр не появился в read-модели за отведённое время");
 
-        var list = await client.GetFromJsonAsync<List<PartnersReadModel>>("/api/v1/partners");
-        _output.WriteLine($"GET count={list?.Count} partnerId={partnerId}");
-        Assert.NotNull(list);
-
-        var created = list!.FirstOrDefault(x => x.Id == partnerId);
+        var created = list.FirstOrDefault(x => x.Id == partnerId);
         _output.WriteLine(created is null ? "created=NULL" : $"created.ClientId={created.ClientId}");
         Assert.NotNull(created);
         Assert.Equal(clientId, created!.ClientId);
-    }
-
-    private static string MakeJwt(Guid clientId)
-    {
-        JwtSecurityTokenHandler.DefaultMapInboundClaims = false;
-        var handler = new JwtSecurityTokenHandler();
-        var key = new SymmetricSecurityKey(JwtSigningKey.Resolve(null, true));
-        var token = new JwtSecurityToken(
-            issuer: "xdiary",
-            claims: new[] { new Claim("sub", clientId.ToString()) },
-            expires: DateTime.UtcNow.AddMinutes(5),
-            signingCredentials: new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
-        return handler.WriteToken(token);
     }
 }

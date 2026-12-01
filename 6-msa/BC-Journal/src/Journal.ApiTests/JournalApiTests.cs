@@ -11,9 +11,8 @@ public class JournalApiTests
     [ApiFact]
     public async Task CreateRecord_Then_ReadJournalAndDetail()
     {
-        var c = E2EInfra.Client();
-        var session = await E2EInfra.LoginAsync(c);
-        E2EInfra.Authorized(c, session);
+        // BE-162: клиент + логин + ожидание готовности Journal за шлюзом (после deploy сервис поднимается 35–45 с).
+        var c = await E2EInfra.AuthorizedSessionAsync("api/v1/journal/records");
 
         // StartManualEntry → id
         var start = await E2EInfra.PostAsync(c, "api/v1/journal/records");
@@ -44,9 +43,7 @@ public class JournalApiTests
     [ApiFact]
     public async Task InvalidDuration_GivesError()
     {
-        var c = E2EInfra.Client();
-        var session = await E2EInfra.LoginAsync(c);
-        E2EInfra.Authorized(c, session);
+        var c = await E2EInfra.AuthorizedSessionAsync("api/v1/journal/records");
 
         var start = await E2EInfra.PostAsync(c, "api/v1/journal/records");
         var id = start.GetProperty("id").GetString();
