@@ -140,10 +140,14 @@ public static class E2EInfra
 
             // BE-162: сразу после deploy шлюз отдаёт 502/503/504 (или рвёт соединение), пока Client поднимается
             // (EF + миграции при старте). Ждём в пределах ReadyBudget, НЕ тратя попытки коллизий телефона.
+            // Каждый повтор — с НОВЫМ телефоном: первый запрос мог дойти до сервиса и занять слот OTP-лимитера
+            // (ключ — телефон, ≥60 с между попытками: OtpRateLimiter/BE-092), а шлюз в это время закрыл upstream-таймаут;
+            // повтор тем же номером превращается в 429 — ровно то, что поймал прогон 46596334799 (10:14 MSK).
             var readyStarted = DateTimeOffset.UtcNow;
             HttpResponseMessage reg;
             while (true)
             {
+                phone = NewPhone();
                 try
                 {
                     reg = await c.PostAsJsonAsync("api/v1/clients", new { phone });
