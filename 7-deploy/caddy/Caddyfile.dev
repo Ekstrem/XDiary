@@ -8,11 +8,26 @@
 # Вердикт @AR (DO-036 / ADR-020): dev = API-only, PWA живёт только на GitHub Pages.
 # Поэтому file_server здесь НЕ ставим. Корень отдаёт явный ответ, а не 502 от YARP
 # (у шлюза нет маршрута на `/`).
+#
+# Chat (BudgetCqrs, репозиторий Ekstrem/Chat, deploy-chat.sh): маршрут /chat/* со
+# strip префикса — приложение видит корневые пути (/messages/*, /hc). Tailscale
+# выдаёт сертификат только на имя самой машины, поэтому chat живёт под префиксом
+# существующего vhost, а не на отдельном домене.
+# Роли петли: base URL https://xdiary-vps2.taile0b6ee.ts.net/chat
 
 https://xdiary-vps2.taile0b6ee.ts.net {
 	bind 100.116.0.20
 	tls /etc/caddy/xdiary-vps2.taile0b6ee.ts.net.crt /etc/caddy/xdiary-vps2.taile0b6ee.ts.net.key
 	encode gzip
+
+	handle_path /chat/* {
+		reverse_proxy 127.0.0.1:8090 {
+			transport http {
+				read_timeout 60s
+				dial_timeout 10s
+			}
+		}
+	}
 
 	@api path /api/* /health
 	handle @api {

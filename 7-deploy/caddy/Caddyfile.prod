@@ -1,25 +1,19 @@
 # Caddyfile — PROD (VPS-1)
-
-# Источник правды для прод-стенда. Применяется на VPS-1:
+# Источник правды для прод-топологии Caddy. Применяется на VPS-1:
 #   sudo cp Caddyfile.prod /etc/caddy/Caddyfile
 #   sudo caddy validate --config /etc/caddy/Caddyfile
 #   sudo systemctl reload caddy
 #
-# 2026-11-30 (инцидент прод-502): сайт HTTPS `xdiary-vps1.taile0b6ee.ts.net` на :443
-# УБРАН — порт 443 занят tailscaled (Funnel), Caddy падал «listen tcp :443: bind:
-# address already in use» (юнит `failed` с 2026-11-28 22:04). Публичный вход идёт
-# Funnel (443) -> Caddy :8081 -> APIM 18082. Раньше файл держал ДВА сайта (443 с TLS
-# + 8081 HTTP); 443-сайт был дублем 8081-сайта и конфликтовал с Funnel — оставлен
-# только :8081 (см. runbooks/apim.md «Инцидент прод-502 после ребута (2026-11-30)»).
+# PROD — только funnel-апстрим :8081. 443 занят tailscaled (funnel), поэтому
+# сайт HTTPS на :443 убран: он конфликтовал ("bind: address already in use").
+# Публичный путь: Tailscale Funnel → :443 (tailscaled) → Caddy :8081 → APIM :18082.
 #
-# DO-062 (2026-11-11): access-log обязателен (`log` -> stdout -> journald).
-# DO-106 (2026-11-06): CORS на краю. Без этого браузер не пускал пользователя:
-# preflight (`OPTIONS` с `Origin`) уходил в APIM и получал 401, а в ответах не было
-# `Access-Control-Allow-Origin` — фронт на `https://ekstrem.github.io` (другой origin)
-# читал это как «Нет связи с сервером». HOTFIX на краю: preflight отвечаем здесь,
-# заголовок добавляем ко всем ответам. Снять после включения CORS в APIM (DO-106 п.1).
-# ADR-030: `/health` — liveness края, отдаёт Caddy (`respond "ok" 200`), не приложение.
-# DO-076: публичный вход через APIM-gateway (127.0.0.1:18082).
+# Chat (BudgetCqrs, Ekstrem/Chat): только tailnet — 443 занят tailscaled (funnel),
+# публичный funnel-путь для чата запрещён (внутренний сервис петли).
+# Роли: https://xdiary-vps1.taile0b6ee.ts.net:8443/chat
+# (комментарии 2026-11-30 приведены к чистому UTF-8: прежняя шапка была
+#  double-encoded cp1251 — тот же класс, что инцидент be.md; caddy не читает
+#  комментарии, функциональная конфигурация не менялась)
 
 http://:8081 {
 	@preflight method OPTIONS
@@ -46,4 +40,19 @@ http://:8081 {
 	}
 
 	log
+}
+
+https://xdiary-vps1.taile0b6ee.ts.net:8443 {
+	bind 100.88.114.23
+	tls /etc/caddy/xdiary-vps1.taile0b6ee.ts.net.crt /etc/caddy/xdiary-vps1.taile0b6ee.ts.net.key
+	encode gzip
+
+	handle_path /chat/* {
+		reverse_proxy 127.0.0.1:8090 {
+			transport http {
+				read_timeout 60s
+				dial_timeout 10s
+			}
+		}
+	}
 }
