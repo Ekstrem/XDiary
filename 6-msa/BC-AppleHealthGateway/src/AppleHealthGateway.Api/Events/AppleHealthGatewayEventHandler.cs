@@ -31,11 +31,12 @@ public sealed class AppleHealthGatewayEventHandler : IDomainEventHandler<IAppleH
         var readStore = scope.ServiceProvider.GetRequiredService<IReadModelStore<IAppleHealthGateway, AppleImportReadModel>>();
         var readRepo = scope.ServiceProvider.GetRequiredService<IReadRepository<IAppleHealthGateway, AppleImportReadModel>>();
         var existing = await readRepo.GetByIdAsync(domainEvent.Id, default) ?? new AppleImportReadModel { Id = domainEvent.Id };
-        // QG-305 + BE-137-класс: у legacy-строк Version — ms-таймстамп, у событий — 1,2,3.
+        // Command.Version — новая версия агрегата; legacy-timestamp строки не блокируют первое событие.
+        var eventVersion = domainEvent.Command.Version;
         const long LegacyTimestampFloor = 1_000_000_000_000L;
-        if (existing.Version >= domainEvent.Version && existing.Version < LegacyTimestampFloor) return;
+        if (existing.Version >= eventVersion && (existing.Version < LegacyTimestampFloor || eventVersion >= LegacyTimestampFloor)) return;
         AppleHealthGatewayProjection.ApplyVos(existing, vos);
-        existing.Version = domainEvent.Version;
+        existing.Version = eventVersion;
         await readStore.UpsertAsync(existing);
     }
 }

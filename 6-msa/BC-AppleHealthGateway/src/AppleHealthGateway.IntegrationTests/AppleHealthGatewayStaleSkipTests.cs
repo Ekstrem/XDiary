@@ -15,9 +15,9 @@ public class AppleHealthGatewayStaleSkipTests
 {
     private const long LegacyMs = 1_795_000_000_000L;
 
-    private static IDomainEvent<AppleHealthGateway.Domain.IAppleHealthGateway> Event()
+    private static IDomainEvent<AppleHealthGateway.Domain.IAppleHealthGateway> Event(long version)
     {
-        var res = Aggregate.CreateInstance(new AnemicModel()).Configure(Guid.NewGuid(), new[] { "steps", "hr" }, global::AggregateTestCommand.Create("Configure"));
+        var res = Aggregate.CreateInstance(new AnemicModel()).Configure(Guid.NewGuid(), new[] { "steps", "hr" }, global::AggregateTestCommand.Create("Configure", version));
         Assert.True(res.IsSuccess());
         return res.Event!;
     }
@@ -33,22 +33,21 @@ public class AppleHealthGatewayStaleSkipTests
     }
 
     [Fact]
-    public async Task LegacyMsVersion_DoesNotSwallowEvent()
+    public async Task LegacyMsVersion_WhenIncomingVersionIsLow_ShouldNotSwallowEvent()
     {
         var (handler, store) = Build(LegacyMs);
-        await handler.HandleAsync(Event());
+        await handler.HandleAsync(Event(version: 1));
         Assert.NotNull(store.Upserted);
         Assert.NotEmpty(store.Upserted!.Metrics);
     }
 
     [Fact]
-    public async Task SmallerExistingVersion_SkipsStaleEvent()
+    public async Task ExistingVersion_WhenSameCommandVersion_ShouldSkipDuplicate()
     {
-        var ev = Event();
-        var shouldSkip = ev.Version <= 5;
+        var ev = Event(version: 5);
         var (handler, store) = Build(existingVersion: 5);
         await handler.HandleAsync(ev);
-        Assert.Equal(shouldSkip, store.Upserted is null);
+        Assert.Null(store.Upserted);
     }
 
     private sealed class FakeReadStore : IReadModelStore<AppleHealthGateway.Domain.IAppleHealthGateway, AppleImportReadModel>
