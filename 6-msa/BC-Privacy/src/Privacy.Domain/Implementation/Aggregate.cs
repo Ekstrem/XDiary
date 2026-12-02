@@ -45,7 +45,7 @@ internal sealed class Aggregate : IPinCredentialAggregate
         Locked = Model.Locked
     };
 
-    public AggregateResult<IPrivacy, IPinCredentialAnemicModel> SetPin(Guid clientId, string salt, string hash, int iterations, CommandToAggregate? command = null)
+    public AggregateResult<IPrivacy, IPinCredentialAnemicModel> SetPin(Guid clientId, string salt, string hash, int iterations, CommandToAggregate? command = null, CurrentPinCandidate? currentPin = null)
     {
         ArgumentNullException.ThrowIfNull(command);
         var candidate = ForCommand(Clone() with
@@ -55,11 +55,12 @@ internal sealed class Aggregate : IPinCredentialAggregate
         }, command);
         return AggregateOperation<IPrivacy>.Commit(Model, candidate)
             .ValidateCommand<SinglePinPerClientSpecification>()
+            .ValidateCommand(new CurrentPinMatchesValidator(currentPin))
             .ValidateState<HashRequiredAssertion>()
             .ToAggregateResult();
     }
 
-    public AggregateResult<IPrivacy, IPinCredentialAnemicModel> ChangePin(string salt, string hash, int iterations, CommandToAggregate? command = null)
+    public AggregateResult<IPrivacy, IPinCredentialAnemicModel> ChangePin(string salt, string hash, int iterations, CommandToAggregate? command = null, CurrentPinCandidate? currentPin = null)
     {
         ArgumentNullException.ThrowIfNull(command);
         var candidate = ForCommand(Clone() with
@@ -68,12 +69,12 @@ internal sealed class Aggregate : IPinCredentialAggregate
             Locked = false
         }, command);
         return AggregateOperation<IPrivacy>.Commit(Model, candidate)
-            .WithoutCommandValidation()
+            .ValidateCommand(new CurrentPinMatchesValidator(currentPin))
             .ValidateState<HashRequiredAssertion>()
             .ToAggregateResult();
     }
 
-    public AggregateResult<IPrivacy, IPinCredentialAnemicModel> Remove(CommandToAggregate? command = null)
+    public AggregateResult<IPrivacy, IPinCredentialAnemicModel> Remove(CommandToAggregate? command = null, CurrentPinCandidate? currentPin = null)
     {
         ArgumentNullException.ThrowIfNull(command);
         var candidate = ForCommand(Clone() with
@@ -82,15 +83,7 @@ internal sealed class Aggregate : IPinCredentialAggregate
             Locked = false
         }, command);
         return AggregateOperation<IPrivacy>.Commit(Model, candidate)
-            .WithoutValidation();
-    }
-
-    public AggregateResult<IPrivacy, IPinCredentialAnemicModel> RejectCurrentPin(CommandToAggregate? command = null)
-    {
-        ArgumentNullException.ThrowIfNull(command);
-        var candidate = ForCommand(Clone(), command);
-        return AggregateOperation<IPrivacy>.Commit(Model, candidate)
-            .ValidateCommand<CurrentPinMismatchValidator>()
+            .ValidateCommand(new CurrentPinMatchesValidator(currentPin))
             .WithoutStateAssertions();
     }
 
