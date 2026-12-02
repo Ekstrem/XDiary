@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
 using DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository;
+using DigiTFactory.Libraries.SeedWorks.Events;
 using DigiTFactory.Libraries.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Privacy.Api.Events;
