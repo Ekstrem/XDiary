@@ -11,17 +11,16 @@ using Journal.InternalContracts;
 internal static class JournalQueryHelper
 {
     public static async Task ResolveNamesAsync(
-        IEnumerable<JournalReadModel> models,
+        IReadOnlyCollection<JournalReadModel> models,
         IReadRepository<IJournal, PartnersDirectoryReadModel> dir,
         CancellationToken ct)
     {
-        var list = models.ToList();
-        if (list.Count == 0) return;
+        if (models.Count == 0) return;
         var directory = await dir.GetAllAsync(new Paging(1, int.MaxValue), ct);
         // BE-099 (@TL): фильтр `DeletedAt is null` СНЯТ намеренно — имя партнёра в истории журнала
         // есть факт прошлого (после мягкого удаления запись остаётся читаемой «с кем»).
         var byId = directory.ToDictionary(x => x.PartnerId, x => x.Name);
-        foreach (var m in list)
+        foreach (var m in models)
         {
             m.PartnersNames = m.Partners
                 .Select(id => Guid.TryParse(id, out var g) && byId.TryGetValue(g, out var n) ? n : id)

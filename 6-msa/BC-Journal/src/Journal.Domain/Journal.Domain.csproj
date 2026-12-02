@@ -6,7 +6,7 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="DigiTFactory.Libraries.SeedWorks" Version="0.10.0" />
-    <PackageReference Include="DigiTFactory.Libraries.Analyzers.Domain" Version="0.7.0" PrivateAssets="all" />
+    <PackageReference Include="DigiTFactory.Libraries.Analyzers.Domain" Version="0.8.0" PrivateAssets="all" />
     <PackageReference Include="MessagePack" Version="2.5.307" />
 </ItemGroup>
   <ItemGroup>
