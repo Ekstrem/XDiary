@@ -17,15 +17,17 @@ XDIARY = Path(r"C:\Users\About\Documents\GitHub\XDiary")
 PYTHON = Path(r"C:\Users\About\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe")
 OUTBOX = XDIARY / "5-tech-backlog" / "chat" / "dr.md"
 TARGETS = {
+    "DigiTFactory.Libraries.SeedWorks": "0.10.0",
     "DigiTFactory.Libraries.Analyzers.Domain": "0.7.0",
     "DigiTFactory.Libraries.Analyzers.DomainServices": "0.6.4",
     "DigiTFactory.Libraries.Analyzers.Application": "0.2.1",
     "DigiTFactory.Libraries.Analyzers.Storage": "0.2.1",
     "DigiTFactory.Libraries.Analyzers.CrossCutting": "0.4.2",
     "DigiTFactory.Libraries.Analyzers.Resilience": "0.1.2",
-    "DigiTFactory.Libraries.Analyzers.Testing": "0.3.1",
+    "DigiTFactory.Libraries.Analyzers.Testing": "0.3.2",
 }
 MINIMUM_TOTAL = {
+    "DigiTFactory.Libraries.SeedWorks": 60,
     "DigiTFactory.Libraries.Analyzers.Domain": 11,
     "DigiTFactory.Libraries.Analyzers.DomainServices": 10,
     "DigiTFactory.Libraries.Analyzers.Application": 11,
@@ -86,7 +88,11 @@ def rollout_counts():
             if path.startswith("6-msa/BC-Journal/"):
                 journal_total += 1
                 journal_current += int(matches)
-    return total, current, journal_total, journal_current
+    builder = run("git", "-C", str(XDIARY), "grep", "-n", "-F",
+                  "AggregateOperation<IJournal>", "origin/main", "--",
+                  "6-msa/BC-Journal/src/Journal.Domain", timeout=30)
+    builder_usages = len(builder.stdout.splitlines()) if builder.returncode == 0 else 0
+    return total, current, journal_total, journal_current, builder_usages
 
 
 def stamp():
@@ -103,19 +109,20 @@ def append_outbox(text):
 
 def control(write=True):
     published = published_count()
-    total, current, journal_total, journal_current = rollout_counts()
+    total, current, journal_total, journal_current, builder_usages = rollout_counts()
     total_refs = sum(total.values())
     current_refs = sum(current.values())
     complete = (
         published == len(TARGETS)
         and journal_current == journal_total
         and journal_total >= JOURNAL_EXPECTED
+        and builder_usages > 0
         and all(current[p] == total[p] and total[p] >= MINIMUM_TOTAL[p] for p in TARGETS)
     )
     if published < len(TARGETS):
         action = "дождаться индексации всех версий nuget.org"
-    elif journal_current < JOURNAL_EXPECTED or journal_current != journal_total:
-        action = "@BE: пилот Journal ещё не в origin/main; @TL: назначить/снять блокер"
+    elif journal_current != journal_total or builder_usages == 0:
+        action = "@BE: builder-пилот Journal требует SeedWorks 0.10.0 и AggregateOperation; @TL: назначить/снять блокер"
     elif not complete:
         action = "@BE: пилот применён, продолжить раскатку остальных BC"
     else:
@@ -123,8 +130,8 @@ def control(write=True):
     details = ", ".join(
         f"{p.rsplit('.', 1)[-1]} {current[p]}/{total[p]}" for p in TARGETS)
     text = (
-        f"почасовой контроль QG rollout: nuget {published}/7; "
-        f"Journal {journal_current}/{journal_total or JOURNAL_EXPECTED}; "
+        f"почасовой контроль QG rollout: nuget {published}/{len(TARGETS)}; "
+        f"Journal {journal_current}/{journal_total or JOURNAL_EXPECTED}, AggregateOperation={builder_usages}; "
         f"все BC {current_refs}/{total_refs} ({details}); {action}; "
         f"{'контроль завершён' if complete else 'следующий контроль через час'}"
     )
