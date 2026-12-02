@@ -21,7 +21,7 @@ import re
 import subprocess
 import sys
 
-STATUSES = ("Предложено", "Принято", "Отклонено", "Заменено")
+STATUSES = ("Черновик", "Предложено", "Принято", "Пересмотрен", "Отменён", "Отклонено", "Отложено")
 REQUIRED_SECTIONS = ("контекст", "варианты решений", "выбранное решение", "последствия")
 DATE_RE = re.compile(r"\*\*Дата:\*\*\s*(\d{4}-\d{2}-\d{2})")
 STATUS_RE = re.compile(r"\*\*Статус:\*\*\s*([А-Яа-яA-Za-z]+)")
@@ -134,8 +134,12 @@ def parse_creation_log(text):
     Возвращает путь → epoch ПЕРВОГО появления (A — добавлен, R — переименован).
     Для R в name-status две строки-пути (старый и новый) — учитываем оба, иначе
     переименованный старый ADR считался бы новым и молча получал error (@AR 09:26 п.3).
+
+    AR 2026-11-29 22:09: для R-записей НОВЫЙ путь получает дату СТАРОГО (min),
+    а не дату переноса — иначе раскладка ADL по подпапкам делает все ADR «новыми».
     """
     m = {}
+    renames = {}  # new_path -> old_path (для переноса дат)
     ts = None
     for line in text.splitlines():
         if line.startswith("@@"):
@@ -144,9 +148,23 @@ def parse_creation_log(text):
         if not line.strip() or ts is None:
             continue
         parts = line.split("\t")
-        for p in parts[1:]:
-            if p.endswith(".md"):
+        status = parts[0].strip()
+        paths = [p for p in parts[1:] if p.endswith(".md")]
+        if status.startswith("R") and len(paths) >= 2:
+            # R100\told\tnew: запоминаем пару для переноса даты
+            old, new = paths[0], paths[1]
+            renames[new] = old
+            # Старый путь тоже получает дату (если ещё нет более ранней)
+            m[old] = min(m.get(old, ts), ts)
+            m[new] = min(m.get(new, ts), ts)
+        else:
+            for p in paths:
                 m[p] = min(m.get(p, ts), ts)
+
+    # Переносим дату создания на новые пути (после полного прохода)
+    for new, old in renames.items():
+        if old in m and m[old] < m.get(new, float('inf')):
+            m[new] = m[old]
     return m
 
 
@@ -161,21 +179,38 @@ def creation_map(adr_dir):
 
 
 def created_date(path, cmap):
-    """Дата создания: сначала пакетная карта, потом одиночный git, потом поле «Дата»."""
+    """Дата создания: сначала пакетная карта, потом одиночный git, потом поле «Дата».
+
+    Перенос в подпапку (AR 2026-11-29) не должен делать ADR «новым»: берём
+    МИНИМУМ из git-даты и поля «Дата» в файле — переименование не обновляет
+    содержимое, значит «Дата» остаётся оригинальной.
+    """
     rel = path.replace(os.sep, "/")
     epoch = cmap.get(rel)
     if epoch is None:
-        out = subprocess.run(["git", "log", "--diff-filter=A", "--format=%ct", "--", path],
+        # --follow: перенос ADL в подпапку не должен делать файл «новым» (AR 2026-11-29)
+        out = subprocess.run(["git", "log", "--follow", "--diff-filter=A", "--format=%ct", "--", path],
                              capture_output=True, text=True, encoding="utf-8", errors="replace")
         times = [int(x) for x in (out.stdout or "").split() if x.strip().isdigit()]
         epoch = times[-1] if times else None
+
+    git_date = None
     if epoch is not None:
-        return datetime.datetime.fromtimestamp(epoch, datetime.timezone.utc).date()
-    dm = DATE_RE.search(open(path, encoding="utf-8-sig").read())
+        git_date = datetime.datetime.fromtimestamp(epoch, datetime.timezone.utc).date()
+
+    # Поле «Дата» в файле — оригинальная дата создания (не меняется при переносе)
+    file_date = None
     try:
-        return datetime.date.fromisoformat(dm.group(1)) if dm else None
-    except ValueError:
-        return None
+        dm = DATE_RE.search(open(path, encoding="utf-8-sig").read())
+        if dm:
+            file_date = datetime.date.fromisoformat(dm.group(1))
+    except (ValueError, OSError):
+        pass
+
+    # Берём минимум: git-дата может быть датой переноса (сегодня), а «Дата» — оригиналом
+    if git_date and file_date:
+        return min(git_date, file_date)
+    return git_date or file_date
 
 
 def downgrade_note(cutoff):
