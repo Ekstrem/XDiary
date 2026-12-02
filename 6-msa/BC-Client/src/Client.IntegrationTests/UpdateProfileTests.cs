@@ -1,4 +1,5 @@
 using Client.Domain;
+using Client.IntegrationTests;
 using Client.Domain.Abstraction;
 using Client.Domain.Implementation;
 using DigiTFactory.Libraries.SeedWorks.Result;
@@ -8,7 +9,7 @@ using XDiary.Contracts;
 public class UpdateProfileTests
 {
     private static AggregateResult<IClients, IClientAnemicModel> Start(string name, string gender)
-        => Aggregate.CreateInstance(new AnemicModel()).UpdateProfile(name, gender, null);
+        => Aggregate.CreateInstance(new AnemicModel()).UpdateProfile(name, gender, null, AggregateTestCommands.Create("UpdateProfile"));
 
     [Fact]
     public void Male_CanonicalizesToLowercase()

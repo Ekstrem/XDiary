@@ -17,9 +17,9 @@ public class CatalogProjectionTests
     private static Catalog.Domain.Abstraction.ICatalogAnemicModel FullModel()
     {
         var clientId = Guid.NewGuid();
-        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", clientId);
-        var details = Aggregate.CreateInstance(start.Model()).UpdateDetails("photo", "notes", "Brand", "Аня");
-        return Aggregate.CreateInstance(details.Model()).Archive().Model();
+        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", clientId, AggregateTestCommands.Create("AddItem"));
+        var details = Aggregate.CreateInstance(start.Model()).UpdateDetails("photo", "notes", "Brand", "Аня", AggregateTestCommands.Create("UpdateDetails"));
+        return Aggregate.CreateInstance(details.Model()).Archive(AggregateTestCommands.Create("Archive")).Model();
     }
 
     [Fact]

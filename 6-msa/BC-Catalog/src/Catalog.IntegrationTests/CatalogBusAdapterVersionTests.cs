@@ -1,4 +1,5 @@
 using Catalog.Api.Events;
+using Catalog.IntegrationTests;
 using XDiary.Contracts;
 using DigiTFactory.Libraries.CommandRepository.Postgres.Entities;
 using DigiTFactory.Libraries.CommandRepository.Postgres.Repositories;
@@ -19,8 +20,8 @@ public class CatalogBusAdapterVersionTests
     public async Task TwoCommands_WhenSavedTwice_ShouldProduceDistinctVersions()
     {
         var clientId = Guid.NewGuid();
-        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", clientId);
-        var rename = Aggregate.CreateInstance(start.Model()).Rename("Big Ball");
+        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", clientId, AggregateTestCommands.Create("AddItem"));
+        var rename = Aggregate.CreateInstance(start.Model()).Rename("Big Ball", AggregateTestCommands.Create("Rename"));
 
         var store = new CountingStore();
         var sc = new ServiceCollection();

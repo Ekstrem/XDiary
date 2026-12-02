@@ -24,8 +24,8 @@ public class ClientStaleSkipTests
 
     private static IDomainEvent<IClients> VerifyEvent()
     {
-        var reg = Aggregate.CreateInstance(new AnemicModel()).Register(Phone, "123456");
-        var ver = Aggregate.CreateInstance(reg.Model()).VerifyOtp("123456");
+        var reg = Aggregate.CreateInstance(new AnemicModel()).Register(Phone, "123456", AggregateTestCommands.Create("Register"));
+        var ver = Aggregate.CreateInstance(reg.Model()).VerifyOtp("123456", AggregateTestCommands.Create("VerifyOtp"));
         Assert.True(ver.IsSuccess(), "verify РґРѕР»Р¶РµРЅ РїСЂРѕР№С‚Рё");
         return ver.Event!;
     }
@@ -69,7 +69,7 @@ public class ClientStaleSkipTests
     [Fact]
     public async Task FirstEvent_OnEmptyRow_IsApplied()
     {
-        var reg = Aggregate.CreateInstance(new AnemicModel()).Register(Phone, "123456");
+        var reg = Aggregate.CreateInstance(new AnemicModel()).Register(Phone, "123456", AggregateTestCommands.Create("Register"));
         var (handler, store) = Build(existingVersion: 0);
 
         await handler.HandleAsync(reg.Event!);

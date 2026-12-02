@@ -23,7 +23,7 @@ public class CatalogItemCoverageTests
     [Fact]
     public void AddItem_WhenKindValid_ShouldSucceed()
     {
-        var result = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid());
+        var result = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
         Assert.Equal(DomainOperationResultEnum.Success, result.Result);
     }
 
@@ -31,9 +31,9 @@ public class CatalogItemCoverageTests
     [Fact]
     public void Restore_WhenArchived_ShouldSucceed()
     {
-        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid());
-        var archived = Aggregate.CreateInstance(start.Model()).Archive();
-        var result = Aggregate.CreateInstance(archived.Model()).Restore();
+        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
+        var archived = Aggregate.CreateInstance(start.Model()).Archive(AggregateTestCommands.Create("Archive"));
+        var result = Aggregate.CreateInstance(archived.Model()).Restore(AggregateTestCommands.Create("Restore"));
         Assert.Equal(DomainOperationResultEnum.Success, result.Result);
     }
 
@@ -41,8 +41,8 @@ public class CatalogItemCoverageTests
     [Fact]
     public void UpdateDetails_WhenValid_ShouldSucceed()
     {
-        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid());
-        var result = Aggregate.CreateInstance(start.Model()).UpdateDetails("photo", "notes", "brand", "fantasy");
+        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
+        var result = Aggregate.CreateInstance(start.Model()).UpdateDetails("photo", "notes", "brand", "fantasy", AggregateTestCommands.Create("UpdateDetails"));
         Assert.Equal(DomainOperationResultEnum.Success, result.Result);
     }
 }

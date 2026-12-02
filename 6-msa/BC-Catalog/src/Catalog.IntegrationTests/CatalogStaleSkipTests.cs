@@ -19,7 +19,7 @@ public class CatalogStaleSkipTests
 
     private static IDomainEvent<Catalog.Domain.ICatalog> Event()
     {
-        var res = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid());
+        var res = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
         Assert.True(res.IsSuccess());
         return res.Event!;
     }

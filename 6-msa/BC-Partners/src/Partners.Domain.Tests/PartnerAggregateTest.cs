@@ -8,34 +8,54 @@ public class PartnerAggregateTest
     [Fact]
     public void Register_Then_Rename_Then_Remove()
     {
-        var start = Aggregate.CreateInstance(new AnemicModel()).Register("Alice", Guid.NewGuid());
+        var start = Aggregate.CreateInstance(new AnemicModel()).Register("Alice", Guid.NewGuid(), AggregateTestCommands.Create("Register"));
         Assert.Equal(DomainOperationResultEnum.Success, start.Result);
-        var rename = Aggregate.CreateInstance(start.Model()).Rename("Bob");
+        var rename = Aggregate.CreateInstance(start.Model()).Rename("Bob", AggregateTestCommands.Create("Rename"));
         Assert.Equal(DomainOperationResultEnum.Success, rename.Result);
-        var remove = Aggregate.CreateInstance(rename.Model()).Remove();
+        var remove = Aggregate.CreateInstance(rename.Model()).Remove(AggregateTestCommands.Create("Remove"));
         Assert.Equal(DomainOperationResultEnum.Success, remove.Result);
+    }
+
+    [Fact]
+    public void Register_WhenCommandProvided_ShouldUseCommandMetadata()
+    {
+        var command = AggregateTestCommands.Create("Register");
+
+        var result = Aggregate.CreateInstance(new AnemicModel()).Register("Alice", Guid.NewGuid(), command);
+
+        Assert.Equal(command.Version, result.Model().Version);
+        Assert.Equal(command.CommandName, result.Model().CommandName);
+        Assert.Equal(command.SubjectName, result.Model().SubjectName);
+        Assert.Equal(command.CorrelationToken, result.Model().CorrelationToken);
     }
 
     [Fact]
     public void Register_WithoutName_Fails()
     {
-        var result = Aggregate.CreateInstance(new AnemicModel()).Register("", Guid.NewGuid());
+        var result = Aggregate.CreateInstance(new AnemicModel()).Register("", Guid.NewGuid(), AggregateTestCommands.Create("Register"));
         Assert.NotEqual(DomainOperationResultEnum.Success, result.Result);
+    }
+
+    [Fact]
+    public void Register_WhenCommandMissing_ShouldFailFast()
+    {
+        Assert.Throws<ArgumentNullException>(() =>
+            Aggregate.CreateInstance(new AnemicModel()).Register("Alice", Guid.NewGuid()));
     }
 
     [Fact]
     public void UpdateProfile_BadGender_Fails()
     {
-        var start = Aggregate.CreateInstance(new AnemicModel()).Register("Alice", Guid.NewGuid());
-        var result = Aggregate.CreateInstance(start.Model()).UpdateProfile("photo", "x", "note");
+        var start = Aggregate.CreateInstance(new AnemicModel()).Register("Alice", Guid.NewGuid(), AggregateTestCommands.Create("Register"));
+        var result = Aggregate.CreateInstance(start.Model()).UpdateProfile("photo", "x", "note", AggregateTestCommands.Create("UpdateProfile"));
         Assert.NotEqual(DomainOperationResultEnum.Success, result.Result);
     }
 
     [Fact]
     public void Remove_SetsDeletedAt()
     {
-        var start = Aggregate.CreateInstance(new AnemicModel()).Register("Alice", Guid.NewGuid());
-        var remove = Aggregate.CreateInstance(start.Model()).Remove();
+        var start = Aggregate.CreateInstance(new AnemicModel()).Register("Alice", Guid.NewGuid(), AggregateTestCommands.Create("Register"));
+        var remove = Aggregate.CreateInstance(start.Model()).Remove(AggregateTestCommands.Create("Remove"));
         Assert.Equal(DomainOperationResultEnum.Success, remove.Result);
         Assert.NotNull(remove.Model().DeletedAt);
     }
@@ -43,9 +63,9 @@ public class PartnerAggregateTest
     [Fact]
     public void Remove_IsIdempotent()
     {
-        var start = Aggregate.CreateInstance(new AnemicModel()).Register("Alice", Guid.NewGuid());
-        var remove1 = Aggregate.CreateInstance(start.Model()).Remove();
-        var remove2 = Aggregate.CreateInstance(remove1.Model()).Remove();
+        var start = Aggregate.CreateInstance(new AnemicModel()).Register("Alice", Guid.NewGuid(), AggregateTestCommands.Create("Register"));
+        var remove1 = Aggregate.CreateInstance(start.Model()).Remove(AggregateTestCommands.Create("Remove"));
+        var remove2 = Aggregate.CreateInstance(remove1.Model()).Remove(AggregateTestCommands.Create("Remove"));
         Assert.Equal(DomainOperationResultEnum.Success, remove2.Result);
         Assert.Equal(remove1.Model().DeletedAt, remove2.Model().DeletedAt);
     }

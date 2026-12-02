@@ -23,7 +23,7 @@ public class PartnerEventBusProjectionTests
     public void Bus_Publish_Projects_ReadModel()
     {
         var clientId = Guid.NewGuid();
-        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId);
+        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId, AggregateTestCommands.Create("Register"));
 
         var sc = new ServiceCollection();
         sc.AddLogging();

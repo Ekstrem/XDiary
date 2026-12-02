@@ -1,4 +1,4 @@
-﻿namespace Partners.Domain.Implementation;
+namespace Partners.Domain.Implementation;
 
 using DigiTFactory.Libraries.SeedWorks.TacticalPatterns;
 

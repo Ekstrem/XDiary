@@ -22,8 +22,8 @@ public class BusAdapterVersionTests
     public async Task TwoCommands_WhenSavedTwice_ShouldProduceDistinctVersions()
     {
         var clientId = Guid.NewGuid();
-        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId);
-        var linked = Aggregate.CreateInstance(reg.Model()).LinkClient(clientId);
+        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId, AggregateTestCommands.Create("Register"));
+        var linked = Aggregate.CreateInstance(reg.Model()).LinkClient(clientId, AggregateTestCommands.Create("LinkClient"));
 
         var store = new CountingStore();
         var sc = new ServiceCollection();

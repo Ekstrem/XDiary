@@ -8,31 +8,54 @@ public class CatalogItemAggregateTest
     [Fact]
     public void Add_Then_Rename_Then_Remove()
     {
-        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid());
+        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
         Assert.Equal(DomainOperationResultEnum.Success, start.Result);
-        var rename = Aggregate.CreateInstance(start.Model()).Rename("Big Ball");
+        var rename = Aggregate.CreateInstance(start.Model()).Rename("Big Ball", AggregateTestCommands.Create("Rename"));
         Assert.Equal(DomainOperationResultEnum.Success, rename.Result);
-        var remove = Aggregate.CreateInstance(rename.Model()).Remove();
+        var remove = Aggregate.CreateInstance(rename.Model()).Remove(AggregateTestCommands.Create("Remove"));
         Assert.Equal(DomainOperationResultEnum.Success, remove.Result);
     }
+
+    [Fact]
+    public void AddItem_WhenCommandProvided_ShouldUseCommandMetadata()
+    {
+        var command = AggregateTestCommands.Create("AddItem");
+
+        var result = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid(), command);
+
+        Assert.Equal(command.Version, result.Model().Version);
+        Assert.Equal(command.CommandName, result.Model().CommandName);
+        Assert.Equal(command.SubjectName, result.Model().SubjectName);
+        Assert.Equal(command.CorrelationToken, result.Model().CorrelationToken);
+    }
+
     [Fact]
     public void Add_BadKind_Fails()
     {
-        var result = Aggregate.CreateInstance(new AnemicModel()).AddItem("bad", "X", Guid.NewGuid());
+        var result = Aggregate.CreateInstance(new AnemicModel()).AddItem("bad", "X", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
         Assert.NotEqual(DomainOperationResultEnum.Success, result.Result);
     }
+
+    [Fact]
+    public void AddItem_WhenCommandMissing_ShouldFailFast()
+    {
+        Assert.Throws<ArgumentNullException>(() =>
+            Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid()));
+    }
+
     [Fact]
     public void Archive_NonToy_Fails()
     {
-        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("costume", "Costume", Guid.NewGuid());
-        var result = Aggregate.CreateInstance(start.Model()).Archive();
+        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("costume", "Costume", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
+        var result = Aggregate.CreateInstance(start.Model()).Archive(AggregateTestCommands.Create("Archive"));
         Assert.NotEqual(DomainOperationResultEnum.Success, result.Result);
     }
+
     [Fact]
     public void Archive_Toy_Succeeds()
     {
-        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid());
-        var result = Aggregate.CreateInstance(start.Model()).Archive();
+        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
+        var result = Aggregate.CreateInstance(start.Model()).Archive(AggregateTestCommands.Create("Archive"));
         Assert.Equal(DomainOperationResultEnum.Success, result.Result);
     }
 }

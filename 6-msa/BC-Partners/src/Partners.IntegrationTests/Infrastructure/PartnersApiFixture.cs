@@ -9,12 +9,6 @@ using Xunit;
 
 namespace Partners.IntegrationTests.Infrastructure;
 
-[CollectionDefinition(Name)]
-public sealed class PartnersApiCollectionDefinition : ICollectionFixture<PartnersApiFixture>
-{
-    public const string Name = "partners-api";
-}
-
 /// <summary>
 /// BE-158 (часть B): одна одноразовая БД и один self-hosted Partners на всю коллекцию <c>partners-api</c>
 /// (по образцу <c>Journal.IntegrationTests.Infrastructure.JournalApiFixture</c>). Коллекция заодно снимает
