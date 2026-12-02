@@ -17,8 +17,8 @@ XDIARY = Path(r"C:\Users\About\Documents\GitHub\XDiary")
 PYTHON = Path(r"C:\Users\About\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe")
 OUTBOX = XDIARY / "5-tech-backlog" / "chat" / "dr.md"
 TARGETS = {
-    "DigiTFactory.Libraries.SeedWorks": "0.10.0",
-    "DigiTFactory.Libraries.Analyzers.Domain": "0.8.0",
+    "DigiTFactory.Libraries.SeedWorks": "0.10.1",
+    "DigiTFactory.Libraries.Analyzers.Domain": "0.8.1",
     "DigiTFactory.Libraries.Analyzers.DomainServices": "0.6.5",
     "DigiTFactory.Libraries.Analyzers.Application": "0.2.1",
     "DigiTFactory.Libraries.Analyzers.Storage": "0.2.1",
