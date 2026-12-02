@@ -11,21 +11,3 @@ public sealed class JournalRecord
     public string Place { get; set; } = string.Empty;
     public List<string> Partners { get; set; } = new();
 }
-public sealed class OrgasmDto
-{
-    public string Participant { get; set; } = "me";
-    public int Count { get; set; }
-    public int Rating { get; set; }
-}
-public sealed class AnalyticsEvent
-{
-    public string EventType { get; set; } = string.Empty;
-    public Guid Id { get; set; }
-    public string Date { get; set; } = string.Empty;
-    public JournalRecord? Record { get; set; }
-    public int Stress { get; set; }
-    public int SleepScore { get; set; }
-    public string T { get; set; } = string.Empty;
-    public int Hr { get; set; }
-    public int BodyBattery { get; set; }
-}

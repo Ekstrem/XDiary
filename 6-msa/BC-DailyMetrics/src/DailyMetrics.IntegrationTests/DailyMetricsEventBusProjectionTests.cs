@@ -36,7 +36,7 @@ public class DailyMetricsEventBusProjectionTests
         var options = new DbContextOptionsBuilder<ReadDbContext>().UseNpgsql(cs, o => o.EnableRetryOnFailure()).Options;
         using (var migrate = new ReadDbContext(options)) migrate.Database.Migrate();
 
-        var res = Aggregate.CreateInstance(new AnemicModel()).RecordStress("2026-11-19", 7, Guid.NewGuid());
+        var res = Aggregate.CreateInstance(new AnemicModel()).RecordStress("2026-11-19", 7, Guid.NewGuid(), global::AggregateTestCommand.Create("RecordStress"));
         Assert.True(res.IsSuccess());
         var ev = res.Event!;
 

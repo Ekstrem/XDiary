@@ -16,8 +16,8 @@ public class DailyMetricsBusAdapterVersionTests
     public async Task TwoCommands_WhenSavedTwice_ShouldProduceDistinctVersions()
     {
         var id = Guid.NewGuid();
-        var r1 = Aggregate.CreateInstance(new AnemicModel { Id = id }).RecordStress("2026-10-29", 50, Guid.NewGuid());
-        var r2 = Aggregate.CreateInstance(r1.Model()).RecordStress("2026-10-29", 50, Guid.NewGuid());
+        var r1 = Aggregate.CreateInstance(new AnemicModel { Id = id }).RecordStress("2026-10-29", 50, Guid.NewGuid(), global::AggregateTestCommand.Create("RecordStress", 1));
+        var r2 = Aggregate.CreateInstance(r1.Model()).RecordStress("2026-10-29", 50, Guid.NewGuid(), global::AggregateTestCommand.Create("RecordStress", 2));
 
         var store = new CountingStore();
         var sc = new ServiceCollection();

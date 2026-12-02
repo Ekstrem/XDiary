@@ -1,3 +1,4 @@
+using DigiTFactory.Libraries.SeedWorks.Events;
 using Portability.Api.Events;
 using Portability.Domain.Implementation;
 using Portability.InternalContracts;
@@ -19,7 +20,8 @@ public class PortabilityProjectionTests
     {
         var clientId = Guid.NewGuid();
         var rows = new[] { "id,name", "1,Аня" };
-        var res = Aggregate.CreateInstance(new AnemicModel()).ExportRecords(rows, clientId);
+        var command = CommandToAggregate.Commit(Guid.NewGuid(), "ExportRecords", "Portability", 1);
+        var res = Aggregate.CreateInstance(new AnemicModel()).ExportRecords(rows, clientId, command);
         var m = res.Model();
 
         var read = new CsvDocumentReadModel { Id = m.Id };
@@ -34,7 +36,8 @@ public class PortabilityProjectionTests
     public void ApplyVos_CoversAllKeysOfGetValueObjects()
     {
         var rows = new[] { "id,name", "1,Аня" };
-        var m = Aggregate.CreateInstance(new AnemicModel()).ExportRecords(rows, Guid.NewGuid()).Model();
+        var command = CommandToAggregate.Commit(Guid.NewGuid(), "ExportRecords", "Portability", 1);
+        var m = Aggregate.CreateInstance(new AnemicModel()).ExportRecords(rows, Guid.NewGuid(), command).Model();
         var keys = m.GetValueObjects().Keys.ToHashSet();
         Assert.Subset(keys, new HashSet<string> { "Root", "Rows", "Kind", "ClientId" });
     }

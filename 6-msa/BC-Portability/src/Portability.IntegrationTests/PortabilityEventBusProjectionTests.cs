@@ -37,7 +37,8 @@ public class PortabilityEventBusProjectionTests
         using (var migrate = new ReadDbContext(options)) migrate.Database.Migrate();
 
         var rows = new[] { "id,name", "1,Аня" };
-        var res = Aggregate.CreateInstance(new AnemicModel()).ExportRecords(rows, Guid.NewGuid());
+        var command = CommandToAggregate.Commit(Guid.NewGuid(), "ExportRecords", "Portability", 1);
+        var res = Aggregate.CreateInstance(new AnemicModel()).ExportRecords(rows, Guid.NewGuid(), command);
         Assert.True(res.IsSuccess());
         var ev = res.Event!;
 

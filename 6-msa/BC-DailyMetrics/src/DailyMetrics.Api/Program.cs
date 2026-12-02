@@ -32,6 +32,8 @@ builder.Services.AddEventStorePostgres<IDailyMetrics, IDailyMetricsAnemicModel>(
 builder.Services.AddScoped<IEventStoreRepository<IDailyMetrics, IDailyMetricsAnemicModel>, DailyMetricsEventSourcingRepository>();
 builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.IAnemicModelRepository<IDailyMetrics, IDailyMetricsAnemicModel>, DailyMetricsEventSourcingRepository>();
 builder.Services.AddScoped<DailyMetricsEventReplay>();
+builder.Services.AddScoped<DigiTFactory.Libraries.CommandRepository.Postgres.Repositories.IEventProjector, DailyMetrics.Api.Events.DailyMetricsEventProjector>();
+builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository.IRebuildService<IDailyMetrics>, DigiTFactory.Libraries.CommandRepository.Postgres.Repositories.EventStoreRebuildService<IDailyMetrics>>();
 // BE-149 (CommandRepository.Postgres 0.3.0): доменный rehydrator Full ES — без него DI падает явно.
 builder.Services.AddScoped<IEventStreamRehydrator<IDailyMetrics, IDailyMetricsAnemicModel>, DailyMetricsEventRehydrator>();
 builder.Services.AddEventBusInMemory();
@@ -54,6 +56,7 @@ builder.Services.AddHealthChecks().AddCheck<DbHealthCheck>("postgres");
 // ADR-037 (BE-164): метрики OpenTelemetry → /metrics (Prometheus), одна регистрация на BC; service_name = имя сервиса в lock.
 builder.Services.AddXdiaryMetrics("daily-metrics", XDiary.Contracts.Versioning.BuildInfo.Read(typeof(Program).Assembly).Version);
 var app = builder.Build();
+app.UseXdiaryRequestErrors();
 
 using (var scope = app.Services.CreateScope())
 {
@@ -70,3 +73,5 @@ app.MapHealthChecks("/health").AllowAnonymous();
 app.MapXdiaryVersion(typeof(Program).Assembly);
 app.MapXdiaryMetrics();
 app.Run();
+
+public partial class Program { }

@@ -29,6 +29,8 @@ builder.Services.AddEventStorePostgres<IAppleHealthGateway, IAppleHealthGatewayA
 builder.Services.AddScoped<IEventStoreRepository<IAppleHealthGateway, IAppleHealthGatewayAnemicModel>, AppleHealthGatewayEventSourcingRepository>();
 builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.IAnemicModelRepository<IAppleHealthGateway, IAppleHealthGatewayAnemicModel>, AppleHealthGatewayEventSourcingRepository>();
 builder.Services.AddScoped<AppleHealthGatewayEventReplay>();
+builder.Services.AddScoped<DigiTFactory.Libraries.CommandRepository.Postgres.Repositories.IEventProjector, AppleHealthGateway.Api.Events.AppleHealthGatewayEventProjector>();
+builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository.IRebuildService<IAppleHealthGateway>, DigiTFactory.Libraries.CommandRepository.Postgres.Repositories.EventStoreRebuildService<IAppleHealthGateway>>();
 // BE-149 (CommandRepository.Postgres 0.3.0): доменный rehydrator Full ES — без него DI падает явно.
 builder.Services.AddScoped<IEventStreamRehydrator<IAppleHealthGateway, IAppleHealthGatewayAnemicModel>, AppleHealthGatewayEventRehydrator>();
 builder.Services.AddEventBusInMemory();
@@ -58,6 +60,7 @@ builder.Services.AddAuthentication(Microsoft.AspNetCore.Authentication.JwtBearer
 // ADR-037 (BE-164): метрики OpenTelemetry → /metrics (Prometheus), одна регистрация на BC; service_name = имя сервиса в lock.
 builder.Services.AddXdiaryMetrics("apple-health-gateway", XDiary.Contracts.Versioning.BuildInfo.Read(typeof(Program).Assembly).Version);
 var app = builder.Build();
+app.UseXdiaryRequestErrors();
 
 using (var scope = app.Services.CreateScope())
 {
@@ -74,3 +77,5 @@ app.MapHealthChecks("/health").AllowAnonymous();
 app.MapXdiaryVersion(typeof(Program).Assembly);
 app.MapXdiaryMetrics();
 app.Run();
+
+public partial class Program { }

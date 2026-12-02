@@ -12,9 +12,9 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-    <PackageReference Include="DigiTFactory.Libraries.SeedWorks" Version="0.9.5" />
-    <PackageReference Include="DigiTFactory.Libraries.Analyzers.Testing" Version="0.3.2" PrivateAssets="all" />
-    <PackageReference Include="DigiTFactory.Libraries.Testing" Version="0.2.1" />
+    <PackageReference Include="DigiTFactory.Libraries.SeedWorks" Version="0.10.2" />
+    <PackageReference Include="DigiTFactory.Libraries.Analyzers.Testing" Version="0.3.4" PrivateAssets="all" />
+    <PackageReference Include="DigiTFactory.Libraries.Testing" Version="0.3.0" />
     <PackageReference Include="MessagePack" Version="2.5.307" />
 </ItemGroup>
   <ItemGroup>

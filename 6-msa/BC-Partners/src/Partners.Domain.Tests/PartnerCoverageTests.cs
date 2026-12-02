@@ -23,9 +23,9 @@ public class PartnerCoverageTests
     [Fact]
     public void LinkClient_WhenRegistered_ShouldSetClientId()
     {
-        var start = Aggregate.CreateInstance(new AnemicModel()).Register("Alice", Guid.NewGuid());
+        var start = Aggregate.CreateInstance(new AnemicModel()).Register("Alice", Guid.NewGuid(), AggregateTestCommands.Create("Register"));
         var clientId = Guid.NewGuid();
-        var result = Aggregate.CreateInstance(start.Model()).LinkClient(clientId);
+        var result = Aggregate.CreateInstance(start.Model()).LinkClient(clientId, AggregateTestCommands.Create("LinkClient"));
         Assert.Equal(DomainOperationResultEnum.Success, result.Result);
         Assert.Equal(clientId, result.Model().ClientId);
     }
@@ -34,9 +34,9 @@ public class PartnerCoverageTests
     [Fact]
     public void UnlinkClient_WhenLinked_ShouldClearClientId()
     {
-        var start = Aggregate.CreateInstance(new AnemicModel()).Register("Alice", Guid.NewGuid());
-        var linked = Aggregate.CreateInstance(start.Model()).LinkClient(Guid.NewGuid());
-        var result = Aggregate.CreateInstance(linked.Model()).UnlinkClient();
+        var start = Aggregate.CreateInstance(new AnemicModel()).Register("Alice", Guid.NewGuid(), AggregateTestCommands.Create("Register"));
+        var linked = Aggregate.CreateInstance(start.Model()).LinkClient(Guid.NewGuid(), AggregateTestCommands.Create("LinkClient"));
+        var result = Aggregate.CreateInstance(linked.Model()).UnlinkClient(AggregateTestCommands.Create("UnlinkClient"));
         Assert.Equal(DomainOperationResultEnum.Success, result.Result);
         Assert.Null(result.Model().ClientId);
     }

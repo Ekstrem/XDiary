@@ -2,7 +2,7 @@ namespace Privacy.Application.Queries;
 using DigiTFactory.Libraries.SeedWorks.TacticalPatterns;
 using DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository;
 using MediatR;
-using Privacy.Application.Security;
+using Privacy.Domain.Security;
 using Privacy.Domain;
 using Privacy.InternalContracts;
 public sealed record HasPinQuery(Guid ClientId) : IRequest<bool>;

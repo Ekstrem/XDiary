@@ -12,8 +12,8 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
-      <PackageReference Include="DigiTFactory.Libraries.Analyzers.Testing" Version="0.3.2" PrivateAssets="all" />
-    <PackageReference Include="DigiTFactory.Libraries.Testing" Version="0.2.1" />
+      <PackageReference Include="DigiTFactory.Libraries.Analyzers.Testing" Version="0.3.4" PrivateAssets="all" />
+    <PackageReference Include="DigiTFactory.Libraries.Testing" Version="0.3.0" />
 </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\GarminGateway.Domain\GarminGateway.Domain.csproj" />

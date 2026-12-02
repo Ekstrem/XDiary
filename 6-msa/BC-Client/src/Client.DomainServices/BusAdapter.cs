@@ -19,14 +19,14 @@ public sealed class BusAdapter : IObserver<AggregateResult<IClients, IClientAnem
 
     public void OnNext(AggregateResult<IClients, IClientAnemicModel> result)
     {
-        if (!result.IsSuccess())
+        if (result is not IPublishableAggregateResult<IClients, IClientAnemicModel> publishable)
         {
             _completion.Succeed();
             return;
         }
         try
         {
-            _ = _bus.PublishAsync(result.Event).ContinueWith(t =>
+            _ = _bus.PublishAsync(publishable.Event).ContinueWith(t =>
             {
                 if (t.IsFaulted) _completion.Fail(t.Exception!.GetBaseException());
                 else _completion.Succeed();

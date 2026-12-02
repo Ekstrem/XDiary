@@ -47,6 +47,8 @@ builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.IAn
 builder.Services.AddScoped<PartnersEventReplay>();
 // BE-149 (CommandRepository.Postgres 0.3.0): доменный rehydrator Full ES — без него DI падает явно.
 builder.Services.AddScoped<IEventStreamRehydrator<IPartners, IPartnerAnemicModel>, PartnersEventRehydrator>();
+builder.Services.AddScoped<IEventProjector, Partners.Api.Events.PartnerEventProjector>();
+builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository.IRebuildService<IPartners>, DigiTFactory.Libraries.CommandRepository.Postgres.Repositories.EventStoreRebuildService<IPartners>>();
 builder.Services.AddEventBusInMemory();
 // BE-082: связь Partners → Journal (partners_directory).
 builder.Services.AddHttpClient();
@@ -67,6 +69,7 @@ builder.Services.AddHealthChecks().AddCheck<DbHealthCheck>("postgres");
 // ADR-037 (BE-164): метрики OpenTelemetry → /metrics (Prometheus), одна регистрация на BC; service_name = имя сервиса в lock.
 builder.Services.AddXdiaryMetrics("partners", XDiary.Contracts.Versioning.BuildInfo.Read(typeof(Program).Assembly).Version);
 var app = builder.Build();
+app.UseXdiaryRequestErrors();
 
 using (var scope = app.Services.CreateScope())
 {

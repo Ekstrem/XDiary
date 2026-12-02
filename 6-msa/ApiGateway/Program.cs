@@ -39,6 +39,7 @@ builder.Services.AddAuthorization();
 // ADR-037 (BE-164): метрики OpenTelemetry → /metrics (Prometheus), одна регистрация на BC; service_name = имя сервиса в lock.
 builder.Services.AddXdiaryMetrics("api-gateway", XDiary.Contracts.Versioning.BuildInfo.Read(typeof(Program).Assembly).Version);
 var app = builder.Build();
+app.UseXdiaryRequestErrors();
 
 app.UseCors();
 

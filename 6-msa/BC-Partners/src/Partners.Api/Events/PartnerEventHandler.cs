@@ -1,0 +1,120 @@
+namespace Partners.Api.Events;
+
+using DigiTFactory.Libraries.CommandRepository.Postgres.Repositories;
+using DigiTFactory.Libraries.SeedWorks.Events;
+using DigiTFactory.Libraries.SeedWorks.TacticalPatterns;
+using DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository;
+using Partners.Domain;
+using Partners.Domain.Abstraction;
+using Partners.InternalContracts;
+
+public sealed class PartnerEventHandler : IDomainEventHandler<IPartners>, IObserver<IDomainEvent<IPartners>>
+{
+    private readonly IEventStoreRepository<IPartners, IPartnerAnemicModel> _store;
+    private readonly IReadModelStore<IPartners, PartnersReadModel> _readStore;
+    private readonly IReadRepository<IPartners, PartnersReadModel> _readRepo;
+    private readonly IPartnerEventPublisher _publisher;
+    private readonly IAnemicModelRepository<IPartners, IPartnerAnemicModel> _events;
+    private readonly bool _suppressOutbound;
+
+    public PartnerEventHandler(
+        IEventStoreRepository<IPartners, IPartnerAnemicModel> store,
+        IReadModelStore<IPartners, PartnersReadModel> readStore,
+        IReadRepository<IPartners, PartnersReadModel> readRepo,
+        IPartnerEventPublisher publisher,
+        IAnemicModelRepository<IPartners, IPartnerAnemicModel> events,
+        bool suppressOutbound = false)
+    {
+        _store = store;
+        _readStore = readStore;
+        _readRepo = readRepo;
+        _publisher = publisher;
+        _events = events;
+        _suppressOutbound = suppressOutbound; // rebuild — только read store; live поведение не меняется
+    }
+
+    public async Task HandleAsync(IDomainEvent<IPartners> domainEvent)
+    {
+        // BE-143: событие сохраняет отдельный PartnerEventStoreHandler — подписчик шины.
+        // Здесь только read-проекция; повторное сохранение запрещено (класс BE-128).
+        var read = PartnerProjection.Project(domainEvent);
+        if (read is not null)
+        {
+            // TE-102: Project отдаёт только изменённые поля (nullable); upsert без merge затирает остальное.
+            var existing = await _readRepo.GetByIdAsync(domainEvent.Id, default);
+            if (existing is not null)
+            {
+                // Версия read-модели — версия команды; legacy high-existing + low incoming пропускаем к записи.
+                var eventVersion = domainEvent.Command.Version;
+                const long LegacyTimestampFloor = 1_000_000_000_000L;
+                if (existing.Version >= eventVersion && (existing.Version < LegacyTimestampFloor || eventVersion >= LegacyTimestampFloor)) return;
+                existing.Version = eventVersion;
+                if (read.Name is not null) existing.Name = read.Name;
+                if (read.Photo is not null) existing.Photo = read.Photo;
+                if (read.Gender is not null) existing.Gender = read.Gender;
+                if (read.Notes is not null) existing.Notes = read.Notes;
+                if (read.ClientId is not null) existing.ClientId = read.ClientId;
+                if (read.DeletedAt is not null) existing.DeletedAt = read.DeletedAt;
+                // @TL 15:58: полноты нет → не пишем и не публикуем (симметрия с else); удаление публикуем всегда.
+                if (!string.IsNullOrEmpty(existing.Name) || existing.DeletedAt is not null)
+                {
+                    await _readStore.UpsertAsync(existing);
+                    // BE-082: публикуем текущее состояние партнёра в Journal (partners_directory).
+                    if (!_suppressOutbound) await _publisher.PublishAsync(existing.Id, existing.Name, existing.ClientId, existing.DeletedAt, CancellationToken.None);
+                }
+            }
+            else
+            {
+                // @AR 12:15: не материализуем строку из частичной дельты — если Root не в дельте
+                // (например profile пришёл раньше register), пересобираем полное состояние из event store.
+                var name = read.Name;
+                var clientId = read.ClientId;
+                var deletedAt = read.DeletedAt;
+                if (read.Name is null)
+                {
+                    var agg = (await _events.GetById(domainEvent.Id, default)).LastOrDefault();
+                    // @TL 14:26: Root может быть null у реконструированного состояния.
+                    if (agg?.Root is not null)
+                    {
+                        name = agg.Root.Name;
+                        clientId = agg.ClientId;
+                        deletedAt = agg.DeletedAt;
+                    }
+                }
+                var created = new PartnersReadModel
+                {
+                    Id = domainEvent.Id,
+                    Version = domainEvent.Command.Version,
+                    Name = name ?? string.Empty,
+                    Photo = read.Photo ?? string.Empty,
+                    Gender = read.Gender ?? string.Empty,
+                    Notes = read.Notes ?? string.Empty,
+                    ClientId = clientId,
+                    DeletedAt = deletedAt,
+                };
+                // @TL 15:58: полноты нет → не материализуем строку с пустым именем и не публикуем (симметрия с веткой merge).
+                if (!string.IsNullOrEmpty(name) || deletedAt is not null)
+                {
+                    Console.WriteLine($"[handle] upsert Id={created.Id} Name={created.Name} ClientId={created.ClientId} Version={created.Version}");
+                    try
+                    {
+                        await _readStore.UpsertAsync(created);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine("[handle] EX: " + ex);
+                    }
+                    if (!_suppressOutbound) await _publisher.PublishAsync(created.Id, created.Name, created.ClientId, created.DeletedAt, CancellationToken.None);
+                }
+            }
+        }
+    }
+
+    // DF InMemoryEventBus.Publish кастит хендлер к IObserver<IDomainEvent<T>> (Rx) —
+    // без этого Handle не вызывается (InvalidCastException глушится). Адаптер:
+    // @TE 05:04 — fire-and-forget, чтобы синхронный consumer не держал запрос (504).
+    public void OnNext(IDomainEvent<IPartners> e)
+        => _ = HandleAsync(e).ContinueWith(t => { if (t.IsFaulted) Console.WriteLine("[handle] EX: " + t.Exception?.GetBaseException()); });
+    public void OnError(Exception error) { }
+    public void OnCompleted() { }
+}

@@ -53,7 +53,8 @@ public sealed class PrivacyController : ControllerBase
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> VerifyPin([FromBody] VerifyPinQuery q, CancellationToken ct) => Ok(await _mediator.Send(q, ct));
+    public async Task<IActionResult> VerifyPin([FromBody] VerifyPinQuery q, CancellationToken ct)
+        => Ok(await _mediator.Send(new VerifyPinQuery(CurrentClientId(), q.Pin), ct));
 
     [HttpPost("token")]
     [ProducesResponseType(StatusCodes.Status200OK)]

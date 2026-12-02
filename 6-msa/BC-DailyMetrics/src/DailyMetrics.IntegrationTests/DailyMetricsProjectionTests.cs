@@ -19,10 +19,10 @@ public class DailyMetricsProjectionTests
     private static (DailyMetrics.Domain.Abstraction.IDailyMetricsAnemicModel Model, Guid ClientId) FullModel()
     {
         var clientId = Guid.NewGuid();
-        var a = Aggregate.CreateInstance(new AnemicModel()).RecordStress(Date, 7, clientId);
-        var b = Aggregate.CreateInstance(a.Model()).RecordRestingHr(Date, 58, clientId);
-        var c = Aggregate.CreateInstance(b.Model()).RecordHrv(Date, 44, clientId);
-        var d = Aggregate.CreateInstance(c.Model()).RecordSleep(Date, new Sleep(80, 420, 90, 200, 100, 30), clientId);
+        var a = Aggregate.CreateInstance(new AnemicModel()).RecordStress(Date, 7, clientId, global::AggregateTestCommand.Create("RecordStress"));
+        var b = Aggregate.CreateInstance(a.Model()).RecordRestingHr(Date, 58, clientId, global::AggregateTestCommand.Create("RecordRestingHr"));
+        var c = Aggregate.CreateInstance(b.Model()).RecordHrv(Date, 44, clientId, global::AggregateTestCommand.Create("RecordHrv"));
+        var d = Aggregate.CreateInstance(c.Model()).RecordSleep(Date, new Sleep(80, 420, 90, 200, 100, 30), clientId, global::AggregateTestCommand.Create("RecordSleep"));
         return (d.Model(), clientId);
     }
 

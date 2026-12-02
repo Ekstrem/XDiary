@@ -1,3 +1,4 @@
+using DigiTFactory.Libraries.SeedWorks.Events;
 using XDiary.Contracts;
 using DigiTFactory.Libraries.SeedWorks.Result;
 using Portability.Domain.Implementation;
@@ -13,7 +14,8 @@ public class PortabilityIdempotencyTests
     public void ImportRecords_PreservesProvidedId()
     {
         var id = Guid.NewGuid();
-        var r = Aggregate.CreateInstance(new AnemicModel { Id = id }).ImportRecords(new[] { "row-1" }, Guid.NewGuid());
+        var command = CommandToAggregate.Commit(Guid.NewGuid(), "ImportRecords", "Portability", 1);
+        var r = Aggregate.CreateInstance(new AnemicModel { Id = id }).ImportRecords(new[] { "row-1" }, Guid.NewGuid(), command);
         Assert.Equal(id, r.Model().Id);
     }
 }

@@ -4,16 +4,18 @@ using System.Net.Http.Json;
 using System.Security.Claims;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using DigiTFactory.Libraries.CommandRepository.Postgres;
+using DigiTFactory.Libraries.CommandRepository.Postgres.Entities;
+using DigiTFactory.Libraries.CommandRepository.Postgres.Repositories;
+using DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository;
+using Partners.Domain;
 using Partners.InternalContracts;
+using Partners.Storage;
 using Xunit;
 
 namespace Partners.IntegrationTests.Infrastructure;
-
-[CollectionDefinition(Name)]
-public sealed class PartnersApiCollectionDefinition : ICollectionFixture<PartnersApiFixture>
-{
-    public const string Name = "partners-api";
-}
 
 /// <summary>
 /// BE-158 (часть B): одна одноразовая БД и один self-hosted Partners на всю коллекцию <c>partners-api</c>
@@ -77,6 +79,38 @@ public sealed class PartnersApiFixture : IAsyncLifetime, IDisposable
             await Task.Delay(100);
         }
         return false;
+    }
+
+    public async Task<PartnersReadModel?> ReadPartnerAsync(Guid id)
+    {
+        using var scope = Factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<IReadRepository<IPartners, PartnersReadModel>>().GetByIdAsync(id);
+    }
+
+    public async Task ClearReadStoreAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<ReadDbContext>().PartnersRead.ExecuteDeleteAsync();
+    }
+
+    public async Task RebuildAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IRebuildService<IPartners>>().RebuildAsync();
+    }
+
+    public async Task<DomainEventEntry> EventAsync(Guid id, string commandName)
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<EventStoreDbContext>();
+        var entry = await db.Events.SingleOrDefaultAsync(e => e.Id == id);
+        return entry ?? throw new InvalidOperationException($"Event {commandName} for {id} not found");
+    }
+
+    public async Task ProjectAsync(DomainEventEntry entry)
+    {
+        using var scope = Factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IEventProjector>().ProjectAsync(entry);
     }
 
     public static string MakeJwt(Guid clientId)

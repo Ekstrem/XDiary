@@ -1,3 +1,4 @@
+using Client.IntegrationTests;
 using XDiary.Contracts;
 using Client.Api.Events;
 using DigiTFactory.Libraries.CommandRepository.Postgres.Entities;
@@ -16,8 +17,8 @@ public class ClientBusAdapterVersionTests
     public async Task TwoCommands_WhenSavedTwice_ShouldProduceDistinctVersions()
     {
         var id = Guid.NewGuid();
-        var r1 = Aggregate.CreateInstance(new AnemicModel { Id = id }).UpdateProfile("Alice", "female", null);
-        var r2 = Aggregate.CreateInstance(r1.Model()).UpdateProfile("Alice", "female", null);
+        var r1 = Aggregate.CreateInstance(new AnemicModel { Id = id }).UpdateProfile("Alice", "female", null, AggregateTestCommands.Create("UpdateProfile"));
+        var r2 = Aggregate.CreateInstance(r1.Model()).UpdateProfile("Alice", "female", null, AggregateTestCommands.Create("UpdateProfile"));
 
         var store = new CountingStore();
         var sc = new ServiceCollection();

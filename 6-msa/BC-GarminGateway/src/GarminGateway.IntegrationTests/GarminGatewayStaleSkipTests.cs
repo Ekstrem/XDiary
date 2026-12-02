@@ -15,9 +15,9 @@ public class GarminGatewayStaleSkipTests
 {
     private const long LegacyMs = 1_795_000_000_000L;
 
-    private static IDomainEvent<GarminGateway.Domain.IGarminGateway> Event()
+    private static IDomainEvent<GarminGateway.Domain.IGarminGateway> Event(long version)
     {
-        var res = Aggregate.CreateInstance(new AnemicModel()).Connect(Guid.NewGuid(), new Credentials("key-1", "token-1", "2026-12-31"));
+        var res = Aggregate.CreateInstance(new AnemicModel()).Connect(Guid.NewGuid(), new Credentials("key-1", "token-1", "2026-12-31"), global::AggregateTestCommand.Create("Connect", version));
         Assert.True(res.IsSuccess());
         return res.Event!;
     }
@@ -33,22 +33,21 @@ public class GarminGatewayStaleSkipTests
     }
 
     [Fact]
-    public async Task LegacyMsVersion_DoesNotSwallowEvent()
+    public async Task LegacyMsVersion_WhenIncomingVersionIsLow_ShouldNotSwallowEvent()
     {
         var (handler, store) = Build(LegacyMs);
-        await handler.HandleAsync(Event());
+        await handler.HandleAsync(Event(version: 1));
         Assert.NotNull(store.Upserted);
         Assert.Equal("key-1", store.Upserted!.ApiKey);
     }
 
     [Fact]
-    public async Task SmallerExistingVersion_SkipsStaleEvent()
+    public async Task ExistingVersion_WhenSameCommandVersion_ShouldSkipDuplicate()
     {
-        var ev = Event();
-        var shouldSkip = ev.Version <= 5;
+        var ev = Event(version: 5);
         var (handler, store) = Build(existingVersion: 5);
         await handler.HandleAsync(ev);
-        Assert.Equal(shouldSkip, store.Upserted is null);
+        Assert.Null(store.Upserted);
     }
 
     private sealed class FakeReadStore : IReadModelStore<GarminGateway.Domain.IGarminGateway, GarminSyncReadModel>

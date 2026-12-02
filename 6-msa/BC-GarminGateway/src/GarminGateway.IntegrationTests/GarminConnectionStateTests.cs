@@ -14,7 +14,7 @@ public class GarminConnectionStateTests
     public void FromAnemicModel_WhenConnected_ShouldNotExposeSecrets()
     {
         var result = Aggregate.CreateInstance(new AnemicModel())
-            .Connect(Guid.NewGuid(), Credentials.CreateInstance("secret-key", "secret-token", "2999-01-01T00:00:00+00:00"));
+            .Connect(Guid.NewGuid(), Credentials.CreateInstance("secret-key", "secret-token", "2999-01-01T00:00:00+00:00"), global::AggregateTestCommand.Create("Connect"));
 
         var state = GarminConnectionState.FromAnemicModel(result.Model());
         var json = JsonSerializer.Serialize(state);

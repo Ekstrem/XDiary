@@ -10,8 +10,6 @@ using Client.Domain;
 using Client.Domain.Abstraction;
 using XDiary.Contracts;
 
-public sealed record RefreshClientTokenCommand(string RefreshToken);
-
 [ApiController]
 [Route("api/v1/clients")]
 public sealed class ClientsController : ControllerBase

@@ -1,5 +1,5 @@
 namespace GarminGateway.Domain.Implementation;
-using System.Globalization;
+
 using DigiTFactory.Libraries.SeedWorks.Events;
 using DigiTFactory.Libraries.SeedWorks.Invariants;
 using DigiTFactory.Libraries.SeedWorks.Result;
@@ -29,50 +29,57 @@ internal sealed class Aggregate : IGarminGatewayAggregate
     public ICredentials Credentials => Model.Credentials;
     public ISyncConfig SyncConfig => Model.SyncConfig;
     public string LastSync => Model.LastSync;
-    private AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> Success(AnemicModel m, CommandToAggregate? command = null, [System.Runtime.CompilerServices.CallerMemberName] string commandName = "")
+
+    /// <summary>Метаданные команды — часть кандидата; builder их не вычисляет и не исправляет.</summary>
+    private static IGarminGatewayAnemicModel ForCommand(AnemicModel newModel, CommandToAggregate command)
+        => newModel with
+        {
+            Version = command.Version,
+            CommandName = command.CommandName,
+            SubjectName = command.SubjectName,
+            CorrelationToken = command.CorrelationToken
+        };
+
+    private AnemicModel Clone() => new AnemicModel
     {
-        command ??= CommandToAggregate.Commit(m.CorrelationToken, commandName, m.SubjectName, Math.Max(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Model.Version + 1));
-        m = m with { Version = command.Version, CommandName = command.CommandName, SubjectName = command.SubjectName }; // BE-150: Command.Version = новая версия агрегата (timestamp), acted-on Version остаётся в DomainEvent.Version
-        var d = BusinessOperationData<IGarminGateway, IGarminGatewayAnemicModel>.Commit<IGarminGateway, IGarminGatewayAnemicModel>(Model, m); return new AggregateResultSuccess<IGarminGateway, IGarminGatewayAnemicModel>(d); }
-    private AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> Fail(string e)
-    { var d = BusinessOperationData<IGarminGateway, IGarminGatewayAnemicModel>.Commit<IGarminGateway, IGarminGatewayAnemicModel>(Model, Model); return new AggregateResultException<IGarminGateway, IGarminGatewayAnemicModel>(d, new FailedSpecification<IGarminGateway, IGarminGatewayAnemicModel>(e)); }
-    private AnemicModel Clone() => new AnemicModel { Id = Model.Id, Version = Model.Version, CorrelationToken = Model.CorrelationToken, Root = Model.Root, Credentials = Model.Credentials, SyncConfig = Model.SyncConfig, LastSync = Model.LastSync };
+        Id = Model.Id,
+        Version = Model.Version,
+        CorrelationToken = Model.CorrelationToken,
+        Root = Model.Root,
+        Credentials = Model.Credentials,
+        SyncConfig = Model.SyncConfig,
+        LastSync = Model.LastSync
+    };
 
     public AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> Connect(Guid clientId, ICredentials credentials, CommandToAggregate? command = null)
     {
-        if (credentials is null) return Fail("validation_error");
-        var v = new CredentialsSpecification();
-        if (!v.IsSatisfiedBy(credentials)) return Fail("validation_error");
-        if (!IsValidExpiry(credentials.TokenExpiry)) return Fail("validation_error");
-        if (IsExpired(credentials.TokenExpiry)) return Fail("token_expired");
-        var s = new SingleSourcePerClientSpecification();
-        if (!s.IsSatisfiedBy(clientId, Model)) return Fail("validation_error");
-        return Success(Clone() with { Root = GarminSyncRoot.CreateInstance(clientId, "garmin"), Credentials = credentials }, command);
+        ArgumentNullException.ThrowIfNull(command);
+        var anemic = Clone() with { Root = GarminSyncRoot.CreateInstance(clientId, "garmin"), Credentials = credentials };
+        return AggregateOperation<IGarminGateway>.Commit(Model, ForCommand(anemic, command))
+            .ValidateCommand<SingleSourcePerClientValidator>()
+            .ValidateState<CredentialsAssertion>()
+            .ValidateState<TokenNotExpiredAssertion>()
+            .ToAggregateResult();
     }
+
     public AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> Sync(ISyncConfig config, CommandToAggregate? command = null)
     {
-        if (!IsConnected()) return Fail("not_connected");
-        if (config is null || config.WindowDays <= 0) return Fail("validation_error");
-        if (IsExpired(Model.Credentials.TokenExpiry)) return Fail("token_expired");
-        return Success(Clone() with { SyncConfig = config, LastSync = DateTimeOffset.UtcNow.ToString("o") }, command);
+        ArgumentNullException.ThrowIfNull(command);
+        var anemic = Clone() with { SyncConfig = config, LastSync = DateTimeOffset.UtcNow.ToString("o") };
+        return AggregateOperation<IGarminGateway>.Commit(Model, ForCommand(anemic, command))
+            .ValidateCommand<GarminConnectedValidator>()
+            .ValidateCommand<GarminTokenNotExpiredValidator>()
+            .ValidateState<SyncConfigAssertion>()
+            .ToAggregateResult();
     }
+
     public AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> FetchActivities(CommandToAggregate? command = null)
     {
-        if (!IsConnected()) return Fail("not_connected");
-        if (IsExpired(Model.Credentials.TokenExpiry)) return Fail("token_expired");
-        return Success(Clone() with { LastSync = DateTimeOffset.UtcNow.ToString("o") }, command);
+        ArgumentNullException.ThrowIfNull(command);
+        var anemic = Clone() with { LastSync = DateTimeOffset.UtcNow.ToString("o") };
+        return AggregateOperation<IGarminGateway>.Commit(Model, ForCommand(anemic, command))
+            .ValidateCommand<GarminConnectedValidator>()
+            .ValidateCommand<GarminTokenNotExpiredValidator>()
+            .WithoutStateAssertions();
     }
-
-    private bool IsConnected()
-        => Model.Root is not null
-           && !string.IsNullOrWhiteSpace(Model.Credentials.ApiKey);
-
-    private static bool IsValidExpiry(string? value)
-        => string.IsNullOrWhiteSpace(value)
-           || DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _);
-
-    private static bool IsExpired(string? value)
-        => !string.IsNullOrWhiteSpace(value)
-           && DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var expiry)
-           && expiry <= DateTimeOffset.UtcNow;
 }

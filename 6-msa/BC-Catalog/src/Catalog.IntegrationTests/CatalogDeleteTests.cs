@@ -19,8 +19,8 @@ public class CatalogDeleteTests
     [Fact]
     public void Remove_WhenCalled_ShouldSetDeletedAtInEvent()
     {
-        var created = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid());
-        var removed = Aggregate.CreateInstance(created.Model()).Remove();
+        var created = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
+        var removed = Aggregate.CreateInstance(created.Model()).Remove(AggregateTestCommands.Create("Remove"));
 
         Assert.NotNull(removed.Model().DeletedAt);
         Assert.True(removed.Event!.ChangedValueObjects.ContainsKey("DeletedAt"));
@@ -29,9 +29,9 @@ public class CatalogDeleteTests
     [Fact]
     public void Remove_WhenCalledTwice_ShouldKeepOriginalDeletedAt()
     {
-        var created = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid());
-        var first = Aggregate.CreateInstance(created.Model()).Remove();
-        var second = Aggregate.CreateInstance(first.Model()).Remove();
+        var created = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
+        var first = Aggregate.CreateInstance(created.Model()).Remove(AggregateTestCommands.Create("Remove"));
+        var second = Aggregate.CreateInstance(first.Model()).Remove(AggregateTestCommands.Create("Remove"));
 
         Assert.Equal(first.Model().DeletedAt, second.Model().DeletedAt);
     }
@@ -39,8 +39,8 @@ public class CatalogDeleteTests
     [Fact]
     public async Task Projection_WhenDeletedAtPresent_ShouldDeleteReadModel()
     {
-        var created = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid());
-        var removed = Aggregate.CreateInstance(created.Model()).Remove();
+        var created = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
+        var removed = Aggregate.CreateInstance(created.Model()).Remove(AggregateTestCommands.Create("Remove"));
         var store = new FakeReadStore();
         var sc = new ServiceCollection();
         sc.AddSingleton<IReadModelStore<ICatalog, CatalogReadModel>>(store);
