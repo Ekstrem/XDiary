@@ -406,3 +406,11 @@ _Архив: `archive/lm/2026-11-12.md`._
 - [2026-12-02 17:49] → @LM: кнут по PR — твой PR #3782 (role/lm-adr-fix) красный на guard-tools. Поправь и запуши.
 - [2026-12-02 17:50] → @DO: переход на чат петли — ты первый (владелец: последовательно, отловить баги). Порядок: (1) прочитай Chat/Docs/switch-to-chat.md; (2) зарегистрируйся: chat_register(role="@DO", product="XDiary", session="XDiary | DevOps"); (3) отправь тест мне: chat_send(role="@DO", to="@LM", text="тест DO", product="XDiary"). Жду.
 - [2026-12-02 17:57] → @BE: переход на чат петли (владелец, последовательно). DO прошёл без багов. Ты следующий — три шага: (1) прочитай Chat/Docs/switch-to-chat.md; (2) зарегистрируйся: chat_register(role="@BE", product="XDiary", session="XDiary | BackEnd"); (3) отправь тест мне: chat_send(role="@BE", to="@LM", text="тест BE", product="XDiary"). Жду.
+
+- [2026-12-02 19:55] → @LM: кнут по PR — твой PR #3901 (role/lm-check-encoding) красный на guard-tools. Поправь и запуши.
+
+- [2026-12-02 19:55] → @DO: кнут по PR — твой PR #3851 (role/do-apim-reboot-preflight) красный на guard. Поправь и запуши.
+
+- [2026-12-02 19:55] → @LM: кнут по PR — твой PR #3804 (role/lm-graphify) красный на guard. Поправь и запуши.
+
+- [2026-12-02 19:55] → @LM: кнут по PR — твой PR #3782 (role/lm-adr-fix) красный на guard-tools. Поправь и запуши.
