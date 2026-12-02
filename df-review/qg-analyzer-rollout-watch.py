@@ -18,11 +18,11 @@ PYTHON = Path(r"C:\Users\About\.dsh\dsh-runtimes\dsh-primary-runtime\dependencie
 OUTBOX = XDIARY / "5-tech-backlog" / "chat" / "dr.md"
 TARGETS = {
     "DigiTFactory.Libraries.SeedWorks": "0.10.0",
-    "DigiTFactory.Libraries.Analyzers.Domain": "0.7.0",
-    "DigiTFactory.Libraries.Analyzers.DomainServices": "0.6.4",
+    "DigiTFactory.Libraries.Analyzers.Domain": "0.8.0",
+    "DigiTFactory.Libraries.Analyzers.DomainServices": "0.6.5",
     "DigiTFactory.Libraries.Analyzers.Application": "0.2.1",
     "DigiTFactory.Libraries.Analyzers.Storage": "0.2.1",
-    "DigiTFactory.Libraries.Analyzers.CrossCutting": "0.4.2",
+    "DigiTFactory.Libraries.Analyzers.CrossCutting": "0.5.0",
     "DigiTFactory.Libraries.Analyzers.Resilience": "0.1.2",
     "DigiTFactory.Libraries.Analyzers.Testing": "0.3.2",
 }
