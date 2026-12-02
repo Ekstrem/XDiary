@@ -17,7 +17,8 @@ public class SomaticSeriesStaleSkipTests
 
     private static IDomainEvent<SomaticSeries.Domain.ISomaticSeries> Event()
     {
-        var res = Aggregate.CreateInstance(new AnemicModel()).RecordPoint("2026-11-19T10:00", 62, 45, Guid.NewGuid());
+        var command = CommandToAggregate.Commit(Guid.NewGuid(), "RecordPoint", "SomaticSeries", 1);
+        var res = Aggregate.CreateInstance(new AnemicModel()).RecordPoint("2026-11-19T10:00", 62, 45, Guid.NewGuid(), command);
         Assert.True(res.IsSuccess());
         return res.Event!;
     }

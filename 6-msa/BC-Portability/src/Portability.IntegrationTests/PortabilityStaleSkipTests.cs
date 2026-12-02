@@ -17,7 +17,8 @@ public class PortabilityStaleSkipTests
 
     private static IDomainEvent<Portability.Domain.IPortability> Event()
     {
-        var res = Aggregate.CreateInstance(new AnemicModel()).ExportRecords(new[] { "id,name", "1,РђРЅСЏ" }, Guid.NewGuid());
+        var command = CommandToAggregate.Commit(Guid.NewGuid(), "ExportRecords", "Portability", 1);
+        var res = Aggregate.CreateInstance(new AnemicModel()).ExportRecords(new[] { "id,name", "1,РђРЅСЏ" }, Guid.NewGuid(), command);
         Assert.True(res.IsSuccess());
         return res.Event!;
     }

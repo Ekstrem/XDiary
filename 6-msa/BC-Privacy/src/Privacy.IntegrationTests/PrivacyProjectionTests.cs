@@ -17,8 +17,10 @@ public class PrivacyProjectionTests
     private static (Privacy.Domain.Abstraction.IPinCredentialAnemicModel Model, Guid ClientId) FullModel()
     {
         var clientId = Guid.NewGuid();
-        var a = Aggregate.CreateInstance(new AnemicModel()).SetPin(clientId, "salt-1", "hash-1", 100_000);
-        var b = Aggregate.CreateInstance(a.Model()).Lock();
+        var setCommand = CommandToAggregate.Commit(Guid.NewGuid(), "SetPin", "Privacy", 1);
+        var lockCommand = CommandToAggregate.Commit(Guid.NewGuid(), "Lock", "Privacy", 2);
+        var a = Aggregate.CreateInstance(new AnemicModel()).SetPin(clientId, "salt-1", "hash-1", 100_000, setCommand);
+        var b = Aggregate.CreateInstance(a.Model()).Lock(lockCommand);
         return (b.Model(), clientId);
     }
 

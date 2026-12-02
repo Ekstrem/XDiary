@@ -16,8 +16,10 @@ public class PrivacyBusAdapterVersionTests
     public async Task TwoCommands_WhenSavedTwice_ShouldProduceDistinctVersions()
     {
         var id = Guid.NewGuid();
-        var r1 = Aggregate.CreateInstance(new AnemicModel { Id = id }).SetPin(Guid.NewGuid(), "salt", "hash", 100000);
-        var r2 = Aggregate.CreateInstance(r1.Model()).ChangePin("salt-2", "hash-2", 100000);
+        var command1 = CommandToAggregate.Commit(Guid.NewGuid(), "SetPin", "Privacy", 1);
+        var command2 = CommandToAggregate.Commit(Guid.NewGuid(), "ChangePin", "Privacy", 2);
+        var r1 = Aggregate.CreateInstance(new AnemicModel { Id = id, Version = 0 }).SetPin(Guid.NewGuid(), "salt", "hash", 100000, command1);
+        var r2 = Aggregate.CreateInstance(r1.Model()).ChangePin("salt-2", "hash-2", 100000, command2);
 
         var store = new CountingStore();
         var sc = new ServiceCollection();
@@ -29,6 +31,8 @@ public class PrivacyBusAdapterVersionTests
         await handler.HandleAsync(r2.Event);
 
         Assert.Equal(2, store.Saved.Count);
+        Assert.Equal(command1.Version, r1.Model().Version);
+        Assert.Equal(command2.Version, r2.Model().Version);
         Assert.Equal(r1.Event.Command.Version, store.Saved[0].Version);
         Assert.Equal(r2.Event.Command.Version, store.Saved[1].Version);
         Assert.True(store.Saved[1].Version > store.Saved[0].Version);

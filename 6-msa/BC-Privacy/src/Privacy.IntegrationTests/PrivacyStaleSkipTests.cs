@@ -17,7 +17,8 @@ public class PrivacyStaleSkipTests
 
     private static IDomainEvent<Privacy.Domain.IPrivacy> Event()
     {
-        var res = Aggregate.CreateInstance(new AnemicModel()).SetPin(Guid.NewGuid(), "salt", "hash", 100_000);
+        var command = CommandToAggregate.Commit(Guid.NewGuid(), "SetPin", "Privacy", 1);
+        var res = Aggregate.CreateInstance(new AnemicModel()).SetPin(Guid.NewGuid(), "salt", "hash", 100_000, command);
         Assert.True(res.IsSuccess());
         return res.Event!;
     }
