@@ -57,7 +57,7 @@ public sealed class SpecifyWhenHandler : IRequestHandler<SpecifyWhenCommand, Agg
     public async Task<AggregateResult<IJournal, IJournalAnemicModel>> Handle(SpecifyWhenCommand r, CancellationToken ct)
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IJournal, IRecordAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
-        if (aggregate.Root is null) return JournalResults.Fail("Record not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Record not found.");
         ((IObservable<AggregateResult<IJournal, IJournalAnemicModel>>)aggregate).Subscribe(_observer);
         var command = CommandToAggregate.Commit(Guid.NewGuid(), nameof(IRecordAggregate.SpecifyWhen), "Journal", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         var result = aggregate.SpecifyWhen(r.StartedAt, command);
@@ -73,7 +73,7 @@ public sealed class AddPartnerHandler : IRequestHandler<AddPartnerCommand, Aggre
     public async Task<AggregateResult<IJournal, IJournalAnemicModel>> Handle(AddPartnerCommand r, CancellationToken ct)
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IJournal, IRecordAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
-        if (aggregate.Root is null) return JournalResults.Fail("Record not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Record not found.");
         ((IObservable<AggregateResult<IJournal, IJournalAnemicModel>>)aggregate).Subscribe(_observer);
         var command = CommandToAggregate.Commit(Guid.NewGuid(), nameof(IRecordAggregate.AddPartner), "Journal", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         var result = aggregate.AddPartner(r.PartnerId, command);
@@ -89,7 +89,7 @@ public sealed class RemovePartnerHandler : IRequestHandler<RemovePartnerCommand,
     public async Task<AggregateResult<IJournal, IJournalAnemicModel>> Handle(RemovePartnerCommand r, CancellationToken ct)
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IJournal, IRecordAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
-        if (aggregate.Root is null) return JournalResults.Fail("Record not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Record not found.");
         ((IObservable<AggregateResult<IJournal, IJournalAnemicModel>>)aggregate).Subscribe(_observer);
         var command = CommandToAggregate.Commit(Guid.NewGuid(), nameof(IRecordAggregate.RemovePartner), "Journal", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         var result = aggregate.RemovePartner(r.PartnerId, command);
@@ -105,7 +105,7 @@ public sealed class SpecifyPlaceHandler : IRequestHandler<SpecifyPlaceCommand, A
     public async Task<AggregateResult<IJournal, IJournalAnemicModel>> Handle(SpecifyPlaceCommand r, CancellationToken ct)
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IJournal, IRecordAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
-        if (aggregate.Root is null) return JournalResults.Fail("Record not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Record not found.");
         ((IObservable<AggregateResult<IJournal, IJournalAnemicModel>>)aggregate).Subscribe(_observer);
         var command = CommandToAggregate.Commit(Guid.NewGuid(), nameof(IRecordAggregate.SpecifyPlace), "Journal", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         var result = aggregate.SpecifyPlace(r.Place, command);
@@ -121,7 +121,7 @@ public sealed class AddPositionsHandler : IRequestHandler<AddPositionsCommand, A
     public async Task<AggregateResult<IJournal, IJournalAnemicModel>> Handle(AddPositionsCommand r, CancellationToken ct)
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IJournal, IRecordAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
-        if (aggregate.Root is null) return JournalResults.Fail("Record not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Record not found.");
         ((IObservable<AggregateResult<IJournal, IJournalAnemicModel>>)aggregate).Subscribe(_observer);
         var command = CommandToAggregate.Commit(Guid.NewGuid(), nameof(IRecordAggregate.AddPositions), "Journal", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         var result = aggregate.AddPositions(r.Positions, command);
@@ -137,7 +137,7 @@ public sealed class AddAccessoriesHandler : IRequestHandler<AddAccessoriesComman
     public async Task<AggregateResult<IJournal, IJournalAnemicModel>> Handle(AddAccessoriesCommand r, CancellationToken ct)
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IJournal, IRecordAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
-        if (aggregate.Root is null) return JournalResults.Fail("Record not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Record not found.");
         ((IObservable<AggregateResult<IJournal, IJournalAnemicModel>>)aggregate).Subscribe(_observer);
         var command = CommandToAggregate.Commit(Guid.NewGuid(), nameof(IRecordAggregate.AddAccessories), "Journal", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         var result = aggregate.AddAccessories(r.Costumes, r.Toys, r.Fantasies, r.Tags, command);
@@ -153,7 +153,7 @@ public sealed class RecordContraceptionHandler : IRequestHandler<RecordContracep
     public async Task<AggregateResult<IJournal, IJournalAnemicModel>> Handle(RecordContraceptionCommand r, CancellationToken ct)
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IJournal, IRecordAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
-        if (aggregate.Root is null) return JournalResults.Fail("Record not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Record not found.");
         ((IObservable<AggregateResult<IJournal, IJournalAnemicModel>>)aggregate).Subscribe(_observer);
         var command = CommandToAggregate.Commit(Guid.NewGuid(), nameof(IRecordAggregate.RecordContraception), "Journal", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         var result = aggregate.RecordContraception(r.Contraceptives, r.ContraceptiveCount, command);
@@ -169,7 +169,7 @@ public sealed class SpecifyDurationHandler : IRequestHandler<SpecifyDurationComm
     public async Task<AggregateResult<IJournal, IJournalAnemicModel>> Handle(SpecifyDurationCommand r, CancellationToken ct)
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IJournal, IRecordAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
-        if (aggregate.Root is null) return JournalResults.Fail("Record not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Record not found.");
         ((IObservable<AggregateResult<IJournal, IJournalAnemicModel>>)aggregate).Subscribe(_observer);
         var command = CommandToAggregate.Commit(Guid.NewGuid(), nameof(IRecordAggregate.SpecifyDuration), "Journal", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         var result = aggregate.SpecifyDuration(r.DurationMin, command);
@@ -185,7 +185,7 @@ public sealed class RecordOrgasmsHandler : IRequestHandler<RecordOrgasmsCommand,
     public async Task<AggregateResult<IJournal, IJournalAnemicModel>> Handle(RecordOrgasmsCommand r, CancellationToken ct)
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IJournal, IRecordAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
-        if (aggregate.Root is null) return JournalResults.Fail("Record not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Record not found.");
         var orgasms = r.Orgasms.Select(o => Orgasms.CreateInstance(o.Participant, o.Count, o.Types, o.Rating)).ToList();
         ((IObservable<AggregateResult<IJournal, IJournalAnemicModel>>)aggregate).Subscribe(_observer);
         var command = CommandToAggregate.Commit(Guid.NewGuid(), nameof(IRecordAggregate.RecordOrgasms), "Journal", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
@@ -203,7 +203,7 @@ public sealed class CompleteHandler : IRequestHandler<CompleteCommand, Aggregate
     public async Task<AggregateResult<IJournal, IJournalAnemicModel>> Handle(CompleteCommand r, CancellationToken ct)
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IJournal, IRecordAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
-        if (aggregate.Root is null) return JournalResults.Fail("Record not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Record not found.");
         ((IObservable<AggregateResult<IJournal, IJournalAnemicModel>>)aggregate).Subscribe(_observer);
         var command = CommandToAggregate.Commit(Guid.NewGuid(), nameof(IRecordAggregate.Complete), "Journal", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         var result = aggregate.Complete(command);
@@ -221,7 +221,7 @@ public sealed class DeleteRecordHandler : IRequestHandler<DeleteRecordCommand, A
     public async Task<AggregateResult<IJournal, IJournalAnemicModel>> Handle(DeleteRecordCommand r, CancellationToken ct)
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IJournal, IRecordAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
-        if (aggregate.Root is null) return JournalResults.Fail("Record not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Record not found.");
         ((IObservable<AggregateResult<IJournal, IJournalAnemicModel>>)aggregate).Subscribe(_observer);
         var command = CommandToAggregate.Commit(Guid.NewGuid(), nameof(IRecordAggregate.Delete), "Journal", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
         var result = aggregate.Delete(command);

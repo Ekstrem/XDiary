@@ -32,12 +32,12 @@ public sealed class RegisterClientHandler : IRequestHandler<RegisterClientComman
         var channel = _config["Otp:Channel"] ?? "log";
         var phoneCheck = new PhoneRequiredSpecification();
         if (!PhoneRequiredSpecification.IsSatisfiedByPhone(r.Phone))
-            return new RegisterClientResult(ClientResults.Fail(phoneCheck.Reason), false, null, channel, false);
+            throw new RequestValidationException(phoneCheck.Reason);
         var phone = PhoneFormatSpecification.Normalize(r.Phone);
         if (!PhoneFormatSpecification.IsValid(phone))
-            return new RegisterClientResult(ClientResults.Fail("Номер телефона неверного формата."), false, null, channel, false);
+            throw new RequestValidationException("Номер телефона неверного формата.");
         if (!_rateLimitDisabled && !_rateLimiter.TryAcquire(phone!, DateTime.UtcNow))
-            return new RegisterClientResult(ClientResults.Fail("Слишком много запросов, попробуйте позже."), false, null, channel, true);
+            throw new RateLimitExceededException("Слишком много запросов, попробуйте позже.");
 
         var all = await _read.GetAllAsync(new Paging(1, int.MaxValue), ct);
         var existing = all.FirstOrDefault(x => x.Phone == phone);
@@ -77,7 +77,7 @@ public sealed class VerifyClientOtpHandler : IRequestHandler<VerifyClientOtpComm
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IClients, IClientAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
         ((IObservable<AggregateResult<IClients, IClientAnemicModel>>)aggregate).Subscribe(_observer);
-        if (aggregate.Root is null) return ClientResults.Fail("Client not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Client not found.");
         var res = aggregate.VerifyOtp(r.Code, AggregateCommandFactory.Create("VerifyOtp"));
         if (!res.IsSuccess()) { aggregate.RecordFailedAttempt(AggregateCommandFactory.Create("RecordFailedAttempt")); await completion; return res; }
         // BE-134 follow-up (@FE 05:52): diff библиотеки кладёт в ChangedValueObjects только одно изменение
@@ -97,7 +97,7 @@ public sealed class UpdateProfileHandler : IRequestHandler<UpdateProfileCommand,
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IClients, IClientAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
         ((IObservable<AggregateResult<IClients, IClientAnemicModel>>)aggregate).Subscribe(_observer);
-        if (aggregate.Root is null) return ClientResults.Fail("Client not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Client not found.");
         var result = aggregate.UpdateProfile(r.DisplayName, r.Gender, r.PhotoUrl, AggregateCommandFactory.Create("UpdateProfile"));
         await completion;
         return result;

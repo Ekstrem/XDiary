@@ -31,7 +31,7 @@ public sealed class RenamePartnerHandler : IRequestHandler<RenamePartnerCommand,
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IPartners, IPartnerAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
         ((IObservable<AggregateResult<IPartners, IPartnerAnemicModel>>)aggregate).Subscribe(_observer);
-        if (aggregate.Root is null) return PartnersResults.Fail("Partner not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Partner not found.");
         var result = aggregate.Rename(r.Name, AggregateCommandFactory.Create("Rename"));
         await completion;
         return result;
@@ -46,7 +46,7 @@ public sealed class UpdatePartnerProfileHandler : IRequestHandler<UpdatePartnerP
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IPartners, IPartnerAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
         ((IObservable<AggregateResult<IPartners, IPartnerAnemicModel>>)aggregate).Subscribe(_observer);
-        if (aggregate.Root is null) return PartnersResults.Fail("Partner not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Partner not found.");
         var result = aggregate.UpdateProfile(r.Photo, r.Gender, r.Notes, AggregateCommandFactory.Create("UpdateProfile"));
         await completion;
         return result;
@@ -61,7 +61,7 @@ public sealed class RemovePartnerHandler : IRequestHandler<RemovePartnerCommand,
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IPartners, IPartnerAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
         ((IObservable<AggregateResult<IPartners, IPartnerAnemicModel>>)aggregate).Subscribe(_observer);
-        if (aggregate.Root is null) return PartnersResults.Fail("Partner not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Partner not found.");
         var result = aggregate.Remove(AggregateCommandFactory.Create("Remove"));
         await completion;
         return result;
@@ -77,7 +77,7 @@ public sealed class LinkPartnerClientHandler : IRequestHandler<LinkPartnerClient
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IPartners, IPartnerAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
         ((IObservable<AggregateResult<IPartners, IPartnerAnemicModel>>)aggregate).Subscribe(_observer);
-        if (aggregate.Root is null) return PartnersResults.Fail("Partner not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Partner not found.");
         var result = aggregate.LinkClient(_actor.ClientId, AggregateCommandFactory.Create("LinkClient"));
         await completion;
         return result;
@@ -92,7 +92,7 @@ public sealed class UnlinkPartnerClientHandler : IRequestHandler<UnlinkPartnerCl
     {
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IPartners, IPartnerAggregate>)_provider).GetAggregateWithCompletionAsync(r.AggregateId, ct);
         ((IObservable<AggregateResult<IPartners, IPartnerAnemicModel>>)aggregate).Subscribe(_observer);
-        if (aggregate.Root is null) return PartnersResults.Fail("Partner not found.");
+        if (aggregate.Root is null) throw new ResourceNotFoundException("Partner not found.");
         var result = aggregate.UnlinkClient(AggregateCommandFactory.Create("UnlinkClient"));
         await completion;
         return result;

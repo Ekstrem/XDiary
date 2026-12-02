@@ -20,7 +20,7 @@ public sealed class SetPinHandler : IRequestHandler<SetPinCommand, AggregateResu
     public SetPinHandler(IAggregateProvider<IPrivacy, IPinCredentialAggregate> provider, IObserver<AggregateResult<IPrivacy, IPinCredentialAnemicModel>> observer, IActorProvider actor, IReadRepository<IPrivacy, PinCredentialReadModel> read) { _provider = provider; _observer = observer; _actor = actor; _read = read; }
     public async Task<AggregateResult<IPrivacy, IPinCredentialAnemicModel>> Handle(SetPinCommand r, CancellationToken ct)
     {
-        var v = new PinFormatSpecification(); if (!v.IsSatisfiedBy(r.Pin)) return PrivacyResults.Fail(v.Reason);
+        var v = new PinFormatSpecification(); if (!v.IsSatisfiedBy(r.Pin)) throw new RequestValidationException(v.Reason);
         var all = await _read.GetAllAsync(new Paging(1, int.MaxValue), ct);
         var existing = all.FirstOrDefault(x => x.ClientId == _actor.ClientId && x.SourceId == "pin");
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IPrivacy, IPinCredentialAggregate>)_provider).GetAggregateWithCompletionAsync(existing?.Id ?? Guid.NewGuid(), ct);
@@ -43,7 +43,7 @@ public sealed class ChangePinHandler : IRequestHandler<ChangePinCommand, Aggrega
     public ChangePinHandler(IAggregateProvider<IPrivacy, IPinCredentialAggregate> provider, IObserver<AggregateResult<IPrivacy, IPinCredentialAnemicModel>> observer, IActorProvider actor, IReadRepository<IPrivacy, PinCredentialReadModel> read) { _provider = provider; _observer = observer; _actor = actor; _read = read; }
     public async Task<AggregateResult<IPrivacy, IPinCredentialAnemicModel>> Handle(ChangePinCommand r, CancellationToken ct)
     {
-        var v = new PinFormatSpecification(); if (!v.IsSatisfiedBy(r.Pin)) return PrivacyResults.Fail(v.Reason);
+        var v = new PinFormatSpecification(); if (!v.IsSatisfiedBy(r.Pin)) throw new RequestValidationException(v.Reason);
         var all = await _read.GetAllAsync(new Paging(1, int.MaxValue), ct);
         var existing = all.FirstOrDefault(x => x.ClientId == _actor.ClientId && x.SourceId == "pin");
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IPrivacy, IPinCredentialAggregate>)_provider).GetAggregateWithCompletionAsync(existing?.Id ?? Guid.NewGuid(), ct);
