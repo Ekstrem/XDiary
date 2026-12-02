@@ -17,7 +17,8 @@ XDIARY = Path(r"C:\Users\About\Documents\GitHub\XDiary")
 PYTHON = Path(r"C:\Users\About\.dsh\dsh-runtimes\dsh-primary-runtime\dependencies\python\python.exe")
 OUTBOX = XDIARY / "5-tech-backlog" / "chat" / "dr.md"
 TARGETS = {
-    "DigiTFactory.Libraries.SeedWorks": "0.10.1",
+    "DigiTFactory.Libraries.SeedWorks": "0.10.2",
+    "DigiTFactory.Libraries.CommandRepository.Postgres": "0.4.1",
     "DigiTFactory.Libraries.Analyzers.Domain": "0.8.2",
     "DigiTFactory.Libraries.Analyzers.DomainServices": "0.6.5",
     "DigiTFactory.Libraries.Analyzers.Application": "0.2.1",
@@ -28,6 +29,7 @@ TARGETS = {
 }
 MINIMUM_TOTAL = {
     "DigiTFactory.Libraries.SeedWorks": 60,
+    "DigiTFactory.Libraries.CommandRepository.Postgres": 25,
     "DigiTFactory.Libraries.Analyzers.Domain": 11,
     "DigiTFactory.Libraries.Analyzers.DomainServices": 10,
     "DigiTFactory.Libraries.Analyzers.Application": 11,
