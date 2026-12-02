@@ -24,7 +24,7 @@ TARGETS = {
     "DigiTFactory.Libraries.Analyzers.Storage": "0.2.1",
     "DigiTFactory.Libraries.Analyzers.CrossCutting": "0.5.0",
     "DigiTFactory.Libraries.Analyzers.Resilience": "0.1.2",
-    "DigiTFactory.Libraries.Analyzers.Testing": "0.3.2",
+    "DigiTFactory.Libraries.Analyzers.Testing": "0.3.3",
 }
 MINIMUM_TOTAL = {
     "DigiTFactory.Libraries.SeedWorks": 60,
