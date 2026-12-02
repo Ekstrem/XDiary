@@ -12,6 +12,7 @@ public static class PrivacyProjection
         if (vos.TryGetValue("Root", out var r) && r is IPinCredentialRoot root)
         {
             m.ClientId = root.ClientId;
+            m.SourceId = "pin";
             m.Salt = root.Salt;
             m.Hash = root.Hash;
             m.Iterations = root.Iterations;

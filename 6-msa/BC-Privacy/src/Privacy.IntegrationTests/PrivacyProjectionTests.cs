@@ -34,6 +34,7 @@ public class PrivacyProjectionTests
         PrivacyProjection.ApplyVos(read, m.GetValueObjects());
 
         Assert.Equal(clientId, read.ClientId);
+        Assert.Equal("pin", read.SourceId);
         Assert.Equal("salt-1", read.Salt);
         Assert.Equal("hash-1", read.Hash);
         Assert.Equal(100_000, read.Iterations);
