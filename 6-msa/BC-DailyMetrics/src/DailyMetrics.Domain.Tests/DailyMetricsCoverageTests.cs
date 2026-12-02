@@ -22,7 +22,7 @@ public class DailyMetricsCoverageTests
     [Fact]
     public void RecordRestingHr_WhenValid_ShouldSucceed()
     {
-        var result = Aggregate.CreateInstance(new AnemicModel()).RecordRestingHr("2026-10-29", 60, Guid.NewGuid());
+        var result = Aggregate.CreateInstance(new AnemicModel()).RecordRestingHr("2026-10-29", 60, Guid.NewGuid(), AggregateTestCommand.Create("RecordRestingHr"));
         Assert.Equal(DomainOperationResultEnum.Success, result.Result);
     }
 }

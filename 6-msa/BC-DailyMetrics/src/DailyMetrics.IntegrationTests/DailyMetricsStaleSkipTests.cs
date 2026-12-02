@@ -17,7 +17,7 @@ public class DailyMetricsStaleSkipTests
 
     private static IDomainEvent<DailyMetrics.Domain.IDailyMetrics> Event()
     {
-        var res = Aggregate.CreateInstance(new AnemicModel()).RecordStress("2026-11-19", 7, Guid.NewGuid());
+        var res = Aggregate.CreateInstance(new AnemicModel()).RecordStress("2026-11-19", 7, Guid.NewGuid(), global::AggregateTestCommand.Create("RecordStress"));
         Assert.True(res.IsSuccess());
         return res.Event!;
     }

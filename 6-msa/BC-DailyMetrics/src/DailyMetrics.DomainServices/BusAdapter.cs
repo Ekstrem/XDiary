@@ -19,14 +19,14 @@ public sealed class BusAdapter : IObserver<AggregateResult<IDailyMetrics, IDaily
 
     public void OnNext(AggregateResult<IDailyMetrics, IDailyMetricsAnemicModel> result)
     {
-        if (!result.IsSuccess())
+        if (result is not IPublishableAggregateResult<IDailyMetrics, IDailyMetricsAnemicModel> publishable)
         {
-            _completion.Succeed();
+            _completion.Succeed(); // Exception: события нет — команда не должна зависнуть
             return;
         }
         try
         {
-            _ = _bus.PublishAsync(result.Event).ContinueWith(t =>
+            _ = _bus.PublishAsync(publishable.Event).ContinueWith(t =>
             {
                 if (t.IsFaulted) _completion.Fail(t.Exception!.GetBaseException());
                 else _completion.Succeed();

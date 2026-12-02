@@ -16,8 +16,8 @@ public class GarminGatewayBusAdapterVersionTests
     public async Task TwoCommands_WhenSavedTwice_ShouldProduceDistinctVersions()
     {
         var id = Guid.NewGuid();
-        var r1 = Aggregate.CreateInstance(new AnemicModel { Id = id }).Connect(Guid.NewGuid(), Credentials.CreateInstance("GCDC_x", "token-1", "2027-01-01T00:00"));
-        var r2 = Aggregate.CreateInstance(r1.Model()).FetchActivities();
+        var r1 = Aggregate.CreateInstance(new AnemicModel { Id = id }).Connect(Guid.NewGuid(), Credentials.CreateInstance("GCDC_x", "token-1", "2027-01-01T00:00"), global::AggregateTestCommand.Create("Connect", 1));
+        var r2 = Aggregate.CreateInstance(r1.Model()).FetchActivities(global::AggregateTestCommand.Create("FetchActivities", 2));
 
         var store = new CountingStore();
         var sc = new ServiceCollection();

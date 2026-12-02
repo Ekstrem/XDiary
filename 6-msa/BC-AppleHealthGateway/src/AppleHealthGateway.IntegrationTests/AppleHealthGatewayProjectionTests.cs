@@ -17,8 +17,8 @@ public class AppleHealthGatewayProjectionTests
     private static (AppleHealthGateway.Domain.Abstraction.IAppleHealthGatewayAnemicModel Model, Guid ClientId) FullModel()
     {
         var clientId = Guid.NewGuid();
-        var configured = Aggregate.CreateInstance(new AnemicModel()).Configure(clientId, new[] { "steps", "hr" });
-        return (Aggregate.CreateInstance(configured.Model()).ImportFile("export.xml").Model(), clientId);
+        var configured = Aggregate.CreateInstance(new AnemicModel()).Configure(clientId, new[] { "steps", "hr" }, global::AggregateTestCommand.Create("Configure"));
+        return (Aggregate.CreateInstance(configured.Model()).ImportFile("export.xml", global::AggregateTestCommand.Create("ImportFile")).Model(), clientId);
     }
 
     [Fact]

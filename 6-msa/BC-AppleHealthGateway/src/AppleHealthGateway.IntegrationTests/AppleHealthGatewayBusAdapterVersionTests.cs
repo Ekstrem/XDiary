@@ -16,8 +16,8 @@ public class AppleHealthGatewayBusAdapterVersionTests
     public async Task TwoCommands_WhenSavedTwice_ShouldProduceDistinctVersions()
     {
         var id = Guid.NewGuid();
-        var r1 = Aggregate.CreateInstance(new AnemicModel { Id = id }).Configure(Guid.NewGuid(), new[] { "hr", "sleep" });
-        var r2 = Aggregate.CreateInstance(r1.Model()).ImportFile("export.xml");
+        var r1 = Aggregate.CreateInstance(new AnemicModel { Id = id }).Configure(Guid.NewGuid(), new[] { "hr", "sleep" }, global::AggregateTestCommand.Create("Configure", 1));
+        var r2 = Aggregate.CreateInstance(r1.Model()).ImportFile("export.xml", global::AggregateTestCommand.Create("ImportFile", 2));
 
         var store = new CountingStore();
         var sc = new ServiceCollection();

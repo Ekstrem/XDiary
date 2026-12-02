@@ -17,7 +17,7 @@ public class AppleHealthGatewayStaleSkipTests
 
     private static IDomainEvent<AppleHealthGateway.Domain.IAppleHealthGateway> Event()
     {
-        var res = Aggregate.CreateInstance(new AnemicModel()).Configure(Guid.NewGuid(), new[] { "steps", "hr" });
+        var res = Aggregate.CreateInstance(new AnemicModel()).Configure(Guid.NewGuid(), new[] { "steps", "hr" }, global::AggregateTestCommand.Create("Configure"));
         Assert.True(res.IsSuccess());
         return res.Event!;
     }

@@ -19,14 +19,14 @@ public sealed class BusAdapter : IObserver<AggregateResult<IGarminGateway, IGarm
 
     public void OnNext(AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> result)
     {
-        if (!result.IsSuccess())
+        if (result is not IPublishableAggregateResult<IGarminGateway, IGarminGatewayAnemicModel> publishable)
         {
-            _completion.Succeed();
+            _completion.Succeed(); // Exception: события нет — команда не должна зависнуть
             return;
         }
         try
         {
-            _ = _bus.PublishAsync(result.Event).ContinueWith(t =>
+            _ = _bus.PublishAsync(publishable.Event).ContinueWith(t =>
             {
                 if (t.IsFaulted) _completion.Fail(t.Exception!.GetBaseException());
                 else _completion.Succeed();

@@ -17,7 +17,7 @@ public class GarminGatewayStaleSkipTests
 
     private static IDomainEvent<GarminGateway.Domain.IGarminGateway> Event()
     {
-        var res = Aggregate.CreateInstance(new AnemicModel()).Connect(Guid.NewGuid(), new Credentials("key-1", "token-1", "2026-12-31"));
+        var res = Aggregate.CreateInstance(new AnemicModel()).Connect(Guid.NewGuid(), new Credentials("key-1", "token-1", "2026-12-31"), global::AggregateTestCommand.Create("Connect"));
         Assert.True(res.IsSuccess());
         return res.Event!;
     }
