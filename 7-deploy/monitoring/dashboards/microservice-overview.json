@@ -740,17 +740,17 @@
     },
     "targets": [
      {
-      "expr": "rate(process_runtime_dotnet_gc_collections_count_total{service=~\"$service\", generation=\"0\"}[1m])",
+      "expr": "rate(process_runtime_dotnet_gc_collections_count_total{service=~\"$service\", generation=\"gen0\"}[1m])",
       "refId": "A",
       "legendFormat": "Gen0"
      },
      {
-      "expr": "rate(process_runtime_dotnet_gc_collections_count_total{service=~\"$service\", generation=\"1\"}[1m])",
+      "expr": "rate(process_runtime_dotnet_gc_collections_count_total{service=~\"$service\", generation=\"gen1\"}[1m])",
       "refId": "B",
       "legendFormat": "Gen1"
      },
      {
-      "expr": "rate(process_runtime_dotnet_gc_collections_count_total{service=~\"$service\", generation=\"2\"}[1m])",
+      "expr": "rate(process_runtime_dotnet_gc_collections_count_total{service=~\"$service\", generation=\"gen2\"}[1m])",
       "refId": "C",
       "legendFormat": "Gen2"
      }
