@@ -15,19 +15,22 @@ public sealed class PartnerEventHandler : IDomainEventHandler<IPartners>, IObser
     private readonly IReadRepository<IPartners, PartnersReadModel> _readRepo;
     private readonly IPartnerEventPublisher _publisher;
     private readonly IAnemicModelRepository<IPartners, IPartnerAnemicModel> _events;
+    private readonly bool _suppressOutbound;
 
     public PartnerEventHandler(
         IEventStoreRepository<IPartners, IPartnerAnemicModel> store,
         IReadModelStore<IPartners, PartnersReadModel> readStore,
         IReadRepository<IPartners, PartnersReadModel> readRepo,
         IPartnerEventPublisher publisher,
-        IAnemicModelRepository<IPartners, IPartnerAnemicModel> events)
+        IAnemicModelRepository<IPartners, IPartnerAnemicModel> events,
+        bool suppressOutbound = false)
     {
         _store = store;
         _readStore = readStore;
         _readRepo = readRepo;
         _publisher = publisher;
         _events = events;
+        _suppressOutbound = suppressOutbound; // rebuild — только read store; live поведение не меняется
     }
 
     public async Task HandleAsync(IDomainEvent<IPartners> domainEvent)
@@ -57,7 +60,7 @@ public sealed class PartnerEventHandler : IDomainEventHandler<IPartners>, IObser
                 {
                     await _readStore.UpsertAsync(existing);
                     // BE-082: публикуем текущее состояние партнёра в Journal (partners_directory).
-                    await _publisher.PublishAsync(existing.Id, existing.Name, existing.ClientId, existing.DeletedAt, CancellationToken.None);
+                    if (!_suppressOutbound) await _publisher.PublishAsync(existing.Id, existing.Name, existing.ClientId, existing.DeletedAt, CancellationToken.None);
                 }
             }
             else
@@ -101,7 +104,7 @@ public sealed class PartnerEventHandler : IDomainEventHandler<IPartners>, IObser
                     {
                         Console.WriteLine("[handle] EX: " + ex);
                     }
-                    await _publisher.PublishAsync(created.Id, created.Name, created.ClientId, created.DeletedAt, CancellationToken.None);
+                    if (!_suppressOutbound) await _publisher.PublishAsync(created.Id, created.Name, created.ClientId, created.DeletedAt, CancellationToken.None);
                 }
             }
         }

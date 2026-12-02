@@ -38,7 +38,8 @@ public sealed class PartnerEventProjector : IEventProjector
             sp.GetRequiredService<IReadModelStore<IPartners, PartnersReadModel>>(),
             sp.GetRequiredService<IReadRepository<IPartners, PartnersReadModel>>(),
             sp.GetRequiredService<IPartnerEventPublisher>(),
-            sp.GetRequiredService<IAnemicModelRepository<IPartners, IPartnerAnemicModel>>());
+            sp.GetRequiredService<IAnemicModelRepository<IPartners, IPartnerAnemicModel>>(),
+            suppressOutbound: true); // rebuild не повторяет внешний HTTP Partner → Journal
         var command = CommandToAggregate.Commit(entry.CorrelationToken, entry.CommandName, entry.SubjectName, entry.Version);
         var domainEvent = new DomainEvent<IPartners>(
             entry.Id,
