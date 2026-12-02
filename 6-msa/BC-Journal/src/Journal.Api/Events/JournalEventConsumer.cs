@@ -1,5 +1,6 @@
 namespace Journal.Api.Events;
 
+using System.Collections.Concurrent;
 using System.Diagnostics.Metrics;
 using System.Text.Json;
 using DigiTFactory.Libraries.CommandRepository.Postgres.Entities;
@@ -42,6 +43,27 @@ public sealed class JournalEventHandler : IDomainEventHandler<IJournal>, IObserv
     private readonly IReadRepository<IJournal, JournalDefaultsReadModel>? _defaultsRead;
     private readonly IServiceScopeFactory? _scopeFactory;
 
+    /// <summary>
+    /// BE-166: <c>OnNext</c> — fire-and-forget, события одного агрегата/клиента обрабатываются КОНКУРЕНТНО.
+    /// Read-modify-write (запись MV по Command.Version, регистр defaults) без сериализации по ключу даёт
+    /// lost update: поймано QG-707-покрытием (rebuild == incremental) — Place пропадал из регистра defaults.
+    /// Сериализуем по ключу stripe-локами (ограничено, без роста словаря); коллизии только снижают параллелизм.
+    /// </summary>
+    private static readonly SemaphoreSlim[] AggregateGates = CreateGates();
+    private static readonly SemaphoreSlim[] ClientGates = CreateGates();
+
+    private static SemaphoreSlim[] CreateGates()
+    {
+        var gates = new SemaphoreSlim[64];
+        for (var i = 0; i < gates.Length; i++) gates[i] = new SemaphoreSlim(1, 1);
+        return gates;
+    }
+
+    private static SemaphoreSlim Gate(SemaphoreSlim[] gates, Guid key)
+    {
+        unchecked { return gates[(int)((uint)key.GetHashCode() % (uint)gates.Length)]; }
+    }
+
     /// <summary>BE-151: per-event scope — scoped DbContext не живёт в singleton-хендлере.</summary>
     public JournalEventHandler(IServiceScopeFactory scopeFactory) => _scopeFactory = scopeFactory;
 
@@ -76,6 +98,25 @@ public sealed class JournalEventHandler : IDomainEventHandler<IJournal>, IObserv
     }
 
     private async Task HandleCoreAsync(
+        IDomainEvent<IJournal> domainEvent,
+        IReadModelStore<IJournal, JournalReadModel> readStore,
+        IReadRepository<IJournal, JournalReadModel> readRepo,
+        IReadModelStore<IJournal, JournalDefaultsReadModel> defaultsStore,
+        IReadRepository<IJournal, JournalDefaultsReadModel> defaultsRead)
+    {
+        var gate = Gate(AggregateGates, domainEvent.Id);
+        await gate.WaitAsync();
+        try
+        {
+            await HandleCoreUngatedAsync(domainEvent, readStore, readRepo, defaultsStore, defaultsRead);
+        }
+        finally
+        {
+            gate.Release();
+        }
+    }
+
+    private async Task HandleCoreUngatedAsync(
         IDomainEvent<IJournal> domainEvent,
         IReadModelStore<IJournal, JournalReadModel> readStore,
         IReadRepository<IJournal, JournalReadModel> readRepo,
@@ -129,6 +170,10 @@ public sealed class JournalEventHandler : IDomainEventHandler<IJournal>, IObserv
             : (await readRepo.GetByIdAsync(domainEvent.Id, default))?.ClientId;
         if (clientId is null) return;
 
+        var clientGate = Gate(ClientGates, clientId.Value);
+        await clientGate.WaitAsync();
+        try
+        {
         var current = await defaultsRead.GetByIdAsync(clientId.Value, default);
         var place = vos.TryGetValue("Place", out var p) && p is PlaceValue sv ? sv.Value : string.Empty;
         var positions = vos.TryGetValue("Positions", out var pp) && pp is PositionsValue pl ? pl.Value : Array.Empty<string>();
@@ -146,6 +191,11 @@ public sealed class JournalEventHandler : IDomainEventHandler<IJournal>, IObserv
         defaults.Contraceptives = (defaults.Contraceptives ?? Array.Empty<string>()).Concat(contraceptives).Distinct().ToList();
 
         await defaultsStore.UpsertAsync(defaults);
+        }
+        finally
+        {
+            clientGate.Release();
+        }
     }
 
     // DF InMemoryEventBus.Publish кастит хендлер к IObserver<IDomainEvent<T>> (Rx) — адаптер.
