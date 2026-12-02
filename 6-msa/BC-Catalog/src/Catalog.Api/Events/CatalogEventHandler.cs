@@ -33,10 +33,10 @@ public sealed class CatalogEventHandler : IDomainEventHandler<ICatalog>, IObserv
         var readStore = scope.ServiceProvider.GetRequiredService<IReadModelStore<ICatalog, CatalogReadModel>>();
         var readRepo = scope.ServiceProvider.GetRequiredService<IReadRepository<ICatalog, CatalogReadModel>>();
         var existing = await readRepo.GetByIdAsync(domainEvent.Id, default) ?? new CatalogReadModel { Id = domainEvent.Id };
-        // QG-305 + BE-137-класс: у legacy-строк Version — ms-таймстамп, у событий — 1,2,3; без пола
-        // existing.Version (ms) >= domainEvent.Version (малый) навсегда отбрасывает события.
+        // Версия read-модели — версия команды; legacy high-existing + low incoming пропускаем к записи.
+        var eventVersion = domainEvent.Command.Version;
         const long LegacyTimestampFloor = 1_000_000_000_000L;
-        if (existing.Version >= domainEvent.Version && existing.Version < LegacyTimestampFloor) return;
+        if (existing.Version >= eventVersion && (existing.Version < LegacyTimestampFloor || eventVersion >= LegacyTimestampFloor)) return;
         // BE-147: Remove несёт DeletedAt — удаляем строку из read-store, а не делаем Upsert.
         if (vos.TryGetValue("DeletedAt", out var d) && d is DeletedAtValueObject { Value: not null })
         {
@@ -44,7 +44,7 @@ public sealed class CatalogEventHandler : IDomainEventHandler<ICatalog>, IObserv
             return;
         }
         CatalogProjection.ApplyVos(existing, vos);
-        existing.Version = domainEvent.Version;
+        existing.Version = eventVersion;
         await readStore.UpsertAsync(existing);
     }
 }

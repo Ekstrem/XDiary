@@ -58,7 +58,7 @@ public class ClientStaleSkipTests
     {
         var ev = VerifyEvent();
         // existing (5) вЂ” РјР°Р»РµРЅСЊРєР°СЏ РІРµСЂСЃРёСЏ; skip РѕР¶РёРґР°РµС‚СЃСЏ С‚РѕР»СЊРєРѕ РµСЃР»Рё РѕРЅР° >= РІРµСЂСЃРёРё СЃРѕР±С‹С‚РёСЏ.
-        var shouldSkip = ev.Version <= 5;
+        var shouldSkip = ev.Command.Version <= 5;
         var (handler, store) = Build(existingVersion: 5);
 
         await handler.HandleAsync(ev);

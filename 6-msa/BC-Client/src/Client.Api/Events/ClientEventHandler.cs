@@ -33,12 +33,12 @@ public sealed class ClientEventHandler : IDomainEventHandler<IClients>, IObserve
         var readStore = scope.ServiceProvider.GetRequiredService<IReadModelStore<IClients, ClientReadModel>>();
         var readRepo = scope.ServiceProvider.GetRequiredService<IReadRepository<IClients, ClientReadModel>>();
         var existing = await readRepo.GetByIdAsync(domainEvent.Id, default) ?? new ClientReadModel { Id = domainEvent.Id };
-        // BE-134 follow-up (@TL 04:55): register-событие несёт Version = ms-таймстамп (1795053…), а verify — маленькое число (2).
-        // Без порога existing.Version (ms) >= domainEvent.Version (2) отбрасывает verify → verified остаётся false.
+        // Версия read-модели — версия команды; legacy high-existing + low incoming пропускаем к записи.
+        var eventVersion = domainEvent.Command.Version;
         const long LegacyTimestampFloor = 1_000_000_000_000L;
-        if (existing.Version >= domainEvent.Version && existing.Version < LegacyTimestampFloor) return;
+        if (existing.Version >= eventVersion && (existing.Version < LegacyTimestampFloor || eventVersion >= LegacyTimestampFloor)) return;
         ClientProjection.ApplyVos(existing, vos);
-        existing.Version = domainEvent.Version;
+        existing.Version = eventVersion;
         await readStore.UpsertAsync(existing);
     }
 }

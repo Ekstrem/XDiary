@@ -41,14 +41,11 @@ public sealed class PartnerEventHandler : IDomainEventHandler<IPartners>, IObser
             var existing = await _readRepo.GetByIdAsync(domainEvent.Id, default);
             if (existing is not null)
             {
-                // BE-131 (@TL): stale-skip сравнивал несравнимое — у legacy-строк PartnersReadModel.Version
-                // содержит ms-таймстамп (AnemicModel.Version по умолчанию = ToUnixTimeMilliseconds()), а у события
-                // Version — маленькое число (1,2,3). Тогда existing.Version >= domainEvent.Version всегда истинно
-                // и ЛЮБОЕ обновление (в т.ч. Remove) молча отбрасывается: партнёр не исчезает из списка.
-                // Сравниваем только сопоставимые значения: ms-таймстамп считаем legacy и пропускаем к записи.
+                // Версия read-модели — версия команды; legacy high-existing + low incoming пропускаем к записи.
+                var eventVersion = domainEvent.Command.Version;
                 const long LegacyTimestampFloor = 1_000_000_000_000L;
-                if (existing.Version >= domainEvent.Version && existing.Version < LegacyTimestampFloor) return;
-                existing.Version = domainEvent.Version;
+                if (existing.Version >= eventVersion && (existing.Version < LegacyTimestampFloor || eventVersion >= LegacyTimestampFloor)) return;
+                existing.Version = eventVersion;
                 if (read.Name is not null) existing.Name = read.Name;
                 if (read.Photo is not null) existing.Photo = read.Photo;
                 if (read.Gender is not null) existing.Gender = read.Gender;
@@ -84,7 +81,7 @@ public sealed class PartnerEventHandler : IDomainEventHandler<IPartners>, IObser
                 var created = new PartnersReadModel
                 {
                     Id = domainEvent.Id,
-                    Version = domainEvent.Version,
+                    Version = domainEvent.Command.Version,
                     Name = name ?? string.Empty,
                     Photo = read.Photo ?? string.Empty,
                     Gender = read.Gender ?? string.Empty,

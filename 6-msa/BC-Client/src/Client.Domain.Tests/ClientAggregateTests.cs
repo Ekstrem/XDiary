@@ -37,7 +37,7 @@ public class ClientAggregateTests
     }
 
     [Fact]
-    public void Register_WhenPhoneEmpty_ShouldFail()
+    public void PhoneRequiredSpecification_WhenPhoneEmpty_ShouldFail()
     {
         var result = Aggregate.CreateInstance(new AnemicModel()).Register("", "123456", AggregateTestCommands.Create("Register"));
 
@@ -63,7 +63,17 @@ public class ClientAggregateTests
     }
 
     [Fact]
-    public void VerifyOtp_WhenCodeWrong_ShouldFail()
+    public void OtpNotUsedValidator_WhenCodeAlreadyUsed_ShouldFail()
+    {
+        var model = RegisteredModel() with { OtpCode = string.Empty };
+
+        var result = Aggregate.CreateInstance(model).VerifyOtp(string.Empty, AggregateTestCommands.Create("VerifyOtp"));
+
+        Assert.NotEqual(DomainOperationResultEnum.Success, result.Result);
+    }
+
+    [Fact]
+    public void OtpCodeMatchesValidator_WhenCodeWrong_ShouldFail()
     {
         var result = Aggregate.CreateInstance(RegisteredModel()).VerifyOtp("000000", AggregateTestCommands.Create("VerifyOtp"));
 
@@ -71,7 +81,7 @@ public class ClientAggregateTests
     }
 
     [Fact]
-    public void VerifyOtp_WhenExpired_ShouldFail()
+    public void OtpNotExpiredValidator_WhenExpired_ShouldFail()
     {
         var model = RegisteredModel() with { OtpExpiresAt = DateTime.UtcNow.AddMinutes(-1) };
 
@@ -81,7 +91,7 @@ public class ClientAggregateTests
     }
 
     [Fact]
-    public void VerifyOtp_WhenAttemptsExceeded_ShouldFail()
+    public void OtpAttemptsLimitValidator_WhenAttemptsExceeded_ShouldFail()
     {
         var model = RegisteredModel() with { OtpAttempts = 5 };
 
@@ -99,7 +109,7 @@ public class ClientAggregateTests
     }
 
     [Fact]
-    public void UpdateProfile_WhenNameEmpty_ShouldFail()
+    public void DisplayNameRequiredAssertion_WhenNameEmpty_ShouldFail()
     {
         var result = Aggregate.CreateInstance(new AnemicModel()).UpdateProfile("", "female", null, AggregateTestCommands.Create("UpdateProfile"));
 
@@ -107,7 +117,7 @@ public class ClientAggregateTests
     }
 
     [Fact]
-    public void UpdateProfile_WhenGenderInvalid_ShouldFail()
+    public void ClientGenderAssertion_WhenGenderInvalid_ShouldFail()
     {
         var result = Aggregate.CreateInstance(new AnemicModel()).UpdateProfile("Alice", "other", null, AggregateTestCommands.Create("UpdateProfile"));
 

@@ -30,7 +30,7 @@ public class PartnerAggregateTest
     }
 
     [Fact]
-    public void Register_WithoutName_Fails()
+    public void NameRequiredSpecification_WhenNameEmpty_ShouldFail()
     {
         var result = Aggregate.CreateInstance(new AnemicModel()).Register("", Guid.NewGuid(), AggregateTestCommands.Create("Register"));
         Assert.NotEqual(DomainOperationResultEnum.Success, result.Result);
@@ -44,7 +44,7 @@ public class PartnerAggregateTest
     }
 
     [Fact]
-    public void UpdateProfile_BadGender_Fails()
+    public void GenderEnumSpecification_WhenGenderInvalid_ShouldFail()
     {
         var start = Aggregate.CreateInstance(new AnemicModel()).Register("Alice", Guid.NewGuid(), AggregateTestCommands.Create("Register"));
         var result = Aggregate.CreateInstance(start.Model()).UpdateProfile("photo", "x", "note", AggregateTestCommands.Create("UpdateProfile"));

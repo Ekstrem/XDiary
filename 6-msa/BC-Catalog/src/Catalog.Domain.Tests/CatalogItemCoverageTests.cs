@@ -45,4 +45,12 @@ public class CatalogItemCoverageTests
         var result = Aggregate.CreateInstance(start.Model()).UpdateDetails("photo", "notes", "brand", "fantasy", AggregateTestCommands.Create("UpdateDetails"));
         Assert.Equal(DomainOperationResultEnum.Success, result.Result);
     }
+
+    [Fact]
+    public void BrandToyOnlySpecification_WhenBrandSetForCostume_ShouldFail()
+    {
+        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("costume", "Costume", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
+        var result = Aggregate.CreateInstance(start.Model()).UpdateDetails("photo", "notes", "brand", "fantasy", AggregateTestCommands.Create("UpdateDetails"));
+        Assert.NotEqual(DomainOperationResultEnum.Success, result.Result);
+    }
 }

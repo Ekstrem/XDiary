@@ -30,7 +30,15 @@ public class CatalogItemAggregateTest
     }
 
     [Fact]
-    public void Add_BadKind_Fails()
+    public void NameRequiredSpecification_WhenRenamedToWhitespace_ShouldFail()
+    {
+        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("toy", "Ball", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
+        var result = Aggregate.CreateInstance(start.Model()).Rename(" ", AggregateTestCommands.Create("Rename"));
+        Assert.NotEqual(DomainOperationResultEnum.Success, result.Result);
+    }
+
+    [Fact]
+    public void KindEnumSpecification_WhenKindInvalid_ShouldFail()
     {
         var result = Aggregate.CreateInstance(new AnemicModel()).AddItem("bad", "X", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
         Assert.NotEqual(DomainOperationResultEnum.Success, result.Result);
@@ -44,10 +52,18 @@ public class CatalogItemAggregateTest
     }
 
     [Fact]
-    public void Archive_NonToy_Fails()
+    public void ArchiveToyOnlySpecification_WhenItemIsNotToy_ShouldFail()
     {
         var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("costume", "Costume", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
         var result = Aggregate.CreateInstance(start.Model()).Archive(AggregateTestCommands.Create("Archive"));
+        Assert.NotEqual(DomainOperationResultEnum.Success, result.Result);
+    }
+
+    [Fact]
+    public void RestoreToyOnlySpecification_WhenItemIsNotToy_ShouldFail()
+    {
+        var start = Aggregate.CreateInstance(new AnemicModel()).AddItem("costume", "Costume", Guid.NewGuid(), AggregateTestCommands.Create("AddItem"));
+        var result = Aggregate.CreateInstance(start.Model()).Restore(AggregateTestCommands.Create("Restore"));
         Assert.NotEqual(DomainOperationResultEnum.Success, result.Result);
     }
 
