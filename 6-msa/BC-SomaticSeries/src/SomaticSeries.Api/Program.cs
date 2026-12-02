@@ -53,6 +53,7 @@ builder.Services.AddHealthChecks().AddCheck<DbHealthCheck>("postgres");
 // ADR-037 (BE-164): метрики OpenTelemetry → /metrics (Prometheus), одна регистрация на BC; service_name = имя сервиса в lock.
 builder.Services.AddXdiaryMetrics("somatic-series", XDiary.Contracts.Versioning.BuildInfo.Read(typeof(Program).Assembly).Version);
 var app = builder.Build();
+app.UseXdiaryRequestErrors();
 
 using (var scope = app.Services.CreateScope())
 {
