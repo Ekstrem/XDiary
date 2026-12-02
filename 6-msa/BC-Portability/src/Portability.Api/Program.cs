@@ -32,10 +32,14 @@ builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.IAn
 builder.Services.AddScoped<PortabilityEventReplay>();
 // BE-149 (CommandRepository.Postgres 0.3.0): доменный rehydrator Full ES — без него DI падает явно.
 builder.Services.AddScoped<IEventStreamRehydrator<IPortability, ICsvDocumentAnemicModel>, PortabilityEventRehydrator>();
+builder.Services.AddScoped<IEventProjector, Portability.Api.Events.PortabilityEventProjector>();
+builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository.IRebuildService<IPortability>, DigiTFactory.Libraries.CommandRepository.Postgres.Repositories.EventStoreRebuildService<IPortability>>();
 builder.Services.AddEventBusInMemory();
 builder.Services.AddReadStorePostgres<IPortability, CsvDocumentReadModel, ReadDbContext>(builder.Configuration.GetConnectionString("ReadDb") ?? "", null);
 // BE-125/BE-133: не-generic DbContextOptions для библиотечного EventStoreDbContext (иначе Autofac падает).
 builder.Services.AddSingleton<Microsoft.EntityFrameworkCore.DbContextOptions>(sp => sp.GetRequiredService<Microsoft.EntityFrameworkCore.DbContextOptions<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>>());
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<Portability.Application.IActorProvider, Portability.Api.HttpActorProvider>();
 // BE-140: без консьюмера/хендлера проекции csv_document_read остаётся пустой (класс BE-134/BE-138).
 builder.Services.AddHostedService<Portability.Api.Events.PortabilityEventConsumer>();
 builder.Services.AddSingleton<Portability.Api.Events.PortabilityEventHandler>();
@@ -64,3 +68,5 @@ app.MapHealthChecks("/health").AllowAnonymous();
 app.MapXdiaryVersion(typeof(Program).Assembly);
 app.MapXdiaryMetrics();
 app.Run();
+
+public partial class Program { }

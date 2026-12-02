@@ -32,6 +32,8 @@ builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.IAn
 builder.Services.AddScoped<PrivacyEventReplay>();
 // BE-149 (CommandRepository.Postgres 0.3.0): доменный rehydrator Full ES — без него DI падает явно.
 builder.Services.AddScoped<IEventStreamRehydrator<IPrivacy, IPinCredentialAnemicModel>, PrivacyEventRehydrator>();
+builder.Services.AddScoped<IEventProjector, Privacy.Api.Events.PrivacyEventProjector>();
+builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository.IRebuildService<IPrivacy>, DigiTFactory.Libraries.CommandRepository.Postgres.Repositories.EventStoreRebuildService<IPrivacy>>();
 builder.Services.AddEventBusInMemory();
 builder.Services.AddReadStorePostgres<IPrivacy, PinCredentialReadModel, ReadDbContext>(builder.Configuration.GetConnectionString("ReadDb") ?? "", null);
 // BE-125/BE-133: не-generic DbContextOptions для библиотечного EventStoreDbContext (иначе Autofac падает).
@@ -77,3 +79,5 @@ app.MapHealthChecks("/health").AllowAnonymous();
 app.MapXdiaryVersion(typeof(Program).Assembly);
 app.MapXdiaryMetrics();
 app.Run();
+
+public partial class Program { }

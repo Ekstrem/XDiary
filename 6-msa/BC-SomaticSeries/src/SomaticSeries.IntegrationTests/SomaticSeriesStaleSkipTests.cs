@@ -46,7 +46,7 @@ public class SomaticSeriesStaleSkipTests
     public async Task SmallerExistingVersion_SkipsStaleEvent()
     {
         var ev = Event();
-        var shouldSkip = ev.Version <= 5;
+        var shouldSkip = ev.Command.Version <= 5;
         var (handler, store) = Build(existingVersion: 5);
         await handler.HandleAsync(ev);
         Assert.Equal(shouldSkip, store.Upserted is null);

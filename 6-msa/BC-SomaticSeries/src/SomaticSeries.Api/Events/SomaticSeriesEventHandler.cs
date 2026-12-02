@@ -31,11 +31,13 @@ public sealed class SomaticSeriesEventHandler : IDomainEventHandler<ISomaticSeri
         var readStore = scope.ServiceProvider.GetRequiredService<IReadModelStore<ISomaticSeries, SomaticSeriesReadModel>>();
         var readRepo = scope.ServiceProvider.GetRequiredService<IReadRepository<ISomaticSeries, SomaticSeriesReadModel>>();
         var existing = await readRepo.GetByIdAsync(domainEvent.Id, default) ?? new SomaticSeriesReadModel { Id = domainEvent.Id };
-        // QG-305 + BE-137-класс: у legacy-строк Version — ms-таймстамп, у событий — 1,2,3.
+        // QG-305/replay: версия проекции — Command.Version. Единственный legacy-обход:
+        // старая timestamp-строка не блокирует новое low-version событие; timestamp-duplicates при этом пропускаются.
+        var eventVersion = domainEvent.Command.Version;
         const long LegacyTimestampFloor = 1_000_000_000_000L;
-        if (existing.Version >= domainEvent.Version && existing.Version < LegacyTimestampFloor) return;
+        if (existing.Version >= eventVersion && (existing.Version < LegacyTimestampFloor || eventVersion >= LegacyTimestampFloor)) return;
         SomaticSeriesProjection.ApplyVos(existing, vos);
-        existing.Version = domainEvent.Version;
+        existing.Version = eventVersion;
         await readStore.UpsertAsync(existing);
     }
 }

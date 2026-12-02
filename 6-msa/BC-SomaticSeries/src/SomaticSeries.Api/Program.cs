@@ -34,6 +34,8 @@ builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.IAn
 builder.Services.AddScoped<SomaticSeriesEventReplay>();
 // BE-149 (CommandRepository.Postgres 0.3.0): доменный rehydrator Full ES — без него DI падает явно.
 builder.Services.AddScoped<IEventStreamRehydrator<ISomaticSeries, ISomaticSeriesAnemicModel>, SomaticSeriesEventRehydrator>();
+builder.Services.AddScoped<IEventProjector, SomaticSeries.Api.Events.SomaticSeriesEventProjector>();
+builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository.IRebuildService<ISomaticSeries>, DigiTFactory.Libraries.CommandRepository.Postgres.Repositories.EventStoreRebuildService<ISomaticSeries>>();
 builder.Services.AddEventBusInMemory();
 builder.Services.AddReadStorePostgres<ISomaticSeries, SomaticSeriesReadModel, ReadDbContext>(builder.Configuration.GetConnectionString("ReadDb") ?? "", null);
 // BE-133: DbContextOptions ПОСЛЕ store-регистраций (порядок как в Journal) — иначе Autofac падает.
@@ -70,3 +72,5 @@ app.MapHealthChecks("/health").AllowAnonymous();
 app.MapXdiaryVersion(typeof(Program).Assembly);
 app.MapXdiaryMetrics();
 app.Run();
+
+public partial class Program { }

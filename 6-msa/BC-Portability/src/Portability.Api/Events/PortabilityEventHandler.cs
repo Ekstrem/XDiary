@@ -31,11 +31,13 @@ public sealed class PortabilityEventHandler : IDomainEventHandler<IPortability>,
         var readStore = scope.ServiceProvider.GetRequiredService<IReadModelStore<IPortability, CsvDocumentReadModel>>();
         var readRepo = scope.ServiceProvider.GetRequiredService<IReadRepository<IPortability, CsvDocumentReadModel>>();
         var existing = await readRepo.GetByIdAsync(domainEvent.Id, default) ?? new CsvDocumentReadModel { Id = domainEvent.Id };
-        // QG-305 + BE-137-класс: у legacy-строк Version — ms-таймстамп, у событий — 1,2,3.
+        // QG-305/replay: версия проекции — Command.Version. Единственный legacy-обход:
+        // старая timestamp-строка не блокирует новое low-version событие; timestamp-duplicates при этом пропускаются.
+        var eventVersion = domainEvent.Command.Version;
         const long LegacyTimestampFloor = 1_000_000_000_000L;
-        if (existing.Version >= domainEvent.Version && existing.Version < LegacyTimestampFloor) return;
+        if (existing.Version >= eventVersion && (existing.Version < LegacyTimestampFloor || eventVersion >= LegacyTimestampFloor)) return;
         PortabilityProjection.ApplyVos(existing, vos);
-        existing.Version = domainEvent.Version;
+        existing.Version = eventVersion;
         await readStore.UpsertAsync(existing);
     }
 }
