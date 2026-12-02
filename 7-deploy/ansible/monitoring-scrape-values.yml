@@ -94,3 +94,32 @@ prometheus:
             target_label: __param_target
           - target_label: __address__
             replacement: blackbox-exporter.xdiary-pilot.svc.cluster.local:9115
+      - job_name: bc-prod-metrics
+        scrape_interval: 30s
+        static_configs:
+          - targets:
+              - 10.10.30.10:9116/journal
+              - 10.10.30.10:9116/partners
+              - 10.10.30.10:9116/catalog
+              - 10.10.30.10:9116/somatic-series
+              - 10.10.30.10:9116/daily-metrics
+              - 10.10.30.10:9116/garmin-gateway
+              - 10.10.30.10:9116/apple-health-gateway
+              - 10.10.30.10:9116/analytics
+              - 10.10.30.10:9116/privacy
+              - 10.10.30.10:9116/portability
+              - 10.10.30.10:9116/client
+              - 10.10.30.10:9116/api-gateway
+        relabel_configs:
+          - source_labels: [__address__]
+            regex: '10\.10\.30\.10:9116/(.+)'
+            target_label: service
+            replacement: ''
+          - source_labels: [__address__]
+            regex: '10\.10\.30\.10:9116/(.+)'
+            target_label: __metrics_path__
+            replacement: '/'
+          - target_label: __address__
+            replacement: '10.10.30.10:9116'
+          - target_label: env
+            replacement: prod
