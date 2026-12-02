@@ -38,10 +38,17 @@ public sealed class ProjectionCoverageTests : JournalApiTestBase
         (await c.CompleteAsync(second)).EnsureOk("second/complete");
         (await c.DeleteAsync(second)).EnsureOk("second/delete");
 
-        Assert.True(await Fixture.WaitForAsync(async () => Own(await Fixture.AllRecordsAsync(), first, second).Count == 2
-            && (await Fixture.ReadDefaultsAsync(c.ClientId))?.Fantasies.Contains("Coverage фантазия") == true)); // записи И регистр спроецированы
+        // Ждём ПОЛНОЕ ожидаемое живое состояние: записи (Place первой, Deleted второй) И регистр defaults
+        // (Fantasies + Places). Пока lived-проекция не сошлась, снимок брать нельзя (BE-166: lost update).
+        Assert.True(await Fixture.WaitForAsync(async () =>
+        {
+            var own = Own(await Fixture.AllRecordsAsync(), first, second);
+            var d = await Fixture.ReadDefaultsAsync(c.ClientId);
+            return own.Count == 2 && own.Any(r => r.Id == first && r.Place == "Coverage дом") && own.Any(r => r.Id == second && r.Deleted)
+                && d?.Fantasies.Contains("Coverage фантазия") == true && d.Places.Contains("Coverage дом");
+        }, timeoutMs: 15000), "живая проекция не сошлась к ожидаемому состоянию за 15 с");
 
-        // incremental — состояние, которое накопили живые подписки проекции
+        // incremental — состояние, которое накопили живые подписки проекции (после полного ожидаемого состояния выше).
         var incremental = Snapshot(Own(await Fixture.AllRecordsAsync(), first, second), await Fixture.ReadDefaultsAsync(c.ClientId));
         await Fixture.ClearReadStoreAsync();
         Assert.Empty(await Fixture.AllRecordsAsync());
