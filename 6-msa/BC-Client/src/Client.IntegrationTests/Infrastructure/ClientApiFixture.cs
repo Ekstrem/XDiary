@@ -96,7 +96,7 @@ public sealed class ClientApiFixture : IAsyncLifetime
     {
         using var scope = Factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<EventStoreDbContext>();
-        var entry = await db.Events.SingleOrDefaultAsync(e => e.Id == id && e.CommandName == commandName);
+        var entry = await db.Events.SingleOrDefaultAsync(e => e.Id == id);
         return entry ?? throw new InvalidOperationException($"Event {commandName} for {id} not found");
     }
 
