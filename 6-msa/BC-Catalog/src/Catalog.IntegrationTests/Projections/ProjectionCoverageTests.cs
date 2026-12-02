@@ -21,6 +21,7 @@ public sealed class ProjectionCoverageTests
         if (!_fixture.Available) return;
         using var client = _fixture.CreateClient(Guid.NewGuid());
         var id = await AddItemAsync(client);
+        Assert.True(await _fixture.WaitForAsync(async () => await _fixture.ReadItemAsync(id) is not null), "Начальная проекция Catalog не сошлась");
         var details = await client.PostAsJsonAsync($"/api/v1/catalog/{id}/details", new
         {
             aggregateId = Guid.NewGuid(),
@@ -54,6 +55,7 @@ public sealed class ProjectionCoverageTests
         if (!_fixture.Available) return;
         using var client = _fixture.CreateClient(Guid.NewGuid());
         var id = await AddItemAsync(client);
+        Assert.True(await _fixture.WaitForAsync(async () => await _fixture.ReadItemAsync(id) is not null), "Начальная проекция Catalog не сошлась");
         var entry = await _fixture.EventAsync(id, "AddItem");
         await _fixture.ClearReadStoreAsync();
 
