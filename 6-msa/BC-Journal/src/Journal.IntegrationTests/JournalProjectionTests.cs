@@ -60,7 +60,11 @@ public class JournalProjectionTests
     public void Project_DeleteEvent_CarriesDeleted()
     {
         var start = Aggregate.CreateInstance(new AnemicModel()).StartManualEntry(Guid.NewGuid(), Cmd("StartManualEntry"));
-        var del = Aggregate.CreateInstance(start.Model()).Delete(Cmd("Delete"));
+        var when = Aggregate.CreateInstance(start.Model()).SpecifyWhen("2026-10-29T21:00", Cmd("SpecifyWhen"));
+        var complete = Aggregate.CreateInstance(when.Model()).Complete(Cmd("Complete"));
+        // BE-161: Delete разрешён только для Recorded; 0.10.0 выполняет ОБА command validators.
+        var del = Aggregate.CreateInstance(complete.Model()).Delete(Cmd("Delete"));
+        Assert.Equal(DomainOperationResultEnum.Success, del.Result);
         var read = JournalProjection.Project(del.Event);
         Assert.NotNull(read);
         Assert.True(read!.Deleted);

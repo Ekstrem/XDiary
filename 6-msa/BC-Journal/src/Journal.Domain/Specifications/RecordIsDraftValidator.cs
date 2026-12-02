@@ -6,7 +6,7 @@ using Journal.Domain;
 using Journal.Domain.Abstraction;
 
 /// <summary>Канон §6: менять запись можно только в состоянии Draft.</summary>
-public sealed class RecordIsDraftValidator : IBusinessOperationAssertion<IJournal, IJournalAnemicModel>
+public sealed class RecordIsDraftValidator : IBusinessOperationValidator<IJournal, IJournalAnemicModel>
 {
     public bool IsSatisfiedBy(BusinessOperationData<IJournal, IJournalAnemicModel> obj)
         => obj.Aggregate.State == RecordState.Draft;
