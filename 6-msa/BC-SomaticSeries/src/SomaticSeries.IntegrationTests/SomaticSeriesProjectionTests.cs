@@ -1,3 +1,4 @@
+using DigiTFactory.Libraries.SeedWorks.Events;
 using SomaticSeries.Api.Events;
 using SomaticSeries.Domain.Implementation;
 using SomaticSeries.InternalContracts;

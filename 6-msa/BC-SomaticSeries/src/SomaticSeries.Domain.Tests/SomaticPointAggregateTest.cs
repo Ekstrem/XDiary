@@ -1,3 +1,4 @@
+using DigiTFactory.Libraries.SeedWorks.Events;
 using XDiary.Contracts;
 using DigiTFactory.Libraries.SeedWorks.Result;
 using SomaticSeries.Domain.Implementation;

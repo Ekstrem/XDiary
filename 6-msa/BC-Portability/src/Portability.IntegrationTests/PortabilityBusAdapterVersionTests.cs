@@ -1,3 +1,4 @@
+using DigiTFactory.Libraries.SeedWorks.Events;
 using XDiary.Contracts;
 using Portability.Api.Events;
 using DigiTFactory.Libraries.CommandRepository.Postgres.Entities;

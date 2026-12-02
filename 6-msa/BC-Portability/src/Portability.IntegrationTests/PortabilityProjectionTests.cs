@@ -1,3 +1,4 @@
+using DigiTFactory.Libraries.SeedWorks.Events;
 using Portability.Api.Events;
 using Portability.Domain.Implementation;
 using Portability.InternalContracts;
