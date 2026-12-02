@@ -1,0 +1,1201 @@
+{
+ "dashboard": {
+  "id": null,
+  "uid": "xdiary-microservice-overview",
+  "title": "Microservice Overview (ADR-037 §4)",
+  "tags": [
+   "xdiary",
+   "adr037",
+   "microservice",
+   "spec-ar"
+  ],
+  "timezone": "browser",
+  "refresh": "30s",
+  "templating": {
+   "list": [
+    {
+     "name": "service",
+     "label": "Сервис",
+     "type": "query",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "query": {
+      "query": "label_values(http_server_request_duration_seconds_count, service)",
+      "refId": "q1"
+     },
+     "refresh": 1,
+     "includeAll": true,
+     "multi": false,
+     "current": {
+      "text": "journal",
+      "value": "journal"
+     }
+    },
+    {
+     "name": "route",
+     "label": "Маршрут",
+     "type": "query",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "query": {
+      "query": "label_values(http_server_request_duration_seconds_count{service=~\"$service\"}, http_route)",
+      "refId": "q2"
+     },
+     "refresh": 2,
+     "includeAll": true,
+     "multi": false,
+     "current": {
+      "text": "All",
+      "value": "$__all"
+     }
+    },
+    {
+     "name": "pod",
+     "label": "Pod",
+     "type": "query",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "query": {
+      "query": "label_values(http_server_request_duration_seconds_count{service=~\"$service\"}, pod)",
+      "refId": "q3"
+     },
+     "refresh": 1,
+     "includeAll": true,
+     "multi": false,
+     "current": {
+      "text": "All",
+      "value": "$__all"
+     }
+    }
+   ]
+  },
+  "panels": [
+   {
+    "type": "timeseries",
+    "title": "RPS (total)",
+    "gridPos": {
+     "h": 5,
+     "w": 6,
+     "x": 0,
+     "y": 0
+    },
+    "targets": [
+     {
+      "expr": "sum(rate(http_server_request_duration_seconds_count{service=~\"$service\"}[5m]))",
+      "refId": "A",
+      "legendFormat": "RPS"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "reqps",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "last"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "TPS (2xx, успешные)",
+    "gridPos": {
+     "h": 5,
+     "w": 6,
+     "x": 6,
+     "y": 0
+    },
+    "targets": [
+     {
+      "expr": "sum(rate(http_server_request_duration_seconds_count{service=~\"$service\", http_response_status_code=~\"2..\"}[5m]))",
+      "refId": "A",
+      "legendFormat": "TPS"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "reqps",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "last"
+      ]
+     }
+    }
+   },
+   {
+    "type": "gauge",
+    "title": "Error Rate % (5xx)",
+    "gridPos": {
+     "h": 5,
+     "w": 4,
+     "x": 12,
+     "y": 0
+    },
+    "targets": [
+     {
+      "expr": "100 * sum(rate(http_server_request_duration_seconds_count{service=~\"$service\", http_response_status_code=~\"5..\"}[5m])) / sum(rate(http_server_request_duration_seconds_count{service=~\"$service\"}[5m]))",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "percent",
+      "color": {
+       "mode": "thresholds"
+      },
+      "thresholds": {
+       "mode": "absolute",
+       "steps": [
+        {
+         "color": "green",
+         "value": null
+        },
+        {
+         "color": "yellow",
+         "value": 0.5
+        },
+        {
+         "color": "red",
+         "value": 1
+        }
+       ]
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "reduceOptions": {
+      "calcs": [
+       "last"
+      ]
+     }
+    }
+   },
+   {
+    "type": "stat",
+    "title": "P95 Latency",
+    "gridPos": {
+     "h": 5,
+     "w": 4,
+     "x": 16,
+     "y": 0
+    },
+    "targets": [
+     {
+      "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{service=~\"$service\"}[5m])))",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "s",
+      "color": {
+       "mode": "thresholds"
+      },
+      "thresholds": {
+       "mode": "absolute",
+       "steps": [
+        {
+         "color": "green",
+         "value": null
+        },
+        {
+         "color": "yellow",
+         "value": 0.1
+        },
+        {
+         "color": "red",
+         "value": 0.3
+        }
+       ]
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "background",
+     "graphMode": "area"
+    }
+   },
+   {
+    "type": "gauge",
+    "title": "Active Requests (in-flight)",
+    "gridPos": {
+     "h": 5,
+     "w": 4,
+     "x": 20,
+     "y": 0
+    },
+    "targets": [
+     {
+      "expr": "http_server_active_requests{service=~\"$service\"}",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short",
+      "color": {
+       "mode": "thresholds"
+      },
+      "thresholds": {
+       "mode": "absolute",
+       "steps": [
+        {
+         "color": "green",
+         "value": null
+        }
+       ]
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "reduceOptions": {
+      "calcs": [
+       "last"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "RPS по маршрутам",
+    "gridPos": {
+     "h": 7,
+     "w": 8,
+     "x": 0,
+     "y": 5
+    },
+    "targets": [
+     {
+      "expr": "sum by (http_route) (rate(http_server_request_duration_seconds_count{service=~\"$service\", http_route=~\"$route\"}[5m]))",
+      "refId": "A",
+      "legendFormat": "{{http_route}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "reqps",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "normal"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "RPS по методам",
+    "gridPos": {
+     "h": 7,
+     "w": 8,
+     "x": 8,
+     "y": 5
+    },
+    "targets": [
+     {
+      "expr": "sum by (http_request_method) (rate(http_server_request_duration_seconds_count{service=~\"$service\"}[5m]))",
+      "refId": "A",
+      "legendFormat": "{{http_request_method}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "reqps",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Status Codes (2xx/3xx/4xx/5xx)",
+    "gridPos": {
+     "h": 7,
+     "w": 8,
+     "x": 16,
+     "y": 5
+    },
+    "targets": [
+     {
+      "expr": "sum by (http_response_status_code) (rate(http_server_request_duration_seconds_count{service=~\"$service\"}[5m]))",
+      "refId": "A",
+      "legendFormat": "{{http_response_status_code}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "reqps",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "normal"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Latency P50/P90/P95/P99",
+    "gridPos": {
+     "h": 7,
+     "w": 12,
+     "x": 0,
+     "y": 12
+    },
+    "targets": [
+     {
+      "expr": "histogram_quantile(0.50, sum by (le) (rate(http_server_request_duration_seconds_bucket{service=~\"$service\", http_route=~\"$route\"}[5m])))",
+      "refId": "A",
+      "legendFormat": "P50"
+     },
+     {
+      "expr": "histogram_quantile(0.90, sum by (le) (rate(http_server_request_duration_seconds_bucket{service=~\"$service\", http_route=~\"$route\"}[5m])))",
+      "refId": "B",
+      "legendFormat": "P90"
+     },
+     {
+      "expr": "histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{service=~\"$service\", http_route=~\"$route\"}[5m])))",
+      "refId": "C",
+      "legendFormat": "P95"
+     },
+     {
+      "expr": "histogram_quantile(0.99, sum by (le) (rate(http_server_request_duration_seconds_bucket{service=~\"$service\", http_route=~\"$route\"}[5m])))",
+      "refId": "D",
+      "legendFormat": "P99"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "s",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "heatmap",
+    "title": "Latency Heatmap (распределение)",
+    "gridPos": {
+     "h": 7,
+     "w": 12,
+     "x": 12,
+     "y": 12
+    },
+    "targets": [
+     {
+      "expr": "sum by (le) (increase(http_server_request_duration_seconds_bucket{service=~\"$service\", http_route=~\"$route\"}[2m]))",
+      "refId": "A"
+     }
+    ],
+    "options": {
+     "calculate": false,
+     "cellGap": 1,
+     "color": {
+      "mode": "shades"
+     },
+     "yAxis": {
+      "axisLabel": "latency (s)"
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "5xx Rate по маршрутам",
+    "gridPos": {
+     "h": 6,
+     "w": 8,
+     "x": 0,
+     "y": 19
+    },
+    "targets": [
+     {
+      "expr": "sum by (http_route) (rate(http_server_request_duration_seconds_count{service=~\"$service\", http_response_status_code=~\"5..\"}[5m]))",
+      "refId": "A",
+      "legendFormat": "{{http_route}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "reqps",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "4xx Rate по маршрутам",
+    "gridPos": {
+     "h": 6,
+     "w": 8,
+     "x": 8,
+     "y": 19
+    },
+    "targets": [
+     {
+      "expr": "sum by (http_route) (rate(http_server_request_duration_seconds_count{service=~\"$service\", http_response_status_code=~\"4..\"}[5m]))",
+      "refId": "A",
+      "legendFormat": "{{http_route}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "reqps",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "stat",
+    "title": "Timeouts (504)",
+    "gridPos": {
+     "h": 6,
+     "w": 4,
+     "x": 16,
+     "y": 19
+    },
+    "targets": [
+     {
+      "expr": "sum(increase(http_server_request_duration_seconds_count{service=~\"$service\", http_response_status_code=\"504\"}[1h]))",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short",
+      "color": {
+       "mode": "thresholds"
+      },
+      "thresholds": {
+       "mode": "absolute",
+       "steps": [
+        {
+         "color": "green",
+         "value": null
+        },
+        {
+         "color": "red",
+         "value": 1
+        }
+       ]
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "background",
+     "graphMode": "area"
+    }
+   },
+   {
+    "type": "stat",
+    "title": "Slow Requests >500ms (rate)",
+    "gridPos": {
+     "h": 6,
+     "w": 4,
+     "x": 20,
+     "y": 19
+    },
+    "targets": [
+     {
+      "expr": "sum(rate(http_server_request_duration_seconds_bucket{service=~\"$service\", le=\"0.5\"}[5m])) > 0 or vector(0)",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "reqps",
+      "color": {
+       "mode": "thresholds"
+      },
+      "thresholds": {
+       "mode": "absolute",
+       "steps": [
+        {
+         "color": "green",
+         "value": null
+        },
+        {
+         "color": "yellow",
+         "value": 0.1
+        },
+        {
+         "color": "red",
+         "value": 1
+        }
+       ]
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "background",
+     "graphMode": "area"
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "CPU (процесс, % ядра)",
+    "gridPos": {
+     "h": 6,
+     "w": 8,
+     "x": 0,
+     "y": 25
+    },
+    "targets": [
+     {
+      "expr": "rate(xdiary_process_cpu_time_seconds_total{service=~\"$service\"}[5m]) * 100",
+      "refId": "A",
+      "legendFormat": "{{pod}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "percent",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Working Set (память)",
+    "gridPos": {
+     "h": 6,
+     "w": 8,
+     "x": 8,
+     "y": 25
+    },
+    "targets": [
+     {
+      "expr": "xdiary_process_memory_working_set_bytes{service=~\"$service\"}",
+      "refId": "A",
+      "legendFormat": "{{pod}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "bytes",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "GC Collections/sec по поколениям",
+    "gridPos": {
+     "h": 6,
+     "w": 8,
+     "x": 16,
+     "y": 25
+    },
+    "targets": [
+     {
+      "expr": "rate(process_runtime_dotnet_gc_collections_count_total{service=~\"$service\", generation=\"0\"}[1m])",
+      "refId": "A",
+      "legendFormat": "Gen0"
+     },
+     {
+      "expr": "rate(process_runtime_dotnet_gc_collections_count_total{service=~\"$service\", generation=\"1\"}[1m])",
+      "refId": "B",
+      "legendFormat": "Gen1"
+     },
+     {
+      "expr": "rate(process_runtime_dotnet_gc_collections_count_total{service=~\"$service\", generation=\"2\"}[1m])",
+      "refId": "C",
+      "legendFormat": "Gen2"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "ops",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "GC Heap Size по поколениям",
+    "gridPos": {
+     "h": 6,
+     "w": 8,
+     "x": 0,
+     "y": 31
+    },
+    "targets": [
+     {
+      "expr": "sum by (generation) (process_runtime_dotnet_gc_heap_size_bytes{service=~\"$service\"})",
+      "refId": "A",
+      "legendFormat": "Gen{{generation}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "bytes",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "GC Committed Memory",
+    "gridPos": {
+     "h": 6,
+     "w": 8,
+     "x": 8,
+     "y": 31
+    },
+    "targets": [
+     {
+      "expr": "process_runtime_dotnet_gc_committed_memory_size_bytes{service=~\"$service\"}",
+      "refId": "A",
+      "legendFormat": "{{pod}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "bytes",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Exceptions/sec",
+    "gridPos": {
+     "h": 6,
+     "w": 8,
+     "x": 16,
+     "y": 31
+    },
+    "targets": [
+     {
+      "expr": "rate(process_runtime_dotnet_exceptions_count_total{service=~\"$service\"}[5m])",
+      "refId": "A",
+      "legendFormat": "{{pod}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "ops",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Kestrel: Active Connections",
+    "gridPos": {
+     "h": 6,
+     "w": 8,
+     "x": 0,
+     "y": 37
+    },
+    "targets": [
+     {
+      "expr": "kestrel_active_connections{service=~\"$service\"}",
+      "refId": "A",
+      "legendFormat": "{{pod}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Kestrel: Connection Rate",
+    "gridPos": {
+     "h": 6,
+     "w": 8,
+     "x": 8,
+     "y": 37
+    },
+    "targets": [
+     {
+      "expr": "rate(kestrel_connection_duration_seconds_count{service=~\"$service\"}[5m])",
+      "refId": "A",
+      "legendFormat": "new/s"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "ops",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Kestrel: Queued Connections",
+    "gridPos": {
+     "h": 6,
+     "w": 8,
+     "x": 16,
+     "y": 37
+    },
+    "targets": [
+     {
+      "expr": "kestrel_queued_connections{service=~\"$service\"}",
+      "refId": "A",
+      "legendFormat": "{{pod}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "stat",
+    "title": "Pod Restarts (24h)",
+    "gridPos": {
+     "h": 5,
+     "w": 6,
+     "x": 0,
+     "y": 43
+    },
+    "targets": [
+     {
+      "expr": "increase(kube_pod_container_status_restarts_total{namespace=\"xdiary-pilot\", pod=~\"$pod\"}[24h])",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short",
+      "color": {
+       "mode": "thresholds"
+      },
+      "thresholds": {
+       "mode": "absolute",
+       "steps": [
+        {
+         "color": "green",
+         "value": null
+        },
+        {
+         "color": "yellow",
+         "value": 1
+        },
+        {
+         "color": "red",
+         "value": 3
+        }
+       ]
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "background",
+     "graphMode": "area"
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Pod CPU: usage vs limit",
+    "gridPos": {
+     "h": 5,
+     "w": 9,
+     "x": 6,
+     "y": 43
+    },
+    "targets": [
+     {
+      "expr": "rate(container_cpu_usage_seconds_total{namespace=\"xdiary-pilot\", pod=~\"$pod\"}[5m])",
+      "refId": "A",
+      "legendFormat": "usage"
+     },
+     {
+      "expr": "kube_pod_container_resource_limits{namespace=\"xdiary-pilot\", pod=~\"$pod\", resource=\"cpu\"}",
+      "refId": "B",
+      "legendFormat": "limit"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "none",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Pod Memory: usage vs limit",
+    "gridPos": {
+     "h": 5,
+     "w": 9,
+     "x": 15,
+     "y": 43
+    },
+    "targets": [
+     {
+      "expr": "container_memory_working_set_bytes{namespace=\"xdiary-pilot\", pod=~\"$pod\"}",
+      "refId": "A",
+      "legendFormat": "usage"
+     },
+     {
+      "expr": "kube_pod_container_resource_limits{namespace=\"xdiary-pilot\", pod=~\"$pod\", resource=\"memory\"}",
+      "refId": "B",
+      "legendFormat": "limit"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "bytes",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Pod Network I/O (RX/TX)",
+    "gridPos": {
+     "h": 6,
+     "w": 24,
+     "x": 0,
+     "y": 48
+    },
+    "targets": [
+     {
+      "expr": "rate(container_network_receive_bytes_total{namespace=\"xdiary-pilot\", pod=~\"$pod\"}[5m])",
+      "refId": "A",
+      "legendFormat": "RX"
+     },
+     {
+      "expr": "rate(container_network_transmit_bytes_total{namespace=\"xdiary-pilot\", pod=~\"$pod\"}[5m])",
+      "refId": "B",
+      "legendFormat": "TX"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "Bps",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   }
+  ],
+  "time": {
+   "from": "now-6h",
+   "to": "now"
+  },
+  "annotations": {
+   "list": []
+  }
+ },
+ "overwrite": true,
+ "message": "Microservice Overview по спеке AR (dashboard-spec-microservice.md), метрики адаптированы под фактические имена"
+}
