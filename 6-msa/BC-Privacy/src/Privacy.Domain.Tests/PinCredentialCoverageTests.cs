@@ -46,7 +46,7 @@ public class PinCredentialCoverageTests
     }
 
     [Fact]
-    public void RejectCurrentPin_WhenCurrentPinMismatch_ShouldReturnExceptionWithoutPublishableEvent()
+    public void RejectCurrentPin_WhenCurrentPinMismatchValidator_ShouldReturnExceptionWithoutPublishableEvent()
     {
         var model = Aggregate.CreateInstance(new AnemicModel())
             .SetPin(Guid.NewGuid(), "salt", "hash", 100000, Command("SetPin"))
