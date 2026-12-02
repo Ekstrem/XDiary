@@ -67,3 +67,30 @@ prometheus:
             target_label: instance
           - target_label: __address__
             replacement: blackbox-exporter.xdiary-pilot.svc.cluster.local:9115
+      # ================= VPN-мониторинг (peer-DO lead-агент, 02.12.2026) =================
+      - job_name: node-router
+        scrape_interval: 30s
+        static_configs:
+          - targets: [10.10.0.1:9100]
+            labels: {host: gl-mt6000, env: vpn, role: router}
+      - job_name: node-vpn
+        scrape_interval: 30s
+        static_configs:
+          - targets: [10.10.30.10:9201]
+            labels: {host: ru-vps, env: vpn, role: entry}
+          - targets: [10.10.30.10:9202]
+            labels: {host: nl-vps-relay, env: vpn, role: exit}
+          - targets: [10.10.30.10:9203]
+            labels: {host: nl-vps, env: vpn, role: backup}
+      - job_name: blackbox-torrents
+        metrics_path: /probe
+        params:
+          module: [tcp_connect]
+        static_configs:
+          - targets: [10.10.0.1:10808]
+            labels: {name: torrent-socks}
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __param_target
+          - target_label: __address__
+            replacement: blackbox-exporter.xdiary-pilot.svc.cluster.local:9115
