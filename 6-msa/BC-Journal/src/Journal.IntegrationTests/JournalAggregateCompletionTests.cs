@@ -57,7 +57,10 @@ public class JournalAggregateCompletionTests
         var adapter = new BusAdapter(bus, completion);
         var task = completion.NewTask();
         var created = Aggregate.CreateInstance(new AnemicModel()).StartManualEntry(Guid.NewGuid(), Cmd("StartManualEntry"));
-        var deleted = Aggregate.CreateInstance(created.Model()).Delete(Cmd("Delete"));
+        var when = Aggregate.CreateInstance(created.Model()).SpecifyWhen("2026-10-29T21:00", Cmd("SpecifyWhen"));
+        var recorded = Aggregate.CreateInstance(when.Model()).Complete(Cmd("Complete"));
+        var deleted = Aggregate.CreateInstance(recorded.Model()).Delete(Cmd("Delete"));
+        Assert.Equal(DomainOperationResultEnum.Success, deleted.Result);
         var failed = Aggregate.CreateInstance(deleted.Model()).Delete(Cmd("Delete")); // повторное удаление — корректный failed-result
 
         adapter.OnNext(failed);
