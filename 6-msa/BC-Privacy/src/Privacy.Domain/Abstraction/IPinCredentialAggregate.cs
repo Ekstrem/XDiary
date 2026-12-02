@@ -13,6 +13,7 @@ public interface IPinCredentialAggregate : IAggregate<IPrivacy>, IPinCredentialA
     AggregateResult<IPrivacy, IPinCredentialAnemicModel> SetPin(Guid clientId, string salt, string hash, int iterations, CommandToAggregate? command = null);
     AggregateResult<IPrivacy, IPinCredentialAnemicModel> ChangePin(string salt, string hash, int iterations, CommandToAggregate? command = null);
     AggregateResult<IPrivacy, IPinCredentialAnemicModel> Remove(CommandToAggregate? command = null);
+    AggregateResult<IPrivacy, IPinCredentialAnemicModel> RejectCurrentPin(CommandToAggregate? command = null);
     AggregateResult<IPrivacy, IPinCredentialAnemicModel> Lock(CommandToAggregate? command = null);
     AggregateResult<IPrivacy, IPinCredentialAnemicModel> Unlock(CommandToAggregate? command = null);
 }

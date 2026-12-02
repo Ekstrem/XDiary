@@ -1,4 +1,5 @@
 using XDiary.Contracts;
+using DigiTFactory.Libraries.SeedWorks.Events;
 using DigiTFactory.Libraries.SeedWorks.Result;
 using Privacy.Domain.Implementation;
 using Xunit;

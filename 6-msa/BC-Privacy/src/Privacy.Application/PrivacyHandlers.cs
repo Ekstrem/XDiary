@@ -27,7 +27,7 @@ public sealed class SetPinHandler : IRequestHandler<SetPinCommand, AggregateResu
         ((IObservable<AggregateResult<IPrivacy, IPinCredentialAnemicModel>>)aggregate).Subscribe(_observer);
         if (aggregate.Root is not null && !string.IsNullOrEmpty(aggregate.Root.Hash))
             if (string.IsNullOrWhiteSpace(r.CurrentPin) || !PinHasher.Verify(r.CurrentPin, aggregate.Root.Salt, aggregate.Root.Hash, aggregate.Root.Iterations))
-                return PrivacyResults.Fail("Текущий PIN неверен");
+                return aggregate.RejectCurrentPin(AggregateCommandFactory.Create("RejectCurrentPin"));
         var (salt, hash, iter) = PinHasher.Hash(r.Pin);
         var result = aggregate.SetPin(_actor.ClientId, salt, hash, iter, AggregateCommandFactory.Create("SetPin"));
         await completion;
@@ -50,7 +50,7 @@ public sealed class ChangePinHandler : IRequestHandler<ChangePinCommand, Aggrega
         ((IObservable<AggregateResult<IPrivacy, IPinCredentialAnemicModel>>)aggregate).Subscribe(_observer);
         if (aggregate.Root is not null && !string.IsNullOrEmpty(aggregate.Root.Hash))
             if (string.IsNullOrWhiteSpace(r.CurrentPin) || !PinHasher.Verify(r.CurrentPin, aggregate.Root.Salt, aggregate.Root.Hash, aggregate.Root.Iterations))
-                return PrivacyResults.Fail("Текущий PIN неверен");
+                return aggregate.RejectCurrentPin(AggregateCommandFactory.Create("RejectCurrentPin"));
         var (salt, hash, iter) = PinHasher.Hash(r.Pin);
         var result = aggregate.ChangePin(salt, hash, iter, AggregateCommandFactory.Create("ChangePin"));
         await completion;
@@ -72,7 +72,7 @@ public sealed class RemovePinHandler : IRequestHandler<RemovePinCommand, Aggrega
         ((IObservable<AggregateResult<IPrivacy, IPinCredentialAnemicModel>>)aggregate).Subscribe(_observer);
         if (aggregate.Root is not null && !string.IsNullOrEmpty(aggregate.Root.Hash))
             if (string.IsNullOrWhiteSpace(r.CurrentPin) || !PinHasher.Verify(r.CurrentPin, aggregate.Root.Salt, aggregate.Root.Hash, aggregate.Root.Iterations))
-                return PrivacyResults.Fail("Текущий PIN неверен");
+                return aggregate.RejectCurrentPin(AggregateCommandFactory.Create("RejectCurrentPin"));
         var result = aggregate.Remove(AggregateCommandFactory.Create("Remove"));
         await completion;
         return result;

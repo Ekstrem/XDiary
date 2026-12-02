@@ -85,6 +85,15 @@ internal sealed class Aggregate : IPinCredentialAggregate
             .WithoutValidation();
     }
 
+    public AggregateResult<IPrivacy, IPinCredentialAnemicModel> RejectCurrentPin(CommandToAggregate? command = null)
+    {
+        ArgumentNullException.ThrowIfNull(command);
+        var candidate = ForCommand(Clone(), command);
+        return AggregateOperation<IPrivacy>.Commit(Model, candidate)
+            .ValidateCommand<CurrentPinMismatchValidator>()
+            .WithoutStateAssertions();
+    }
+
     public AggregateResult<IPrivacy, IPinCredentialAnemicModel> Lock(CommandToAggregate? command = null)
     {
         ArgumentNullException.ThrowIfNull(command);

@@ -2,6 +2,7 @@ using Privacy.Api.Events;
 using Privacy.Domain.Implementation;
 using Privacy.InternalContracts;
 using DigiTFactory.Libraries.SeedWorks.Result;
+using DigiTFactory.Libraries.SeedWorks.Events;
 using DigiTFactory.Libraries.SeedWorks.TacticalPatterns;
 using XDiary.Contracts;
 using Xunit;

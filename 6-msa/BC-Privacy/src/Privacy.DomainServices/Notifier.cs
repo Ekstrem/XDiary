@@ -27,6 +27,7 @@ public sealed class Notifier : DomainEventNotifier<IPrivacy, IPinCredentialAggre
     public AggregateResult<IPrivacy, IPinCredentialAnemicModel> SetPin(Guid clientId, string salt, string hash, int iterations, CommandToAggregate? command = null) => Observe(Aggregate.SetPin(clientId, salt, hash, iterations, command));
     public AggregateResult<IPrivacy, IPinCredentialAnemicModel> ChangePin(string salt, string hash, int iterations, CommandToAggregate? command = null) => Observe(Aggregate.ChangePin(salt, hash, iterations, command));
     public AggregateResult<IPrivacy, IPinCredentialAnemicModel> Remove(CommandToAggregate? command = null) => Observe(Aggregate.Remove(command));
+    public AggregateResult<IPrivacy, IPinCredentialAnemicModel> RejectCurrentPin(CommandToAggregate? command = null) => Observe(Aggregate.RejectCurrentPin(command));
     public AggregateResult<IPrivacy, IPinCredentialAnemicModel> Lock(CommandToAggregate? command = null) => Observe(Aggregate.Lock(command));
     public AggregateResult<IPrivacy, IPinCredentialAnemicModel> Unlock(CommandToAggregate? command = null) => Observe(Aggregate.Unlock(command));
 

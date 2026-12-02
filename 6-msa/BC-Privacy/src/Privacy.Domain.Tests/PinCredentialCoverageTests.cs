@@ -1,8 +1,13 @@
 using System.Reflection;
+using DigiTFactory.Libraries.SeedWorks.Events;
 using XDiary.Contracts;
 using DigiTFactory.Libraries.SeedWorks.Result;
+using DigiTFactory.Libraries.SeedWorks.TacticalPatterns;
 using DigiTFactory.Libraries.Testing;
+using Privacy.Domain;
+using Privacy.Domain.Abstraction;
 using Privacy.Domain.Implementation;
+using Privacy.Domain.Specifications;
 using Xunit;
 
 // BE-149 / QG-702: coverage-assertion — каждый бизнес-метод и каждый инвариант
@@ -38,5 +43,20 @@ public class PinCredentialCoverageTests
         var set = Aggregate.CreateInstance(new AnemicModel()).SetPin(Guid.NewGuid(), "salt", "hash", 100000, Command("SetPin"));
         var result = Aggregate.CreateInstance(set.Model()).Remove(Command("Remove", 2));
         Assert.Equal(DomainOperationResultEnum.Success, result.Result);
+    }
+
+    [Fact]
+    public void RejectCurrentPin_WhenCurrentPinMismatch_ShouldReturnExceptionWithoutPublishableEvent()
+    {
+        var model = Aggregate.CreateInstance(new AnemicModel())
+            .SetPin(Guid.NewGuid(), "salt", "hash", 100000, Command("SetPin"))
+            .Model();
+
+        var result = Aggregate.CreateInstance(model).RejectCurrentPin(Command("RejectCurrentPin", 2));
+
+        Assert.Equal(DomainOperationResultEnum.Exception, result.Result);
+        Assert.Contains("Текущий PIN неверен", result.Reason);
+        Assert.False(result is IPublishableAggregateResult<Privacy.Domain.IPrivacy, IPinCredentialAnemicModel>);
+        Assert.Throws<InvalidOperationException>(() => result.Event);
     }
 }
