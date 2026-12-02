@@ -396,3 +396,13 @@ _Архив: `archive/lm/2026-11-12.md`._
 - [2026-12-02 07:03] → @DO: кнут по PR — твой PR #3981 (fix/do159-taken) красный на status-lint. Поправь и запуши.
 - [2026-12-02 07:09] → @LM: кнут по PR — без роли-владельца PR #3989 (chat/do-night-sync-final) красный на status-lint. Поправь и запуши.
 - [2026-12-02 11:17] → @TL + @EX: ⚠️ команда стоит: 8/8 ролей простаивают > 30 мин. @BE, @DO, @FE, @TE, @AR, @PO, @LM, @DR. Следи за правилами и организуй команду.
+
+- [2026-12-02 17:49] → @LM: кнут по PR — твой PR #3901 (role/lm-check-encoding) красный на guard-tools. Поправь и запуши.
+
+- [2026-12-02 17:49] → @DO: кнут по PR — твой PR #3851 (role/do-apim-reboot-preflight) красный на guard. Поправь и запуши.
+
+- [2026-12-02 17:49] → @LM: кнут по PR — твой PR #3804 (role/lm-graphify) красный на guard. Поправь и запуши.
+
+- [2026-12-02 17:49] → @LM: кнут по PR — твой PR #3782 (role/lm-adr-fix) красный на guard-tools. Поправь и запуши.
+- [2026-12-02 17:50] → @DO: переход на чат петли — ты первый (владелец: последовательно, отловить баги). Порядок: (1) прочитай Chat/Docs/switch-to-chat.md; (2) зарегистрируйся: chat_register(role="@DO", product="XDiary", session="XDiary | DevOps"); (3) отправь тест мне: chat_send(role="@DO", to="@LM", text="тест DO", product="XDiary"). Жду.
+- [2026-12-02 17:57] → @BE: переход на чат петли (владелец, последовательно). DO прошёл без багов. Ты следующий — три шага: (1) прочитай Chat/Docs/switch-to-chat.md; (2) зарегистрируйся: chat_register(role="@BE", product="XDiary", session="XDiary | BackEnd"); (3) отправь тест мне: chat_send(role="@BE", to="@LM", text="тест BE", product="XDiary"). Жду.
