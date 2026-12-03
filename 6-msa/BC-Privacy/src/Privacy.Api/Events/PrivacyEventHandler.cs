@@ -5,6 +5,7 @@ using DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository;
 using Privacy.Domain;
 using Privacy.InternalContracts;
 using Microsoft.Extensions.DependencyInjection;
+using XDiary.Contracts;
 
 public sealed class PrivacyEventHandler : IDomainEventHandler<IPrivacy>, IObserver<IDomainEvent<IPrivacy>>
 {
@@ -16,7 +17,7 @@ public sealed class PrivacyEventHandler : IDomainEventHandler<IPrivacy>, IObserv
         _scopeFactory = scopeFactory;
     }
 
-    public void OnNext(IDomainEvent<IPrivacy> e) => _ = HandleAsync(e).ContinueWith(t =>
+    public void OnNext(IDomainEvent<IPrivacy> e) => _ = DependencyMetrics.TrackDelivery(e, nameof(PrivacyEventHandler), () => HandleAsync(e)).ContinueWith(t =>
     {
         if (t.IsFaulted) Console.Error.WriteLine($"[event] {e.Id} failed: {t.Exception?.GetBaseException().Message}");
     }, TaskScheduler.Default);

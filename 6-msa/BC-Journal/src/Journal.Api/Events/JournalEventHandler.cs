@@ -178,7 +178,7 @@ public sealed class JournalEventHandler : IDomainEventHandler<IJournal>, IObserv
     // а не молчаливый unobserved.
     private static readonly Counter<long> EventFailures = new Meter("Journal.Events").CreateCounter<long>("event.failures", description: "unhandled event failures");
 
-    public void OnNext(IDomainEvent<IJournal> e) => _ = HandleAsync(e).ContinueWith(t =>
+    public void OnNext(IDomainEvent<IJournal> e) => _ = DependencyMetrics.TrackDelivery(e, nameof(JournalEventHandler), () => HandleAsync(e)).ContinueWith(t =>
     {
         if (t.IsFaulted)
         {

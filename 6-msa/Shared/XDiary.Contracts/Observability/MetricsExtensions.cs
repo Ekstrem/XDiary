@@ -66,6 +66,7 @@ public static class MetricsExtensions
         public Task StartAsync(CancellationToken cancellationToken)
         {
             EnsureProcessMeter();
+            DependencyMetrics.EnsureMeters();
             return Task.CompletedTask;
         }
 
@@ -81,8 +82,11 @@ public static class MetricsExtensions
                 .AddAspNetCoreInstrumentation()
                 .AddHttpClientInstrumentation()
                 .AddRuntimeInstrumentation()
+                .AddMeter("Npgsql")
                 .AddMeter(KestrelMeterName)
                 .AddMeter(ProcessMeterName)
+                .AddMeter(DependencyMetrics.EventBusMeterName)
+                .AddMeter(DependencyMetrics.ResilienceMeterName)
                 .AddPrometheusExporter());
 
         // Регистрируется ПОСЛЕ AddOpenTelemetry(): hosted-сервисы стартуют по порядку регистрации,

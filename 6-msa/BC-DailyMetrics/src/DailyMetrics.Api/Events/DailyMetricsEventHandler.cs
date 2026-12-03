@@ -5,6 +5,7 @@ using DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository;
 using DailyMetrics.Domain;
 using DailyMetrics.InternalContracts;
 using Microsoft.Extensions.DependencyInjection;
+using XDiary.Contracts;
 
 public sealed class DailyMetricsEventHandler : IDomainEventHandler<IDailyMetrics>, IObserver<IDomainEvent<IDailyMetrics>>
 {
@@ -16,7 +17,7 @@ public sealed class DailyMetricsEventHandler : IDomainEventHandler<IDailyMetrics
         _scopeFactory = scopeFactory;
     }
 
-    public void OnNext(IDomainEvent<IDailyMetrics> e) => _ = HandleAsync(e).ContinueWith(t =>
+    public void OnNext(IDomainEvent<IDailyMetrics> e) => _ = DependencyMetrics.TrackDelivery(e, nameof(DailyMetricsEventHandler), () => HandleAsync(e)).ContinueWith(t =>
     {
         if (t.IsFaulted) Console.Error.WriteLine($"[event] {e.Id} failed: {t.Exception?.GetBaseException().Message}");
     }, TaskScheduler.Default);

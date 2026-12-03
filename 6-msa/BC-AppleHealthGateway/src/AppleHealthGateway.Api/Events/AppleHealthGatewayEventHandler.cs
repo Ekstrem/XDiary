@@ -5,6 +5,7 @@ using DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository;
 using AppleHealthGateway.Domain;
 using AppleHealthGateway.InternalContracts;
 using Microsoft.Extensions.DependencyInjection;
+using XDiary.Contracts;
 
 public sealed class AppleHealthGatewayEventHandler : IDomainEventHandler<IAppleHealthGateway>, IObserver<IDomainEvent<IAppleHealthGateway>>
 {
@@ -16,7 +17,7 @@ public sealed class AppleHealthGatewayEventHandler : IDomainEventHandler<IAppleH
         _scopeFactory = scopeFactory;
     }
 
-    public void OnNext(IDomainEvent<IAppleHealthGateway> e) => _ = HandleAsync(e).ContinueWith(t =>
+    public void OnNext(IDomainEvent<IAppleHealthGateway> e) => _ = DependencyMetrics.TrackDelivery(e, nameof(AppleHealthGatewayEventHandler), () => HandleAsync(e)).ContinueWith(t =>
     {
         if (t.IsFaulted) Console.Error.WriteLine($"[event] {e.Id} failed: {t.Exception?.GetBaseException().Message}");
     }, TaskScheduler.Default);

@@ -7,6 +7,7 @@ using DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository;
 using Partners.Domain;
 using Partners.Domain.Abstraction;
 using Partners.InternalContracts;
+using XDiary.Contracts;
 
 public sealed class PartnerEventHandler : IDomainEventHandler<IPartners>, IObserver<IDomainEvent<IPartners>>
 {
@@ -114,7 +115,7 @@ public sealed class PartnerEventHandler : IDomainEventHandler<IPartners>, IObser
     // без этого Handle не вызывается (InvalidCastException глушится). Адаптер:
     // @TE 05:04 — fire-and-forget, чтобы синхронный consumer не держал запрос (504).
     public void OnNext(IDomainEvent<IPartners> e)
-        => _ = HandleAsync(e).ContinueWith(t => { if (t.IsFaulted) Console.WriteLine("[handle] EX: " + t.Exception?.GetBaseException()); });
+        => _ = DependencyMetrics.TrackDelivery(e, nameof(PartnerEventHandler), () => HandleAsync(e)).ContinueWith(t => { if (t.IsFaulted) Console.WriteLine("[handle] EX: " + t.Exception?.GetBaseException()); });
     public void OnError(Exception error) { }
     public void OnCompleted() { }
 }
