@@ -116,8 +116,8 @@ public static class DependencyMetrics
     {
         var tags = new TagList
         {
-            { "bounded_context", domainEvent.ContextName },
-            { "event_type", domainEvent.Command.CommandName }
+            { "bounded_context", domainEvent.ContextName ?? domainEvent.BoundedContext },
+            { "event_type", domainEvent.Command?.CommandName ?? "unknown" } // legacy outbox DomainEvent может нести null command
         };
         if (handler is not null) tags.Add("handler", handler);
         return tags;
