@@ -87,6 +87,12 @@ public static class MetricsExtensions
                 .AddMeter(ProcessMeterName)
                 .AddMeter(DependencyMetrics.EventBusMeterName)
                 .AddMeter(DependencyMetrics.ResilienceMeterName)
+                // Npgsql 8.0.6 помечает pool_name полной connection string. Убираем её whitelist'ом:
+                // pool_name может содержать Database/Username/Password, а для дашборда достаточно server.address.
+                .AddView("db.client.*", new MetricStreamConfiguration
+                {
+                    TagKeys = new[] { "server.address", "server.port", "db.system.name", "state" }
+                })
                 .AddPrometheusExporter());
 
         // Регистрируется ПОСЛЕ AddOpenTelemetry(): hosted-сервисы стартуют по порядку регистрации,
