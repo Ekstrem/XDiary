@@ -64,11 +64,19 @@ public static class DependencyMetrics
         }
     }
 
-    public static void EventPublished<T>(IDomainEvent<T> domainEvent) where T : IBoundedContext
+    public static void EventPublishStarted<T>(IDomainEvent<T> domainEvent) where T : IBoundedContext
     {
-        PublishStarted[domainEvent.Id] = Stopwatch.GetTimestamp();
-        _published?.Add(1, Tags(domainEvent, null));
+        PublishStarted[KeyOf(domainEvent)] = Stopwatch.GetTimestamp();
         CleanupPublishMarkers();
+    }
+
+    public static void EventPublished<T>(IDomainEvent<T> domainEvent) where T : IBoundedContext
+        => _published?.Add(1, Tags(domainEvent, null));
+
+    public static void EventPublishFailed<T>(IDomainEvent<T> domainEvent) where T : IBoundedContext
+    {
+        PublishStarted.TryRemove(KeyOf(domainEvent), out _);
+        _errors?.Add(1, Tags(domainEvent, "BusAdapter"));
     }
 
     /// <summary>Обёртка только live OnNext; rebuild вызывает HandleAsync напрямую и не попадает в delivery.</summary>
@@ -78,7 +86,7 @@ public static class DependencyMetrics
         try
         {
             await action().ConfigureAwait(false);
-            if (PublishStarted.TryGetValue(domainEvent.Id, out var started))
+            if (PublishStarted.TryRemove(KeyOf(domainEvent), out var started))
             {
                 _deliveryLag?.Record(Stopwatch.GetElapsedTime(started).TotalSeconds, Tags(domainEvent, handler));
             }
@@ -116,12 +124,15 @@ public static class DependencyMetrics
     {
         var tags = new TagList
         {
-            { "bounded_context", domainEvent.ContextName ?? domainEvent.BoundedContext },
+            { "bounded_context", domainEvent.ContextName ?? typeof(T).Name },
             { "event_type", domainEvent.Command?.CommandName ?? "unknown" } // legacy outbox DomainEvent может нести null command
         };
         if (handler is not null) tags.Add("handler", handler);
         return tags;
     }
+
+    private static Guid KeyOf<T>(IDomainEvent<T> domainEvent) where T : IBoundedContext
+        => domainEvent.Command?.CorrelationToken ?? domainEvent.Id;
 
     private static void CleanupPublishMarkers()
     {
