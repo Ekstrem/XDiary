@@ -1,0 +1,876 @@
+{
+ "dashboard": {
+  "id": null,
+  "uid": "xdiary-dependencies",
+  "title": "Dependencies & Interruptions (ADR-037, спека AR)",
+  "tags": [
+   "xdiary",
+   "adr037",
+   "dependencies",
+   "spec-ar"
+  ],
+  "timezone": "browser",
+  "refresh": "30s",
+  "templating": {
+   "list": [
+    {
+     "name": "service",
+     "label": "Сервис",
+     "type": "query",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "query": {
+      "query": "label_values(http_client_request_duration_seconds_count, service)",
+      "refId": "q1"
+     },
+     "refresh": 1,
+     "includeAll": true,
+     "multi": false,
+     "current": {
+      "text": "journal",
+      "value": "journal"
+     }
+    },
+    {
+     "name": "dependency",
+     "label": "Зависимость (server_address)",
+     "type": "query",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "query": {
+      "query": "label_values(http_client_request_duration_seconds_count{service=~\"$service\"}, server_address)",
+      "refId": "q2"
+     },
+     "refresh": 2,
+     "includeAll": true,
+     "multi": false,
+     "current": {
+      "text": "All",
+      "value": "$__all"
+     }
+    },
+    {
+     "name": "pod",
+     "label": "Pod",
+     "type": "query",
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "query": {
+      "query": "label_values(http_client_request_duration_seconds_count{service=~\"$service\"}, pod)",
+      "refId": "q3"
+     },
+     "refresh": 1,
+     "includeAll": true,
+     "multi": false,
+     "current": {
+      "text": "All",
+      "value": "$__all"
+     }
+    }
+   ]
+  },
+  "panels": [
+   {
+    "type": "timeseries",
+    "title": "Outbound RPS по зависимостям (HttpClient)",
+    "gridPos": {
+     "h": 7,
+     "w": 12,
+     "x": 0,
+     "y": 0
+    },
+    "targets": [
+     {
+      "expr": "sum by (server_address) (rate(http_client_request_duration_seconds_count{service=~\"$service\"}[5m]))",
+      "refId": "A",
+      "legendFormat": "{{server_address}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "reqps",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "normal"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Outbound P95 по зависимостям",
+    "gridPos": {
+     "h": 7,
+     "w": 12,
+     "x": 12,
+     "y": 0
+    },
+    "targets": [
+     {
+      "expr": "histogram_quantile(0.95, sum by (le, server_address) (rate(http_client_request_duration_seconds_bucket{service=~\"$service\", server_address=~\"$dependency\"}[5m])))",
+      "refId": "A",
+      "legendFormat": "{{server_address}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "s",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Outbound Error % по зависимостям (5xx)",
+    "gridPos": {
+     "h": 7,
+     "w": 12,
+     "x": 0,
+     "y": 7
+    },
+    "targets": [
+     {
+      "expr": "100 * sum by (server_address) (rate(http_client_request_duration_seconds_count{service=~\"$service\", http_response_status_code=~\"5..\"}[5m])) / sum by (server_address) (rate(http_client_request_duration_seconds_count{service=~\"$service\"}[5m]))",
+      "refId": "A",
+      "legendFormat": "{{server_address}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "percent",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Активные исходящие вызовы (in-flight)",
+    "gridPos": {
+     "h": 7,
+     "w": 12,
+     "x": 12,
+     "y": 7
+    },
+    "targets": [
+     {
+      "expr": "http_client_active_requests{service=~\"$service\"}",
+      "refId": "A",
+      "legendFormat": "{{server_address}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Outbound status codes",
+    "gridPos": {
+     "h": 6,
+     "w": 24,
+     "x": 0,
+     "y": 14
+    },
+    "targets": [
+     {
+      "expr": "sum by (http_response_status_code) (rate(http_client_request_duration_seconds_count{service=~\"$service\"}[5m]))",
+      "refId": "A",
+      "legendFormat": "{{http_response_status_code}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "reqps",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "normal"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "[ждёт BE] Пул соединений: busy vs idle",
+    "gridPos": {
+     "h": 6,
+     "w": 12,
+     "x": 0,
+     "y": 21
+    },
+    "targets": [
+     {
+      "expr": "npgsql_connection_pool_size{service=~\"$service\", state=\"busy\"}",
+      "refId": "A",
+      "legendFormat": "busy"
+     },
+     {
+      "expr": "npgsql_connection_pool_size{service=~\"$service\", state=\"idle\"}",
+      "refId": "B",
+      "legendFormat": "idle"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "stat",
+    "title": "[ждёт BE] Connection wait P95 (alarm >10ms)",
+    "gridPos": {
+     "h": 6,
+     "w": 6,
+     "x": 12,
+     "y": 21
+    },
+    "targets": [
+     {
+      "expr": "histogram_quantile(0.95, rate(npgsql_connection_wait_time_seconds_bucket{service=~\"$service\"}[5m]))",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "s",
+      "color": {
+       "mode": "thresholds"
+      },
+      "thresholds": {
+       "mode": "absolute",
+       "steps": [
+        {
+         "color": "green",
+         "value": null
+        },
+        {
+         "color": "red",
+         "value": 0.01
+        }
+       ]
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "background",
+     "graphMode": "area"
+    }
+   },
+   {
+    "type": "stat",
+    "title": "[ждёт BE] Медленные SQL >500ms",
+    "gridPos": {
+     "h": 6,
+     "w": 6,
+     "x": 18,
+     "y": 21
+    },
+    "targets": [
+     {
+      "expr": "sum(rate(npgsql_command_duration_seconds_bucket{service=~\"$service\", le=\"0.5\"}[5m]))",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short",
+      "color": {
+       "mode": "thresholds"
+      },
+      "thresholds": {
+       "mode": "absolute",
+       "steps": [
+        {
+         "color": "green",
+         "value": null
+        },
+        {
+         "color": "red",
+         "value": 0.01
+        }
+       ]
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "background",
+     "graphMode": "area"
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "[ждёт BE] SQL P95",
+    "gridPos": {
+     "h": 6,
+     "w": 12,
+     "x": 0,
+     "y": 27
+    },
+    "targets": [
+     {
+      "expr": "histogram_quantile(0.95, sum by (le) (rate(npgsql_command_duration_seconds_bucket{service=~\"$service\"}[5m])))",
+      "refId": "A",
+      "legendFormat": "P95"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "s",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "stat",
+    "title": "[ждёт BE] Rollback rate (alarm >0)",
+    "gridPos": {
+     "h": 6,
+     "w": 12,
+     "x": 12,
+     "y": 27
+    },
+    "targets": [
+     {
+      "expr": "rate(npgsql_transactions_total{service=~\"$service\", result=\"rolled_back\"}[5m])",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "ops",
+      "color": {
+       "mode": "thresholds"
+      },
+      "thresholds": {
+       "mode": "absolute",
+       "steps": [
+        {
+         "color": "green",
+         "value": null
+        },
+        {
+         "color": "red",
+         "value": 0.01
+        }
+       ]
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "background",
+     "graphMode": "area"
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "[ждёт BE] Published vs Consumed",
+    "gridPos": {
+     "h": 6,
+     "w": 12,
+     "x": 0,
+     "y": 33
+    },
+    "targets": [
+     {
+      "expr": "sum by (event_type) (rate(eventbus_published_total{service=~\"$service\"}[5m]))",
+      "refId": "A",
+      "legendFormat": "published {{event_type}}"
+     },
+     {
+      "expr": "sum by (consumer) (rate(eventbus_consumed_total{service=~\"$service\"}[5m]))",
+      "refId": "B",
+      "legendFormat": "consumed {{consumer}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "ops",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "stat",
+    "title": "[ждёт BE] Consumer lag (alarm >100)",
+    "gridPos": {
+     "h": 6,
+     "w": 6,
+     "x": 12,
+     "y": 33
+    },
+    "targets": [
+     {
+      "expr": "eventbus_consumer_lag{service=~\"$service\"}",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short",
+      "color": {
+       "mode": "thresholds"
+      },
+      "thresholds": {
+       "mode": "absolute",
+       "steps": [
+        {
+         "color": "green",
+         "value": null
+        },
+        {
+         "color": "yellow",
+         "value": 50
+        },
+        {
+         "color": "red",
+         "value": 100
+        }
+       ]
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "background",
+     "graphMode": "area"
+    }
+   },
+   {
+    "type": "stat",
+    "title": "[ждёт BE] Dead-letter (alarm >0)",
+    "gridPos": {
+     "h": 6,
+     "w": 6,
+     "x": 18,
+     "y": 33
+    },
+    "targets": [
+     {
+      "expr": "rate(eventbus_dead_letter_total{service=~\"$service\"}[5m])",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "ops",
+      "color": {
+       "mode": "thresholds"
+      },
+      "thresholds": {
+       "mode": "absolute",
+       "steps": [
+        {
+         "color": "green",
+         "value": null
+        },
+        {
+         "color": "red",
+         "value": 0.01
+        }
+       ]
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "background",
+     "graphMode": "area"
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "[ждёт BE] Handler P95 + Retry rate",
+    "gridPos": {
+     "h": 6,
+     "w": 16,
+     "x": 0,
+     "y": 39
+    },
+    "targets": [
+     {
+      "expr": "histogram_quantile(0.95, sum by (le) (rate(eventbus_handler_duration_seconds_bucket{service=~\"$service\"}[5m])))",
+      "refId": "A",
+      "legendFormat": "handler P95"
+     },
+     {
+      "expr": "sum by (event_type) (rate(eventbus_retry_total{service=~\"$service\"}[5m]))",
+      "refId": "B",
+      "legendFormat": "retry {{event_type}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "s",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "stat",
+    "title": "[ждёт BE] Outbox pending (alarm >0)",
+    "gridPos": {
+     "h": 6,
+     "w": 8,
+     "x": 16,
+     "y": 39
+    },
+    "targets": [
+     {
+      "expr": "outbox_pending_count{service=~\"$service\"}",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short",
+      "color": {
+       "mode": "thresholds"
+      },
+      "thresholds": {
+       "mode": "absolute",
+       "steps": [
+        {
+         "color": "green",
+         "value": null
+        },
+        {
+         "color": "yellow",
+         "value": 10
+        },
+        {
+         "color": "red",
+         "value": 100
+        }
+       ]
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "background",
+     "graphMode": "area"
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "[ждёт BE] Circuit breaker state (0=Closed,1=HalfOpen,2=Open)",
+    "gridPos": {
+     "h": 6,
+     "w": 12,
+     "x": 0,
+     "y": 45
+    },
+    "targets": [
+     {
+      "expr": "circuit_breaker_state{service=~\"$service\"}",
+      "refId": "A",
+      "legendFormat": "{{dependency}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "last"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "[ждёт BE] Retry P95 + Fallback rate",
+    "gridPos": {
+     "h": 6,
+     "w": 12,
+     "x": 12,
+     "y": 45
+    },
+    "targets": [
+     {
+      "expr": "histogram_quantile(0.95, sum by (le) (rate(resilience_retry_attempts_bucket{service=~\"$service\"}[5m])))",
+      "refId": "A",
+      "legendFormat": "retry P95"
+     },
+     {
+      "expr": "rate(resilience_fallback_total{service=~\"$service\"}[5m])",
+      "refId": "B",
+      "legendFormat": "fallback/s"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "s",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "CPU Throttling % (K8s limits, alarm >10%)",
+    "gridPos": {
+     "h": 6,
+     "w": 12,
+     "x": 0,
+     "y": 51
+    },
+    "targets": [
+     {
+      "expr": "100 * rate(container_cpu_cfs_throttled_periods_total{namespace=\"xdiary-pilot\", pod=~\"$pod\"}[5m]) / rate(container_cpu_cfs_periods_total{namespace=\"xdiary-pilot\", pod=~\"$pod\"}[5m])",
+      "refId": "A",
+      "legendFormat": "{{pod}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "percent",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Gen2 GC rate (alarm >0.5/s)",
+    "gridPos": {
+     "h": 6,
+     "w": 12,
+     "x": 12,
+     "y": 51
+    },
+    "targets": [
+     {
+      "expr": "rate(process_runtime_dotnet_gc_collections_count_total{service=~\"$service\", generation=\"gen2\"}[1m])",
+      "refId": "A",
+      "legendFormat": "{{pod}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "ops",
+      "custom": {
+       "fillOpacity": 10,
+       "stacking": {
+        "mode": "none"
+       }
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   }
+  ],
+  "time": {
+   "from": "now-6h",
+   "to": "now"
+  },
+  "annotations": {
+   "list": []
+  }
+ },
+ "overwrite": true,
+ "message": "Dependencies dashboard по спеке AR (PR #4044): Row 1 HttpClient + Row 5 CPU/GC — живые; Rows 2-4 ждут BE-метров"
+}
