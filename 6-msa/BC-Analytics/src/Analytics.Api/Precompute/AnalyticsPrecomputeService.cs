@@ -37,7 +37,7 @@ public sealed class AnalyticsPrecomputeService : BackgroundService
         while (!ct.IsCancellationRequested)
         {
             try { await RecalculateAsync(ct); }
-            catch (OperationCanceledException) when (!ct.IsCancellationRequested) { DependencyMetrics.ResilienceTimeout("analytics.precompute"); }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested) { DependencyMetrics.ResilienceTimeout("analytics.precompute"); throw; }
             catch (Exception ex) when (ex is not OperationCanceledException) { DependencyMetrics.ResilienceRetry("analytics.precompute"); _logger.LogError(ex, "Analytics precompute failed"); }
             await Task.Delay(TimeSpan.FromMinutes(2), ct);
         }

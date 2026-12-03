@@ -26,15 +26,24 @@ public sealed class BusAdapter : IObserver<AggregateResult<IPrivacy, IPinCredent
         }
         try
         {
-            DependencyMetrics.EventPublished(publishable.Event);
+            DependencyMetrics.EventPublishStarted(publishable.Event);
             _ = _bus.PublishAsync(publishable.Event).ContinueWith(t =>
             {
-                if (t.IsFaulted) _completion.Fail(t.Exception!.GetBaseException());
-                else _completion.Succeed();
+                if (t.IsFaulted)
+                {
+                    DependencyMetrics.EventPublishFailed(publishable.Event);
+                    _completion.Fail(t.Exception!.GetBaseException());
+                }
+                else
+                {
+                    DependencyMetrics.EventPublished(publishable.Event);
+                    _completion.Succeed();
+                }
             }, TaskContinuationOptions.ExecuteSynchronously);
         }
         catch (Exception error)
         {
+            DependencyMetrics.EventPublishFailed(publishable.Event);
             _completion.Fail(error);
         }
     }
