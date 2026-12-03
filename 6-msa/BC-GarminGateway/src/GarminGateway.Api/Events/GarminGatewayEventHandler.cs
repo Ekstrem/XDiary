@@ -5,6 +5,7 @@ using DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository;
 using GarminGateway.Domain;
 using GarminGateway.InternalContracts;
 using Microsoft.Extensions.DependencyInjection;
+using XDiary.Contracts;
 
 public sealed class GarminGatewayEventHandler : IDomainEventHandler<IGarminGateway>, IObserver<IDomainEvent<IGarminGateway>>
 {
@@ -16,7 +17,7 @@ public sealed class GarminGatewayEventHandler : IDomainEventHandler<IGarminGatew
         _scopeFactory = scopeFactory;
     }
 
-    public void OnNext(IDomainEvent<IGarminGateway> e) => _ = HandleAsync(e).ContinueWith(t =>
+    public void OnNext(IDomainEvent<IGarminGateway> e) => _ = DependencyMetrics.TrackDelivery(e, nameof(GarminGatewayEventHandler), () => HandleAsync(e)).ContinueWith(t =>
     {
         if (t.IsFaulted) Console.Error.WriteLine($"[event] {e.Id} failed: {t.Exception?.GetBaseException().Message}");
     }, TaskScheduler.Default);

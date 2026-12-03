@@ -26,6 +26,7 @@ public sealed class BusAdapter : IObserver<AggregateResult<IClients, IClientAnem
         }
         try
         {
+            DependencyMetrics.EventPublished(publishable.Event);
             _ = _bus.PublishAsync(publishable.Event).ContinueWith(t =>
             {
                 if (t.IsFaulted) _completion.Fail(t.Exception!.GetBaseException());

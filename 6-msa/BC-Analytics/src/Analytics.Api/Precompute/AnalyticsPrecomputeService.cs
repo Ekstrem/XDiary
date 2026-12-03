@@ -37,7 +37,8 @@ public sealed class AnalyticsPrecomputeService : BackgroundService
         while (!ct.IsCancellationRequested)
         {
             try { await RecalculateAsync(ct); }
-            catch (Exception ex) when (ex is not OperationCanceledException) { _logger.LogError(ex, "Analytics precompute failed"); }
+            catch (OperationCanceledException) when (!ct.IsCancellationRequested) { DependencyMetrics.ResilienceTimeout("analytics.precompute"); }
+            catch (Exception ex) when (ex is not OperationCanceledException) { DependencyMetrics.ResilienceRetry("analytics.precompute"); _logger.LogError(ex, "Analytics precompute failed"); }
             await Task.Delay(TimeSpan.FromMinutes(2), ct);
         }
     }
@@ -52,14 +53,14 @@ public sealed class AnalyticsPrecomputeService : BackgroundService
     private async Task<List<JournalRecord>> GetRecordsAsync(HttpClient client, Guid cid, CancellationToken ct)
     {
         var resp = await client.SendAsync(WithAuth(HttpMethod.Get, $"{_journalUrl}/internal/journal/records?clientId={cid}"), ct);
-        if (!resp.IsSuccessStatusCode) { _non2xx.Add(1, new KeyValuePair<string, object?>("op", "journal.records")); _logger.LogWarning("Journal records {clientId}: {status}", cid, resp.StatusCode); return new(); }
+        if (!resp.IsSuccessStatusCode) { _non2xx.Add(1, new KeyValuePair<string, object?>("op", "journal.records")); DependencyMetrics.ResilienceFallback("analytics.journal.records"); _logger.LogWarning("Journal records {clientId}: {status}", cid, resp.StatusCode); return new(); }
         return await resp.Content.ReadFromJsonAsync<List<JournalRecord>>(ct) ?? new();
     }
 
     private async Task<List<MetricInput>> GetMetricsAsync(HttpClient client, Guid cid, CancellationToken ct)
     {
         var resp = await client.SendAsync(WithAuth(HttpMethod.Get, $"{_metricsUrl}/internal/daily-metrics/series?clientId={cid}"), ct);
-        if (!resp.IsSuccessStatusCode) { _non2xx.Add(1, new KeyValuePair<string, object?>("op", "metrics.series")); _logger.LogWarning("DailyMetrics series {clientId}: {status}", cid, resp.StatusCode); return new(); }
+        if (!resp.IsSuccessStatusCode) { _non2xx.Add(1, new KeyValuePair<string, object?>("op", "metrics.series")); DependencyMetrics.ResilienceFallback("analytics.metrics.series"); _logger.LogWarning("DailyMetrics series {clientId}: {status}", cid, resp.StatusCode); return new(); }
         var metrics = await resp.Content.ReadFromJsonAsync<List<DailyMetricDto>>(ct) ?? new();
         return metrics.Select(m => new MetricInput { Date = m.Date, RestingHr = m.RestingHr, SleepScore = m.SleepScore }).ToList();
     }
@@ -69,7 +70,7 @@ public sealed class AnalyticsPrecomputeService : BackgroundService
         var client = _http.CreateClient();
         // BE-091: per-client — сначала список clientId из Journal, затем записи и метрики каждого клиента.
         var idsResp = await client.SendAsync(WithAuth(HttpMethod.Get, $"{_journalUrl}/internal/journal/client-ids"), ct);
-        if (!idsResp.IsSuccessStatusCode) { _non2xx.Add(1, new KeyValuePair<string, object?>("op", "journal.client-ids")); _logger.LogWarning("Journal client-ids: {status}", idsResp.StatusCode); }
+        if (!idsResp.IsSuccessStatusCode) { _non2xx.Add(1, new KeyValuePair<string, object?>("op", "journal.client-ids")); DependencyMetrics.ResilienceFallback("analytics.journal.client-ids"); _logger.LogWarning("Journal client-ids: {status}", idsResp.StatusCode); }
         var clientIds = idsResp.IsSuccessStatusCode ? await idsResp.Content.ReadFromJsonAsync<List<Guid>>(ct) ?? new() : new();
         foreach (var cid in clientIds)
         {

@@ -5,6 +5,7 @@ using DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository;
 using Portability.Domain;
 using Portability.InternalContracts;
 using Microsoft.Extensions.DependencyInjection;
+using XDiary.Contracts;
 
 public sealed class PortabilityEventHandler : IDomainEventHandler<IPortability>, IObserver<IDomainEvent<IPortability>>
 {
@@ -16,7 +17,7 @@ public sealed class PortabilityEventHandler : IDomainEventHandler<IPortability>,
         _scopeFactory = scopeFactory;
     }
 
-    public void OnNext(IDomainEvent<IPortability> e) => _ = HandleAsync(e).ContinueWith(t =>
+    public void OnNext(IDomainEvent<IPortability> e) => _ = DependencyMetrics.TrackDelivery(e, nameof(PortabilityEventHandler), () => HandleAsync(e)).ContinueWith(t =>
     {
         if (t.IsFaulted) Console.Error.WriteLine($"[event] {e.Id} failed: {t.Exception?.GetBaseException().Message}");
     }, TaskScheduler.Default);

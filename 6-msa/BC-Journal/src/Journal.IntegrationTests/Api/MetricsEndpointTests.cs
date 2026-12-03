@@ -1,6 +1,14 @@
 using System.Net;
+using DigiTFactory.Libraries.SeedWorks.Events;
+using DigiTFactory.Libraries.SeedWorks.Result;
+using Journal.Domain;
+using Journal.Domain.Abstraction;
+using Journal.Domain.Implementation;
+using Journal.DomainServices;
 using Journal.IntegrationTests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
+using XDiary.Contracts;
 
 namespace Journal.IntegrationTests.Api;
 
@@ -34,5 +42,48 @@ public sealed class MetricsEndpointTests : JournalApiTestBase
         // kestrel_* проверяется только на настоящем хосте (Kestrel): под TestServer соединений нет, семейство не эмитируется.
         Assert.Contains("http_server_request_duration_seconds_bucket", body, StringComparison.Ordinal); // ASP.NET Core 8: p50/p95 по маршрутам
         Assert.Contains("http_route=\"/health\"", body, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Metrics_When_DependencyActivity_Should_ExportHttpNpgsqlEventBusAndResilience()
+    {
+        if (Unavailable) return;
+        (await Fixture.CreateClient().SendAnonymousAsync(HttpMethod.Get, "/health")).Ensure(HttpStatusCode.OK);
+
+        // Реальный HttpClient вызов (connection refused ожидаем) даёт стандартный System.Net.Http meter.
+        using (var outgoing = new HttpClient { Timeout = TimeSpan.FromMilliseconds(300) })
+        {
+            try { await outgoing.GetAsync("http://127.0.0.1:1/health"); }
+            catch (Exception error) when (error is HttpRequestException or TaskCanceledException) { }
+        }
+
+        // Реальный BusAdapter → DTF bus → live projection handler; rebuild сюда не входит.
+        using (var scope = Fixture.Factory.Services.CreateScope())
+        {
+            var observer = scope.ServiceProvider.GetRequiredService<IObserver<AggregateResult<IJournal, IJournalAnemicModel>>>();
+            var completion = scope.ServiceProvider.GetRequiredService<AggregateCompletion>();
+            var command = CommandToAggregate.Commit(Guid.NewGuid(), "StartManualEntry", "test", 1);
+            var result = Aggregate.CreateInstance(new AnemicModel()).StartManualEntry(Guid.NewGuid(), command);
+            var done = completion.NewTask();
+            observer.OnNext(result);
+            await done.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        string body = string.Empty;
+        for (var attempt = 0; attempt < 30; attempt++)
+        {
+            body = await Fixture.Http.GetStringAsync("/metrics");
+            if (body.Contains("eventbus_delivery_total", StringComparison.Ordinal)) break;
+            await Task.Delay(100);
+        }
+
+        Assert.Contains("http_client_request_duration_seconds", body, StringComparison.Ordinal);
+        Assert.Contains("db_client_connections_usage", body, StringComparison.Ordinal);
+        Assert.Contains("db_client_commands_duration_seconds", body, StringComparison.Ordinal);
+        Assert.Contains("eventbus_publish_total", body, StringComparison.Ordinal);
+        Assert.Contains("eventbus_delivery_total", body, StringComparison.Ordinal);
+        Assert.Contains("eventbus_delivery_lag_seconds", body, StringComparison.Ordinal);
+        Assert.Contains("resilience_retry_total", body, StringComparison.Ordinal);
+        Assert.Contains("resilience_circuit_open_total", body, StringComparison.Ordinal);
     }
 }

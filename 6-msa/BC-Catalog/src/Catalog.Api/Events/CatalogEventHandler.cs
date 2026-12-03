@@ -6,6 +6,7 @@ using Catalog.Domain;
 using Catalog.Domain.Implementation;
 using Catalog.InternalContracts;
 using Microsoft.Extensions.DependencyInjection;
+using XDiary.Contracts;
 
 public sealed class CatalogEventHandler : IDomainEventHandler<ICatalog>, IObserver<IDomainEvent<ICatalog>>
 {
@@ -18,7 +19,7 @@ public sealed class CatalogEventHandler : IDomainEventHandler<ICatalog>, IObserv
         _scopeFactory = scopeFactory;
     }
 
-    public void OnNext(IDomainEvent<ICatalog> e) => _ = HandleAsync(e).ContinueWith(t =>
+    public void OnNext(IDomainEvent<ICatalog> e) => _ = DependencyMetrics.TrackDelivery(e, nameof(CatalogEventHandler), () => HandleAsync(e)).ContinueWith(t =>
     {
         if (t.IsFaulted) Console.Error.WriteLine($"[event] {e.Id} failed: {t.Exception?.GetBaseException().Message}");
     }, TaskScheduler.Default);

@@ -5,6 +5,7 @@ using DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository;
 using SomaticSeries.Domain;
 using SomaticSeries.InternalContracts;
 using Microsoft.Extensions.DependencyInjection;
+using XDiary.Contracts;
 
 public sealed class SomaticSeriesEventHandler : IDomainEventHandler<ISomaticSeries>, IObserver<IDomainEvent<ISomaticSeries>>
 {
@@ -16,7 +17,7 @@ public sealed class SomaticSeriesEventHandler : IDomainEventHandler<ISomaticSeri
         _scopeFactory = scopeFactory;
     }
 
-    public void OnNext(IDomainEvent<ISomaticSeries> e) => _ = HandleAsync(e).ContinueWith(t =>
+    public void OnNext(IDomainEvent<ISomaticSeries> e) => _ = DependencyMetrics.TrackDelivery(e, nameof(SomaticSeriesEventHandler), () => HandleAsync(e)).ContinueWith(t =>
     {
         if (t.IsFaulted) Console.Error.WriteLine($"[event] {e.Id} failed: {t.Exception?.GetBaseException().Message}");
     }, TaskScheduler.Default);

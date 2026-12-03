@@ -36,6 +36,7 @@ public sealed class OutboxDispatcher : BackgroundService
                     .Where(x => x.ProcessedAt == null)
                     .OrderBy(x => x.CreatedAt)
                     .ToListAsync(stoppingToken);
+                DependencyMetrics.OutboxDepth("partners.outbox", pending.Count);
 
                 foreach (var msg in pending)
                 {
@@ -63,6 +64,7 @@ public sealed class OutboxDispatcher : BackgroundService
             }
             catch (Exception ex)
             {
+                DependencyMetrics.EventBusRetry("partners.outbox");
                 _log.LogError(ex, "[outbox] РѕС€РёР±РєР° РґРёСЃРїРµС‚С‡РµСЂР°");
             }
             await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);

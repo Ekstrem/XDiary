@@ -5,6 +5,7 @@ using DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository;
 using Client.Domain;
 using Client.InternalContracts;
 using Microsoft.Extensions.DependencyInjection;
+using XDiary.Contracts;
 
 public sealed class ClientEventHandler : IDomainEventHandler<IClients>, IObserver<IDomainEvent<IClients>>
 {
@@ -18,7 +19,7 @@ public sealed class ClientEventHandler : IDomainEventHandler<IClients>, IObserve
         _scopeFactory = scopeFactory;
     }
 
-    public void OnNext(IDomainEvent<IClients> e) => _ = HandleAsync(e).ContinueWith(t =>
+    public void OnNext(IDomainEvent<IClients> e) => _ = DependencyMetrics.TrackDelivery(e, nameof(ClientEventHandler), () => HandleAsync(e)).ContinueWith(t =>
     {
         if (t.IsFaulted) Console.Error.WriteLine($"[event] {e.Id} failed: {t.Exception?.GetBaseException().Message}");
     }, TaskScheduler.Default);
