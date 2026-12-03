@@ -1,0 +1,446 @@
+{
+ "dashboard": {
+  "id": null,
+  "uid": "xdiary-cicd-testing",
+  "title": "CI/CD — Тестирование (микросервисы и фронт)",
+  "tags": [
+   "xdiary",
+   "cicd",
+   "testing",
+   "github"
+  ],
+  "timezone": "browser",
+  "refresh": "1m",
+  "panels": [
+   {
+    "type": "table",
+    "title": "Микросервисы: последние прогоны (build-test)",
+    "gridPos": {
+     "h": 9,
+     "w": 12,
+     "x": 0,
+     "y": 0
+    },
+    "id": 1,
+    "targets": [
+     {
+      "expr": "gh_run_info{kind=\"build-test\"}",
+      "refId": "A",
+      "instant": true,
+      "format": "table"
+     }
+    ],
+    "options": {
+     "showHeader": true,
+     "sortBy": [
+      {
+       "displayName": "time",
+       "desc": true
+      }
+     ]
+    },
+    "transformations": [
+     {
+      "id": "organize",
+      "options": {
+       "renameByName": {
+        "Time": "время",
+        "workflow": "workflow",
+        "run_number": "run",
+        "conclusion": "результат",
+        "branch": "ветка"
+       },
+       "excludeByName": {
+        "__name__": true,
+        "instance": true,
+        "job": true,
+        "kind": true,
+        "name": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "type": "table",
+    "title": "Фронт (E2E/pages): последние прогоны",
+    "gridPos": {
+     "h": 9,
+     "w": 12,
+     "x": 12,
+     "y": 0
+    },
+    "id": 2,
+    "targets": [
+     {
+      "expr": "gh_run_info{kind=\"front\"}",
+      "refId": "A",
+      "instant": true,
+      "format": "table"
+     }
+    ],
+    "options": {
+     "showHeader": true,
+     "sortBy": [
+      {
+       "displayName": "time",
+       "desc": true
+      }
+     ]
+    },
+    "transformations": [
+     {
+      "id": "organize",
+      "options": {
+       "renameByName": {
+        "Time": "время",
+        "workflow": "workflow",
+        "run_number": "run",
+        "conclusion": "результат"
+       },
+       "excludeByName": {
+        "__name__": true,
+        "instance": true,
+        "job": true,
+        "kind": true,
+        "name": true,
+        "branch": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "type": "stat",
+    "title": "Микросервисы: успех (последние)",
+    "gridPos": {
+     "h": 4,
+     "w": 4,
+     "x": 0,
+     "y": 9
+    },
+    "id": 3,
+    "targets": [
+     {
+      "expr": "count(gh_run_info{kind=\"build-test\", conclusion=\"success\"})",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short"
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "value",
+     "graphMode": "none"
+    }
+   },
+   {
+    "type": "stat",
+    "title": "Микросервисы: падения (последние)",
+    "gridPos": {
+     "h": 4,
+     "w": 4,
+     "x": 4,
+     "y": 9
+    },
+    "id": 4,
+    "targets": [
+     {
+      "expr": "count(gh_run_info{kind=\"build-test\", conclusion=\"failure\"})",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short"
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "value",
+     "graphMode": "none"
+    }
+   },
+   {
+    "type": "stat",
+    "title": "Фронт: успех (последние)",
+    "gridPos": {
+     "h": 4,
+     "w": 4,
+     "x": 8,
+     "y": 9
+    },
+    "id": 5,
+    "targets": [
+     {
+      "expr": "count(gh_run_info{kind=\"front\", conclusion=\"success\"})",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short"
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "value",
+     "graphMode": "none"
+    }
+   },
+   {
+    "type": "stat",
+    "title": "Фронт: падения (последние)",
+    "gridPos": {
+     "h": 4,
+     "w": 4,
+     "x": 12,
+     "y": 9
+    },
+    "id": 6,
+    "targets": [
+     {
+      "expr": "count(gh_run_info{kind=\"front\", conclusion=\"failure\"})",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short"
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "value",
+     "graphMode": "none"
+    }
+   },
+   {
+    "type": "stat",
+    "title": "Всего прогонов (видны)",
+    "gridPos": {
+     "h": 4,
+     "w": 4,
+     "x": 16,
+     "y": 9
+    },
+    "id": 7,
+    "targets": [
+     {
+      "expr": "count(gh_run_info)",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short"
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "value",
+     "graphMode": "none"
+    }
+   },
+   {
+    "type": "stat",
+    "title": "In progress",
+    "gridPos": {
+     "h": 4,
+     "w": 4,
+     "x": 20,
+     "y": 9
+    },
+    "id": 8,
+    "targets": [
+     {
+      "expr": "count(gh_run_info{conclusion=\"in_progress\"})",
+      "refId": "A"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "short"
+     },
+     "overrides": []
+    },
+    "options": {
+     "colorMode": "value",
+     "graphMode": "none"
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Успех/падения за 7 дней (rate, по группам)",
+    "gridPos": {
+     "h": 7,
+     "w": 12,
+     "x": 0,
+     "y": 13
+    },
+    "id": 9,
+    "targets": [
+     {
+      "expr": "sum by (kind) (rate(gh_run_total{result=\"success\"}[7d]))",
+      "refId": "A",
+      "legendFormat": "{{kind}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "ops",
+      "custom": {
+       "fillOpacity": 10
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "timeseries",
+    "title": "Падения за 7 дней (rate, по группам)",
+    "gridPos": {
+     "h": 7,
+     "w": 12,
+     "x": 12,
+     "y": 13
+    },
+    "id": 10,
+    "targets": [
+     {
+      "expr": "sum by (kind) (rate(gh_run_total{result=\"failure\"}[7d]))",
+      "refId": "A",
+      "legendFormat": "{{kind}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "ops",
+      "custom": {
+       "fillOpacity": 10
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   },
+   {
+    "type": "table",
+    "title": "Джобы CI: последние результаты (тесты/сборки)",
+    "gridPos": {
+     "h": 10,
+     "w": 24,
+     "x": 0,
+     "y": 20
+    },
+    "id": 11,
+    "targets": [
+     {
+      "expr": "gh_job_info",
+      "refId": "A",
+      "instant": true,
+      "format": "table"
+     }
+    ],
+    "options": {
+     "showHeader": true,
+     "sortBy": [
+      {
+       "displayName": "time",
+       "desc": true
+      }
+     ]
+    },
+    "transformations": [
+     {
+      "id": "organize",
+      "options": {
+       "renameByName": {
+        "Time": "время",
+        "workflow": "workflow",
+        "job": "job",
+        "conclusion": "результат",
+        "run_number": "run"
+       },
+       "excludeByName": {
+        "__name__": true,
+        "instance": true,
+        "job": true,
+        "kind": true,
+        "name": true
+       }
+      }
+     }
+    ]
+   },
+   {
+    "type": "timeseries",
+    "title": "Длительность прогонов (s)",
+    "gridPos": {
+     "h": 7,
+     "w": 24,
+     "x": 0,
+     "y": 30
+    },
+    "id": 12,
+    "targets": [
+     {
+      "expr": "gh_run_duration_seconds",
+      "refId": "A",
+      "legendFormat": "{{kind}}"
+     }
+    ],
+    "fieldConfig": {
+     "defaults": {
+      "unit": "s",
+      "custom": {
+       "fillOpacity": 10
+      }
+     },
+     "overrides": []
+    },
+    "options": {
+     "legend": {
+      "displayMode": "table",
+      "placement": "bottom",
+      "calcs": [
+       "mean",
+       "max"
+      ]
+     }
+    }
+   }
+  ],
+  "time": {
+   "from": "now-6h",
+   "to": "now"
+  },
+  "annotations": {
+   "list": []
+  }
+ },
+ "overwrite": true,
+ "message": "CI/CD Тестирование: источник gh-ci-collector (GH Actions → Prometheus). Не редактировались существующие борды."
+}
