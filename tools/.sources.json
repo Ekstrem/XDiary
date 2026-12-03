@@ -21,18 +21,18 @@
       "upstream": "tools/chat_rotate.py"
     },
     "check_adr.py": {
-      "sha256": "5664395ac3280d3f3ae6582e562c3074afb9a9182ebee7b4d0b43fb35f61febf",
-      "synced_at": "2026-11-29",
+      "sha256": "7c3af0a5aad02caf86999a63c296c1b8e0af29e9ef16c9f42b405ac10a2b35e9",
+      "synced_at": "2026-12-03",
       "upstream": "tools/check_adr.py"
     },
     "check_adr_refs.py": {
-      "sha256": "5b87b41e59759b393dc8ec5669b2ec81bc23f5ed375620b128a6e1fd17bc4bb6",
-      "synced_at": "2026-11-13",
+      "sha256": "4a9d7241eeb29770711cfa0c23e28af7ea0cc03a465cedbe3bf9a028f2545508",
+      "synced_at": "2026-12-03",
       "upstream": "tools/check_adr_refs.py"
     },
     "check_adr_status.py": {
-      "sha256": "cd9f811bc38768695e7b42091ed16e60f6a16a162dce34a1516e74f6b2b75674",
-      "synced_at": "2026-11-13",
+      "sha256": "29af725ce933f9ad03fdd04020d978b8a52fc9012eb91494ce97bc7a8c7e7f75",
+      "synced_at": "2026-12-03",
       "upstream": "tools/check_adr_status.py"
     },
     "check_api_index.py": {
