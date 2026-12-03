@@ -282,12 +282,12 @@
     },
     "targets": [
      {
-      "expr": "npgsql_connection_pool_size{service=~\"$service\", state=\"busy\"}",
+      "expr": "db_client_connections_usage{service=~\"$service\"}",
       "refId": "A",
       "legendFormat": "busy"
      },
      {
-      "expr": "npgsql_connection_pool_size{service=~\"$service\", state=\"idle\"}",
+      "expr": "db_client_connections_max{service=~\"$service\"}",
       "refId": "B",
       "legendFormat": "idle"
      }
@@ -326,7 +326,7 @@
     },
     "targets": [
      {
-      "expr": "histogram_quantile(0.95, rate(npgsql_connection_wait_time_seconds_bucket{service=~\"$service\"}[5m]))",
+      "expr": "histogram_quantile(0.95, rate(db_client_commands_duration_seconds_bucket{service=~\"$service\"}[5m]))",
       "refId": "A"
      }
     ],
@@ -368,7 +368,7 @@
     },
     "targets": [
      {
-      "expr": "sum(rate(npgsql_command_duration_seconds_bucket{service=~\"$service\", le=\"0.5\"}[5m]))",
+      "expr": "sum(rate(db_client_commands_duration_seconds_bucket{service=~\"$service\", le=\"0.5\"}[5m]))",
       "refId": "A"
      }
     ],
@@ -410,7 +410,7 @@
     },
     "targets": [
      {
-      "expr": "histogram_quantile(0.95, sum by (le) (rate(npgsql_command_duration_seconds_bucket{service=~\"$service\"}[5m])))",
+      "expr": "histogram_quantile(0.95, sum by (le) (rate(db_client_commands_duration_seconds_bucket{service=~\"$service\"}[5m])))",
       "refId": "A",
       "legendFormat": "P95"
      }
@@ -449,7 +449,7 @@
     },
     "targets": [
      {
-      "expr": "rate(npgsql_transactions_total{service=~\"$service\", result=\"rolled_back\"}[5m])",
+      "expr": "sum(db_client_commands_prepared_ratio{service=~\"$service\"})",
       "refId": "A"
      }
     ],
@@ -667,7 +667,7 @@
     },
     "targets": [
      {
-      "expr": "outbox_pending_count{service=~\"$service\"}",
+      "expr": "eventbus_outbox_depth{service=~\"$service\"}",
       "refId": "A"
      }
     ],
