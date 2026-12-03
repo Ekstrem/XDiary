@@ -80,6 +80,7 @@ public sealed class MetricsEndpointTests : JournalApiTestBase
         Assert.Contains("http_client_request_duration_seconds", body, StringComparison.Ordinal);
         Assert.Contains("db_client_connections_usage", body, StringComparison.Ordinal);
         Assert.Contains("db_client_commands_duration_seconds", body, StringComparison.Ordinal);
+        Assert.DoesNotContain("pool_name=", body, StringComparison.Ordinal); // connection string/Password не должны попасть в лейблы
         Assert.Contains("eventbus_publish_total", body, StringComparison.Ordinal);
         Assert.Contains("eventbus_delivery_total", body, StringComparison.Ordinal);
         Assert.Contains("eventbus_delivery_lag_seconds", body, StringComparison.Ordinal);
