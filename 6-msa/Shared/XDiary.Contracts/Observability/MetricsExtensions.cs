@@ -91,7 +91,7 @@ public static class MetricsExtensions
                 // pool_name может содержать Database/Username/Password, а для дашборда достаточно server.address.
                 .AddView("db.client.*", new MetricStreamConfiguration
                 {
-                    TagKeys = new[] { "server.address", "server.port", "db.system.name", "state" }
+                    TagKeys = new[] { "server.address", "server.port", "db.system.name", "state", "db.client.connection.state" }
                 })
                 .AddPrometheusExporter());
 

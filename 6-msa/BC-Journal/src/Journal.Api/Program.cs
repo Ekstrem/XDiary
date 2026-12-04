@@ -41,11 +41,16 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Journal.Application.Commands.StartManualEntryCommand>());
 if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("CommandDb"))) throw new InvalidOperationException("ConnectionStrings:CommandDb РЅРµ Р·Р°РґР°РЅ");
 if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("ReadDb"))) throw new InvalidOperationException("ConnectionStrings:ReadDb РЅРµ Р·Р°РґР°РЅ");
-// BE-075 (РїРѕСЂСЏРґРѕРє РІР°Р¶РµРЅ, РќР• РјРµРЅСЏС‚СЊ): РїРµСЂРІР°СЏ СЂРµРіРёСЃС‚СЂР°С†РёСЏ DbContextOptions РІС‹РёРіСЂС‹РІР°РµС‚ (TryAdd),
-// РїРѕСЌС‚РѕРјСѓ AddDbContext СЃ MigrationsAssembly РѕР±СЏР·Р°РЅ РёРґС‚Рё Р”Рћ AddEventStorePostgres вЂ” РёРЅР°С‡Рµ
-// DF-РїР°РєРµС‚ РїРµСЂРµРєСЂРѕРµС‚ MigrationsAssembly Рё Migrate() СѓРІРёРґРёС‚ РїСѓСЃС‚РѕР№ РЅР°Р±РѕСЂ (42P01). Р”РѕРєР°Р·Р°РЅРѕ РЅР° dev: de5507f0.
-builder.Services.AddDbContext<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>(o => o.UseNpgsql(builder.Configuration.GetConnectionString("CommandDb"), x => x.MigrationsAssembly("Journal.Storage").EnableRetryOnFailure()));
+// DTF регистрирует EventStoreDbContext со своими миграциями; Journal.Storage назначается Configure сразу ниже.
 builder.Services.AddEventStorePostgres<IJournal, IJournalAnemicModel>(builder.Configuration.GetConnectionString("CommandDb") ?? "", null);
+// .NET 10: после DTF-регистрации явно настраиваем существующие options, не полагаясь на порядок AddDbContext.
+// Иначе migAsm остаётся DigiTFactory.Libraries.CommandRepository.Postgres и migrations=[] (42P01 Commands.DomainEvents).
+builder.Services.AddSingleton<DbContextOptions<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>>(_ =>
+{
+    var options = new DbContextOptionsBuilder<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>();
+    options.UseNpgsql(builder.Configuration.GetConnectionString("CommandDb"), x => x.MigrationsAssembly("Journal.Storage").EnableRetryOnFailure());
+    return options.Options;
+});
 // QG-301/override-СЂРµРїР»РµР№: РїРµСЂРµРєР»СЋС‡Р°РµРј IEventStoreRepository РЅР° РЅР°СЃР»РµРґРЅРёРєР° СЃ СЂРµР°Р»СЊРЅС‹Рј fold (RecordEventReplay),
 // РёРЅР°С‡Рµ FullEventSourcingRepository.GetById РІРѕР·РІСЂР°С‰Р°РµС‚ РїСѓСЃС‚РѕР№ СЃРїРёСЃРѕРє (TODO РІ Р±РёР±Р»РёРѕС‚РµРєРµ).
 builder.Services.AddScoped<DigiTFactory.Libraries.CommandRepository.Postgres.Repositories.IEventStoreRepository<IJournal, IJournalAnemicModel>, Journal.Storage.JournalEventSourcingRepository>();
