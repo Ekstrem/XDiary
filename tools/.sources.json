@@ -381,8 +381,8 @@
       "upstream": "tools/stats.py"
     },
     "status_lint.py": {
-      "sha256": "2324dfb11a894a81e645bab65906b33677c50ec4c5a8bd3fc0e5ca7af358875d",
-      "synced_at": "2026-11-29",
+      "sha256": "3e3494dbb1539d44d8276b9bf8821948045c6f37ea068b80d30546b705dbf597",
+      "synced_at": "2026-12-04",
       "upstream": "tools/status_lint.py"
     },
     "sweep.py": {
