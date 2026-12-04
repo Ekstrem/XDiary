@@ -54,7 +54,10 @@ public class ClientReadModelEndToEndTests
         sc.AddEventBusInMemory();
         sc.AddDbContext<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>(
             o => o.UseNpgsql(cs, x => x.MigrationsAssembly("Client.Storage").EnableRetryOnFailure()));
-        sc.AddEventStorePostgres<IClients, IClientAnemicModel>(cs, null);
+        sc.AddEventStorePostgres<IClients, IClientAnemicModel>(
+            cs,
+            configureOptions: null,
+            configureNpgsql: npgsql => npgsql.MigrationsAssembly("Client.Storage").EnableRetryOnFailure());
         sc.AddScoped<IEventStoreRepository<IClients, IClientAnemicModel>, ClientEventSourcingRepository>();
         sc.AddScoped<IAnemicModelRepository<IClients, IClientAnemicModel>, ClientEventSourcingRepository>();
         sc.AddScoped<ClientEventReplay>();
