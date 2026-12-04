@@ -46,7 +46,7 @@ jobs:
           fetch-depth: 0
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: '8.0.x'
+          dotnet-version: '10.0.x'
       # ADR-028 + @TL 2026-11-14 11:11: тесты сервисов переехали в `6-msa/BC-<X>/src/*Tests`,
       # поэтому прежний шаг (`find 9-tests -name '*.IntegrationTests.csproj'`) находил НОЛЬ
       # проектов и тихо проходил. Теперь зона считается по изменённым BC.
