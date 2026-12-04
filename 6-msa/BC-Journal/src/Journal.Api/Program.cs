@@ -41,16 +41,10 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Journal.Application.Commands.StartManualEntryCommand>());
 if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("CommandDb"))) throw new InvalidOperationException("ConnectionStrings:CommandDb РЅРµ Р·Р°РґР°РЅ");
 if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("ReadDb"))) throw new InvalidOperationException("ConnectionStrings:ReadDb РЅРµ Р·Р°РґР°РЅ");
-// DTF регистрирует EventStoreDbContext со своими миграциями; Journal.Storage назначается Configure сразу ниже.
-builder.Services.AddEventStorePostgres<IJournal, IJournalAnemicModel>(builder.Configuration.GetConnectionString("CommandDb") ?? "", null);
-// .NET 10: после DTF-регистрации явно настраиваем существующие options, не полагаясь на порядок AddDbContext.
-// Иначе migAsm остаётся DigiTFactory.Libraries.CommandRepository.Postgres и migrations=[] (42P01 Commands.DomainEvents).
-builder.Services.AddSingleton<DbContextOptions<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>>(_ =>
-{
-    var options = new DbContextOptionsBuilder<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>();
-    options.UseNpgsql(builder.Configuration.GetConnectionString("CommandDb"), x => x.MigrationsAssembly("Journal.Storage").EnableRetryOnFailure());
-    return options.Options;
-});
+builder.Services.AddEventStorePostgres<IJournal, IJournalAnemicModel>(
+    builder.Configuration.GetConnectionString("CommandDb") ?? "",
+    null,
+    npgsql => npgsql.MigrationsAssembly("Journal.Storage").EnableRetryOnFailure());
 // QG-301/override-СЂРµРїР»РµР№: РїРµСЂРµРєР»СЋС‡Р°РµРј IEventStoreRepository РЅР° РЅР°СЃР»РµРґРЅРёРєР° СЃ СЂРµР°Р»СЊРЅС‹Рј fold (RecordEventReplay),
 // РёРЅР°С‡Рµ FullEventSourcingRepository.GetById РІРѕР·РІСЂР°С‰Р°РµС‚ РїСѓСЃС‚РѕР№ СЃРїРёСЃРѕРє (TODO РІ Р±РёР±Р»РёРѕС‚РµРєРµ).
 builder.Services.AddScoped<DigiTFactory.Libraries.CommandRepository.Postgres.Repositories.IEventStoreRepository<IJournal, IJournalAnemicModel>, Journal.Storage.JournalEventSourcingRepository>();
@@ -85,8 +79,6 @@ app.UseXdiaryRequestErrors();
 using (var scope = app.Services.CreateScope())
 {
     var es = scope.ServiceProvider.GetRequiredService<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>();
-    var migAsm = ((Microsoft.EntityFrameworkCore.Infrastructure.IInfrastructure<IServiceProvider>)es).Instance.GetService<Microsoft.EntityFrameworkCore.Migrations.IMigrationsAssembly>()?.Assembly?.GetName()?.Name;
-    Console.WriteLine($"[migrate] asm={typeof(DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext).Assembly.GetName().Name}, migAsm={migAsm}, migrations={string.Join(",", es.Database.GetMigrations())}");
     es.Database.Migrate();
     var readDb = scope.ServiceProvider.GetRequiredService<ReadDbContext>();
     readDb.Database.Migrate();
