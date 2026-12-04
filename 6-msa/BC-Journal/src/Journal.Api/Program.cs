@@ -43,8 +43,8 @@ if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("Command
 if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("ReadDb"))) throw new InvalidOperationException("ConnectionStrings:ReadDb РЅРµ Р·Р°РґР°РЅ");
 builder.Services.AddEventStorePostgres<IJournal, IJournalAnemicModel>(
     builder.Configuration.GetConnectionString("CommandDb") ?? "",
-    null,
-    npgsql => npgsql.MigrationsAssembly("Journal.Storage").EnableRetryOnFailure());
+    configureOptions: null,
+    configureNpgsql: npgsql => npgsql.MigrationsAssembly("Journal.Storage").EnableRetryOnFailure());
 // QG-301/override-СЂРµРїР»РµР№: РїРµСЂРµРєР»СЋС‡Р°РµРј IEventStoreRepository РЅР° РЅР°СЃР»РµРґРЅРёРєР° СЃ СЂРµР°Р»СЊРЅС‹Рј fold (RecordEventReplay),
 // РёРЅР°С‡Рµ FullEventSourcingRepository.GetById РІРѕР·РІСЂР°С‰Р°РµС‚ РїСѓСЃС‚РѕР№ СЃРїРёСЃРѕРє (TODO РІ Р±РёР±Р»РёРѕС‚РµРєРµ).
 builder.Services.AddScoped<DigiTFactory.Libraries.CommandRepository.Postgres.Repositories.IEventStoreRepository<IJournal, IJournalAnemicModel>, Journal.Storage.JournalEventSourcingRepository>();
