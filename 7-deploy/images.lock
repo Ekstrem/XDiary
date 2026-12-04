@@ -7,16 +7,16 @@
 #
 # Формат: <service> <tag> <путь>  commit=<sha>
 # Проверка: python tools/gen_images_lock.py --verify-registry
-journal              single-5aa824e     6-msa/BC-Journal  commit=5aa824e  digest=sha256:e0620ff58be12479ec79d81b0aa484b2cb06733eec71c90d4ff5b969691c377a
-partners             single-5aa824e     6-msa/BC-Partners  commit=5aa824e  digest=sha256:7112087bdcc344b86fb9a264870e3daac0cae844fe3215e98216c85ad0d7cf0e
-catalog              single-5aa824e     6-msa/BC-Catalog  commit=5aa824e  digest=sha256:9186b4af84ea8d4677fb9aa56ab59ff9e87f213dfacb980f27ed0ba77b611538
-somatic-series       single-5aa824e     6-msa/BC-SomaticSeries  commit=5aa824e  digest=sha256:64858576fd0004aa15125631f666e29762f1531dfa92e5851d5a9b546b496079
-daily-metrics        single-5aa824e     6-msa/BC-DailyMetrics  commit=5aa824e  digest=sha256:4eb0f9b5e522ce4024f735d8e828f28fd572e7b5ab80e8df9796210032d93d71
-garmin-gateway       single-5aa824e     6-msa/BC-GarminGateway  commit=5aa824e  digest=sha256:1411bc8ddbf172fe0169fe2c501bc6cc93aa184cd97b7a924fd680d5e7312519
-apple-health-gateway single-5aa824e     6-msa/BC-AppleHealthGateway  commit=5aa824e  digest=sha256:1fe977512e87328e524e25d828ac3339b31c2f76e2d74e46c83ab91d34a9448a
-analytics            single-5aa824e     6-msa/BC-Analytics  commit=5aa824e  digest=sha256:4c5664f6860dc7cac69371dcd229ec10e8f6efa49112ede18b852788cddb9f4f
-privacy              single-5aa824e     6-msa/BC-Privacy  commit=5aa824e  digest=sha256:8080c5fe7a82bf6100386dc575c445be6b13d119ca46288f0f3a0cb3889e52ef
-portability          single-5aa824e     6-msa/BC-Portability  commit=5aa824e  digest=sha256:180715f6b86ba24cbb9fa8775aa1563dedd65157fcb27ec89d326a8b58d1d315
-client               single-5aa824e     6-msa/BC-Client  commit=5aa824e  digest=sha256:0ea961860df7bb7810d311a22e182972f0512491406348f86d190e322ddea848
-api-gateway          single-5aa824e     6-msa/ApiGateway  commit=5aa824e  digest=sha256:12075878452e40d11a9c764cdde2da79b33408f2cedaca8f073024636e0e0b0c
-front                single-d3a9faa     8-front  commit=d3a9faa  # unverified: 403 на анонимный pull-token; front деплоится через Pages, не контейнером  digest=-
+journal                single-05aa273  6-msa/BC-Journal  commit=05aa273  digest=sha256:81206267b0807e2b69f8e0628c682b5aa6ba0100c62880dce99f99c3d4d35fdd
+partners               single-05aa273  6-msa/BC-Partners  commit=05aa273  digest=sha256:aeb40b541f1b72b6768b9b72913c1acd20e3418559454cb31c45e379734be948
+catalog                single-05aa273  6-msa/BC-Catalog  commit=05aa273  digest=sha256:4f37f78b6a4781155602923f1f32c82bfa5a099ac9583b6dfa072266543e1867
+somatic-series         single-05aa273  6-msa/BC-SomaticSeries  commit=05aa273  digest=sha256:1088735a0ee27ac3b478164d0c10d23e2a2b997d46ddbced5b3c903fa4b38a0b
+daily-metrics          single-05aa273  6-msa/BC-DailyMetrics  commit=05aa273  digest=sha256:1cbfc46a1897bd3489b51e35941fef4483f0b5fdfc6df8da2d1ed9d11b9cec8e
+garmin-gateway         single-05aa273  6-msa/BC-GarminGateway  commit=05aa273  digest=sha256:6e74d1ec61f66cd74f2288ea8ddd3cf0f39c38fba106a060e9c0ce5b6765db0b
+apple-health-gateway   single-05aa273  6-msa/BC-AppleHealthGateway  commit=05aa273  digest=sha256:4ed79602c53ac495a886bb2cf530d5448191bf78fc9dad74ac2e8d9d27d098f6
+analytics              single-05aa273  6-msa/BC-Analytics  commit=05aa273  digest=sha256:a7b1d524a61b199ab885802f2e7db0871de56cd7d68d1b8ada484acea5de6542
+privacy                single-05aa273  6-msa/BC-Privacy  commit=05aa273  digest=sha256:78d3c2f63df1bc10f6d79e9578e04b8cce11439a7b2976c231081e4f5acf9006
+portability            single-05aa273  6-msa/BC-Portability  commit=05aa273  digest=sha256:2b4ea3e10230243f845da005682ad4ee1c62adcee477bf4c0df34e8692182483
+client                 single-05aa273  6-msa/BC-Client  commit=05aa273  digest=sha256:fc5185e3b09d47ba084d7f48946bec0f221bbee82f71a390c01872bb6937ec93
+api-gateway            single-05aa273  6-msa/ApiGateway  commit=05aa273  digest=sha256:ee518b20f7a9c92a550f5b748fd213792e5bf1a2c5a55e5326314435556fe429
+front                  single-05aa273  8-front  commit=05aa273  digest=-
