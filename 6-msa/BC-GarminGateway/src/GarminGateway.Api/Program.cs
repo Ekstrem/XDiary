@@ -24,8 +24,10 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<GarminGateway.Application.Commands.ConnectCommand>());
-builder.Services.AddDbContext<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>(o => o.UseNpgsql(builder.Configuration.GetConnectionString("CommandDb"), x => x.MigrationsAssembly("GarminGateway.Storage").EnableRetryOnFailure()));
-builder.Services.AddEventStorePostgres<IGarminGateway, IGarminGatewayAnemicModel>(builder.Configuration.GetConnectionString("CommandDb") ?? "", null);
+builder.Services.AddEventStorePostgres<IGarminGateway, IGarminGatewayAnemicModel>(
+    builder.Configuration.GetConnectionString("CommandDb") ?? "",
+    configureOptions: null,
+    configureNpgsql: npgsql => npgsql.MigrationsAssembly("GarminGateway.Storage").EnableRetryOnFailure());
 builder.Services.AddScoped<IEventStoreRepository<IGarminGateway, IGarminGatewayAnemicModel>, GarminGatewayEventSourcingRepository>();
 builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.IAnemicModelRepository<IGarminGateway, IGarminGatewayAnemicModel>, GarminGatewayEventSourcingRepository>();
 builder.Services.AddScoped<GarminGatewayEventReplay>();
