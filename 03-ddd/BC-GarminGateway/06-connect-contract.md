@@ -29,7 +29,7 @@
 
 ## 2. Единый ответ о состоянии — `GarminConnectionState`
 
-`Connect` при успехе, `Sync` и `GET /api/v1/garmin/state` возвращают **один и тот же** DTO (`FetchActivities` с BE-178 — свой `GarminFetchResult`, см. `07-activities-contract.md`):
+`Connect` при успехе и `GET /api/v1/garmin/state` возвращают **один и тот же** DTO (`state` с AR-168 — ещё и `job: SyncJob?`). **`Sync` с AR-168 возвращает `SyncJob`** (задание идёт фоном: окно 365 дн при первом синке, далее инкремент от `LastSync`). `FetchActivities` — **deprecated**, снимается после перевода клиента. Контракт: `07-activities-contract.md`:
 
 | Поле | Тип | Смысл |
 |---|---|---|
@@ -53,7 +53,7 @@
 
 - `metrics` — массив строк; `windowDays` — положительное целое;
 - успешный `200` означает, что конфигурация принята и синхронизация через серверный прокси выполнена/обновила `lastSync`;
-- `POST /fetch-activities` использует сохранённые credentials тем же скоупом владельца; тела нет. **С BE-178 возвращает `GarminFetchResult` (не `GarminConnectionState`) и `429 rate_limited` — контракт импорта занятий и троттлинга: `07-activities-contract.md`.**
+- `POST /fetch-activities` — **deprecated (AR-168)**: при сценарии выбора (GA-02) качает `Sync`, занятия попадают в журнал только по отметкам пользователя (`Journal.StartFromGarmin`). До снятия маршрут работает как раньше и отвечает `429 rate_limited` при троттлинге; клиент переводится на `GET /api/v1/garmin/activities` (FE-058).
 
 ## 4. Коды и машиночитаемые ошибки
 

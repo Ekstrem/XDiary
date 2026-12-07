@@ -1,130 +1,147 @@
 # 07 — Контракт активити: занятия из Garmin → журнал (BE-178 / FE-058)
 
-> **Статус:** проработка @AR по поручению TL (07.12 14:03, владелец: «кнопка ⌚ даёт только тост синка — занятий нет; тротлинг синка обязателен»). Единственный источник по пути «sync → занятия → журнал»; канвасы `02-aggregate-canvas.md` (GarminSync) и `03-ddd/BC-Journal/02-aggregate-canvas.md` (Record) — не дублируются, здесь только связка и то, чего в них нет.
+> **Статус:** проработка @AR (AR-168) по поручению TL (07.12 14:03). Редакция 2 от 07.12 18:05 — по решённым требованиям владельца (FE 14:55, backlog GA-02, `04-query-api.md`) и замечаниям BE (14:06). Единственный источник по пути «синк → занятия → журнал»; канвасы не дублируются.
+>
+> **Редакция 1 (07.12 17:1x) отозвана:** в ней предлагались «автодобавление черновиков» и «белый список типов» — оба противоречат решённому (выбор пользователем, без фильтра по типам). Не реализовывать по ней.
 
 ## 0. Факты по коду (`origin/main`, 07.12)
 
 | Что | Факт | Проверка |
 |---|---|---|
-| `GarminGateway.FetchActivities` | **заглушка**: агрегатный метод вызывается, но занятий не скачивает и в журнал не кладёт; обновляет `LastSync` | `GarminGatewayHandlers.cs:57-75` — handler только `aggregate.FetchActivities(...)`, без вызова Garmin API и без Journal |
-| `Journal.StartFromGarmin(StartedAt, DurationMin, GarminId)` | **уже есть** и работает: фабрика `StartFromGarmin`, событие `GarminEntryStarted` → Draft → визард → Complete | `JournalHandlers.cs:31-49`, `JournalController.cs:64` |
-| Дубль-защита | **уже есть** (BE-051): повтор по тому же `garminId` → та же запись (id = `existing?.Id`) | `JournalHandlers.cs:40-43` |
-| `garminId` в Record | `string?`, VO `Origin(garmin, garminId)` | Journal canvas L38-39, L73 |
-| Троттлинг | **нет ни на sync, ни на fetch**; `429` в контракте Garmin отсутствует | `06-connect-contract.md`, `api-index.yaml` L456-468 |
-| Маппинг «активити → акт» | **не определён нигде** — какой тип активности Garmin становится актом и чем заполняется `orgasms[]`/`contraceptives[]` | — |
+| Вызов Garmin API | **отсутствует**: в `BC-GarminGateway/src` нет ни одного `HttpClient`; `Connect` кладёт маркер-заглушку вместо OAuth-токена, `Sync` только пишет конфиг, `FetchActivities` ничего не качает | `GarminGatewayHandlers.cs:26-32` (комментарий «До реального вызова Garmin API…»), `:45-54`, `:57-75`; `git grep -l HttpClient -- 6-msa/BC-GarminGateway/src` → пусто |
+| `Journal.StartFromGarmin(StartedAt, DurationMin, GarminId)` | **работает**: фабрика, событие `GarminEntryStarted` → Draft | `JournalHandlers.cs:31-49`, `JournalController.cs:64` |
+| Дубль-защита | **работает** (BE-051): тот же `garminId` → та же запись | `JournalHandlers.cs:40-43` |
+| `JournalReadModel.GarminId` | **есть** (замечание BE 14:06 п.1 о миграции не подтверждается) | `Journal.InternalContracts/JournalReadModel.cs:24`; проекция `Journal.Api/Events/JournalProjection.cs:36` |
+| `GET /api/v1/garmin/activities` | в канвасе есть, **маршрута в коде нет** | `04-query-api.md:11`; `git grep garmin/activities` → пусто |
+| `windowDays` | валидируется только `> 0`; фронт шлёт 30 при каждом синке | `SyncConfigAssertion.cs:12`; `app.js:2306-2311` |
+| Единственная рабочая синхронизация | Python-скрипт `tools/garmin_sync.py` + CSV (CSV снят по FE-057) | `README.md:96-119` |
 
-Вывод: **половина пути построена** (журнал умеет принимать занятие и защищать от дублей), нет двух вещей — реального fetch и решения «что считать актом».
+**Вывод:** микросервис — фасад без интеграции. Дефицит не в «маппинге», а в **реальном клиенте Garmin** + **режиме окна** + **сценарии выбора**.
 
-## 1. Границы зон
+## 1. Требования (источник — владелец, формулировки FE 14:55 + backlog)
 
-| Кусок | BC | Зона |
+| # | Требование | Источник |
 |---|---|---|
-| Скачивание активити из Garmin API, маппинг → `GarminActivity`, троттлинг | **GarminGateway** | @BE (BE-178) |
-| Создание записи журнала из активити, дубль-защита | **Journal** (`StartFromGarmin`) — уже есть | @BE (правки по необходимости) |
-| Выбор/автодобавление, тост, клиентский троттлинг | **PWA** | @FE (FE-058) |
-| Решение «выбор vs авто», маппинг типов | продукт/архитектура | @AR + @EX |
+| R1 | Первый синк после Connect — окно = **последний год (365 дн)** | владелец 07.12 17:50 |
+| R2 | Все последующие — **только инкремент от `LastSync`**, без реимпорта года | там же |
+| R3 | После синка — **список занятий на выбор** (чекбоксы: тип/дата/метрики), подтверждение и правка **до** добавления. Не автодобавление | GA-02; `04-query-api.md:11,16`; FE-058 |
+| R4 | Без фильтра по типам активности; виден ❤/🖤 (импортировано/нет) | `01-context-canvas.md` §8 |
+| R5 | Троттлинг синка, чтобы Garmin не блокировал токен | владелец 07.12 |
+| R6 | Кнопка ⌚ — на «Журнале» рядом с «+» | FE-037, ответ владельца 16.11 |
+| R7 | GA-01/GA-03 (автоперенос по всплеску пульса, подсказки) — **следующий этап**, вне этого контракта | `01-user-stories/backlog.md:146,148` |
 
-**Межсервисная связь:** Garmin → Journal — HTTP `POST /api/v1/journal/records/start-from-garmin` (команда, `auth: jwt`). EventBus **не используется** (ADR-005: межсервис — HTTP через шлюз); событие `GarminActivitiesFetched` остаётся внутри GarminGateway.
+## 2. Окно синка: первый vs инкрементальный
 
-## 2. Поток
+Ключ — уже существующий монотонный `LastSync` (канвас GarminSync): пустой → первый синк, иначе — курсор.
+
+| Режим | Условие | Диапазон | Кто определяет |
+|---|---|---|---|
+| **Начальный** | `LastSync` пуст | `[now − 365 дн, now]` | сервер; `windowDays` из запроса **игнорируется** (клиент не может сузить/расширить) |
+| **Инкрементальный** | `LastSync` есть | `[LastSync, now]` | сервер |
+
+Правила:
+- Сервер — единственное место, где считается окно (клиент шлёт только `metrics`). Это убирает класс «фронт послал 30 — сервер перечитал месяц».
+- **Перекрытие 1 день** назад от `LastSync` (защита от поздно пришедших данных Garmin); дубли отсекает уже существующая защита по `garminId`.
+- Год поминутного пульса ≈ 530 тыс. точек — **загрузка порциями ≤ 30 дн** на запрос; прогресс возвращается клиенту (§2.2).
+- Начальный синк долгий (десятки запросов к Garmin) → он **не блокирует** HTTP-запрос: запускается и идёт фоном, статус — опросом (§2.2).
+
+## 3. Поток
 
 ```text
-[⌚] PWA ──POST /garmin/fetch-activities──▶ GarminGateway
-                                             │ 1. throttle: LastFetchAt + MIN_INTERVAL (per clientId)
-                                             │    чаще → 429 {retryAfterSec}
-                                             │ 2. credentials: TokenTtl / ReauthOnExpiry (06-connect-contract §3)
-                                             │ 3. Garmin API: activities за WindowDays
-                                             │ 4. маппинг → GarminActivity[] (§3)
-                                             ▼
-                       для каждой: POST /journal/records/start-from-garmin  (journal, изнутри сети)
-                                             │ dedup по garminId → уже есть (BE-051)
-                                             ▼
-                                       Draft-записи с garmin=true
-PWA ◀──200 GarminFetchResult{ fetched, imported, skippedDuplicate, windowDays, retryAfterSec? }
+[⌚] PWA ──POST /garmin/sync {metrics}──▶ GarminGateway
+                                           │ throttle (§5): чаще MIN_INTERVAL → 429
+                                           │ окно: LastSync пуст ? 365 дн : [LastSync−1д, now]   (§2)
+                                           │ Personal API: обмен ключа → OAuth (кэш 23 ч), порции ≤30 дн
+                                           │ → сохранение соматики (как сегодня) и занятий-кандидатов
+                                           ▼
+                                   SyncJob{status, loadedDays, totalDays}
+PWA ◀──GET /garmin/state──  SyncJob (полоска «загрузка: март 2026…»)
+                                           │ готово
+PWA ──GET /garmin/activities──▶ список кандидатов (start, end, name, type, hr, imported)
+                                           ▼
+                            экран выбора: чекбоксы, ❤/🖤 (R3, R4)
+                                           ▼ отметил → «Добавить»
+              для каждой отмеченной: POST /journal/records/start-from-garmin  (dedup по (ClientId, GarminId))
+                                           ▼
+                                     Draft-записи → визард (правка, GA-02) → Complete
 ```
 
-### 2.1 Ответ `fetch-activities` — новый DTO `GarminFetchResult` (заменяет `GarminConnectionState` для этой операции)
+## 4. Контракт операций
 
-| Поле | Тип | Смысл |
+### 4.1 `POST /api/v1/garmin/sync` — тело и ответ
+
+| Что | Сейчас | Стало |
 |---|---|---|
-| `fetched` | int | сколько активити вернул Garmin |
-| `imported` | int | сколько создано **новых** Draft-записей |
-| `skippedDuplicate` | int | сколько уже было (тот же `garminId`) |
-| `recordIds[]` | uuid[] | id созданных/найденных записей — для перехода «открыть занятие» |
-| `windowDays` | int | окно, из которого брали (SyncConfig) |
-| `lastSyncAt` | string (ISO) | обновлённый `LastSync` |
-| `retryAfterSec?` | int | только в 429 |
+| Тело | `{metrics[], windowDays}` | `{metrics[]}`; `windowDays` — **убрать** (окно считает сервер, §2). До правки клиента: поле принимается и игнорируется |
+| Ответ 200 | `GarminConnectionState` | **`SyncJob`** |
 
-Почему не `GarminConnectionState`: он описывает **подключение**, а не результат импорта; FE нужен счётчик и ссылки на записи, иначе тост снова будет пустым.
+`SyncJob`: `{jobId, status: queued\|running\|done\|failed, mode: initial\|incremental, from, to, loadedDays, totalDays, error?}`
 
-### 2.2 Коды `fetch-activities`
+### 4.2 `GET /api/v1/garmin/state` — добавляются поля задания
 
-| Код | Когда | Тело |
+`lastSync`, `requiresReauth`… **+ `job: SyncJob?`** (последнее/текущее задание). Один эндпоинт для «идёт загрузка / готово / ошибка» — отдельный `/jobs/{id}` не заводим (двух пользователей, одно задание на клиента).
+
+### 4.3 `GET /api/v1/garmin/activities` — маршрут из канваса, в коде отсутствует
+
+| Параметр | Тип | Смысл |
 |---|---|---|
-| 200 | успех (в т.ч. `fetched=0` — новых нет) | `GarminFetchResult` |
-| 400 | `not_connected` / `token_expired` | `GarminApiError{code,message}` — как в 06-connect-contract |
-| 401 | no-token | edm-canon §25 |
-| **429** | **троттлинг**: повтор чаще `MIN_INTERVAL` | `GarminApiError{code:"rate_limited", retryAfterSec}` + заголовок `Retry-After` |
-| 502 | `upstream_unavailable` (Garmin недоступен) | `GarminApiError` |
+| `from`, `to` | date, необяз. | фильтр показа (по умолчанию — окно последнего синка) |
 
-Порядок проверок: **429 → 400 → Garmin** (лимитер раньше обращения наружу — иначе троттлинг не защищает токен).
+Ответ: `Activities{items: [{activityId, start, end, name, type, hrAvg?, imported: bool}]}` — ровно `04-query-api.md` («start, end, name, hr») + `imported` для ❤/🖤.
 
-## 3. Маппинг «активити Garmin → акт» (решение нужно от @EX)
+> В `api-index.yaml` операция **пока не заведена** — гейт `check_api_index` сверяет индекс с маршрутами кода и краснит на «есть в индексе, нет в коде» (проверено 07.12). @BE заводит запись в индексе **в том же PR**, что и маршрут (AGENTS §5 «гейт и файлы связаны»). Схема `Activities`/`ActivityItem` в `openapi/garmin-gateway.json` уже подготовлена.
 
-Garmin отдаёт activity summary (`activityId`, `activityType`, `startTimeLocal`, `duration`). Запись журнала — **не тренировка**, а акт; слепое копирование создаст мусор в журнале.
+### 4.4 `POST /api/v1/garmin/fetch-activities` — **снимается**
 
-| Вопрос | Вариант | Мой ответ |
-|---|---|---|
-| Какие активити импортировать | все / только «act»-тип / настраиваемый список | **только активити с `activityType` из белого списка** в `SyncConfig.activities[]` (по умолчанию пуст — импорт выключен, пока пользователь не выбрал тип). Предотвращает заливку 50 прогулок в журнал. |
-| `startedAt` | `startTimeLocal` | да, как есть |
-| `durationMin` | `duration/60` | да |
-| `orgasms[]`, `contraceptives[]` | из activeity не выводятся | **не заполняются** — Record остаётся Draft, пользователь дозаполняет (это и есть «выбор») |
-| Записи-кандидаты | Draft сразу / отдельный список выбора | **Draft сразу** (`StartFromGarmin` уже создаёт Draft, визард достраивает) — новый экран выбора не строим; в списке записей Draft с `garmin=true` показываются как «из Garmin, заполнить» |
+В редакции 1 он был точкой импорта. При сценарии выбора (R3) отдельной команды «скачай и положи в журнал» нет: качает `sync`, кладёт журнал сам по отметкам. Маршрут объявить `deprecated: true` в `api-index` (клиент `app.js:2311` перестаёт звать — FE-058), удалить после перевода клиента.
 
-**Продуктовое решение (одно, @EX):** подтверди, что «автодобавление в Draft + дозаполнение визардом» — желаемое поведение, и нужен ли белый список типов (`SyncConfig.activities[]`). Без этого BE-178 не начинает маппинг.
+### 4.5 `POST /api/v1/journal/records/start-from-garmin` — без изменений
 
-## 4. Троттлинг (защита токена)
+Уже работает; тело `{startedAt, durationMin, garminId}`. Добавление — только для **отмеченных** пользователем.
 
-| Параметр | Значение | Где живёт |
-|---|---|---|
-| `MIN_INTERVAL` | **300 с** (5 мин) между `fetch-activities` на клиента | `SyncConfig` / appsettings GarminGateway |
-| Ключ | `ClientId` (из JWT) | — |
-| Хранение | `LastFetchAt` в `GarminSync` (монотонно, как `LastSync`) | агрегат GarminSync |
-| `sync` | тем же лимитом (`LastSyncAt`) — обе операции дёргают Garmin | — |
-| Ответ | `429` + `retryAfterSec = MIN_INTERVAL − elapsed` (округление вверх) | `GarminGatewayController` |
-| Джиттер | +0–10 % к `MIN_INTERVAL`, чтобы два устройства не синхронизировались | опционально, @BE |
-| Счётчик попыток | `FetchAttempts` в read-model, метрика `garmin_fetch_total{result=ok\|rate_limited\|upstream_error}` | Grafana (дашборд Dependencies, Row 1) |
+## 5. Троттлинг (защита токена) — первым подэтапом BE-178 (предложение BE 14:06, согласовано)
 
-Клиент (FE-058): после 429 — тост «Garmin: не чаще раза в 5 минут», кнопка ⌚ disabled на `retryAfterSec`; повторный клик не шлёт запрос.
-
-**Почему сервер, не только клиент:** клиентский троттлинг обходится второй вкладкой/другим устройством — а токен блокирует Garmin по аккаунту, поэтому лимит обязан быть на сервере (владелец: «чтобы Garmin не блочил токен»).
-
-## 5. Что меняется в канвасах (правки @AR этим же PR)
-
-| Канвас | Правка |
+| Параметр | Значение |
 |---|---|
-| `BC-GarminGateway/02-aggregate-canvas.md` | `FetchActivities`: «обновляет LastSync» → «скачивает активити за WindowDays, кладёт в Journal через StartFromGarmin, обновляет LastFetchAt; событие `GarminActivitiesFetched{count}`»; новое поле `LastFetchAt` (монотонно, как LastSync); инвариант «FetchAt − предыдущий ≥ MIN_INTERVAL иначе RateLimited» |
-| `BC-Journal/02-aggregate-canvas.md` | уточнить `garminId`: уникален **в рамках клиента** (не глобально) — dedup идёт по `(ClientId, GarminId)`; сейчас в коде `existing` ищется по `GarminId` без `ClientId` — **потенциальная дыра** (чужой garminId даёт чужую запись), проверить у @BE в BE-178 |
-| `04-architecture/api-index.yaml` | `fetch-activities`: `type: GarminFetchResult`, коды + `429 rate_limited`, `rate_limit: "не чаще 1 раза в 300 с на клиента; порядок: 429 → 400 → Garmin"` |
-| `06-connect-contract.md` | строка «FetchActivities возвращает тот же DTO» → ссылка на этот файл §2.1 |
+| Лимит | **1 запуск `sync` в 300 с на `ClientId`** (внутри задания — свои паузы между порциями, чтобы не упереться в rate-limit Garmin: ≤ N запросов/мин, N уточняется по факту 429 от Garmin) |
+| Ключ хранения | `LastSyncStartedAt` в `GarminSync` (монотонно) |
+| Ответ при превышении | `429 rate_limited` + `Retry-After` + `{retryAfterSec}` |
+| Порядок проверок | `429 → 400 (not_connected / token_expired) → Garmin` |
+| Метрики | `garmin_sync_total{result=ok\|rate_limited\|upstream_error}`, `garmin_sync_job_duration_seconds` |
+| Клиент (FE) | кнопка ⌚ disabled на `retryAfterSec`; повторный клик не шлёт запрос |
 
-## 6. Критерии приёмки (для BE-178 / FE-058)
+Сервер, не только клиент: клиентский лимит обходится второй вкладкой, а блокирует Garmin аккаунт.
 
-- Два `fetch-activities` подряд < 300 с → второй `429` + `retryAfterSec`, **Garmin API не вызывается** (лог/метрика `rate_limited`).
-- Повторный fetch после импорта → `skippedDuplicate = fetched`, новых Draft нет.
-- `garminId` другого клиента не подхватывается (dedup по `(ClientId, GarminId)`).
-- Активити вне белого списка типов не импортируются.
-- PWA: тост показывает `imported/skipped`, ссылки `recordIds` открывают Draft.
-- Метрики `garmin_fetch_total{result}` видны в Grafana.
+## 6. Порядок работ (предложение для TL)
 
-## 7. Открытые вопросы
+| Шаг | Что | Зона | Зависит |
+|---|---|---|---|
+| 1 | Троттлинг `sync` 429 + метрики | BE-178 | — (независимо, можно сразу) |
+| 2 | Реальный клиент Personal API: обмен ключа → OAuth, загрузка порциями, сохранение соматики | BE-178 (расширить постановку: это не «маппинг», а интеграция) | 1 |
+| 3 | Окно §2 + фоновое задание `SyncJob` + `job` в `state` | BE-178 | 2 |
+| 4 | `GET /garmin/activities` (`imported`) + запись в `api-index.yaml` тем же PR | BE-178 | 3 |
+| 5 | Экран выбора (чекбоксы, ❤/🖤) + «Добавить» → `start-from-garmin`; ⌚ по FE-037; прогресс и 429 | FE-058 | 3, 4 |
+| 6 | `fetch-activities` → deprecated, убрать вызов | FE-058 + BE-178 | 5 |
+
+Сомнительно для BE (14:06 п.1): миграция Journal не нужна — `JournalReadModel.GarminId` уже есть (§0).
+
+## 7. Критерии приёмки
+
+- Свежий Connect → первый `sync` качает 365 дн (лог задания: `mode=initial`, `totalDays=365`), **порциями ≤ 30 дн**, с прогрессом.
+- Второй `sync` → `mode=incremental`, `from = LastSync − 1 дн`; повторной загрузки года нет.
+- Два `sync` < 300 с → второй `429` + `Retry-After`, Garmin не вызывается.
+- Кнопка ⌚ → список занятий с чекбоксами; ничего не добавлено, пока не отмечено; после «Добавить» — только отмеченные, дублей нет.
+- Занятие можно открыть и поправить до завершения (GA-02).
+- `git grep HttpClient -- 6-msa/BC-GarminGateway/src` → непусто (интеграция реально есть).
+
+## 8. Открытые вопросы
 
 | # | Кому | Вопрос |
 |---|---|---|
-| 1 | @EX | Автодобавление в Draft + дозаполнение — подтверждение (§3) |
-| 2 | @EX | Белый список типов активити в `SyncConfig.activities[]` — нужен ли |
-| 3 | @BE | Проверить dedup `StartFromGarmin` по `ClientId` (§5, возможная дыра) — отдельной строкой в BE-178 |
-| 4 | @DR | Канон: `LastFetchAt` как монотонное поле рядом с `LastSync` — ок, или вынести throttle в read-model |
+| 1 | @DR | `LastSyncStartedAt` в агрегате или в read-model (канон) |
+| 2 | @BE | Дедуп `StartFromGarmin` ищет `existing` по `GarminId` **без `ClientId`** (`JournalHandlers.cs:42`) — проверить в BE-178 |
+
+Продуктовые вопросы к владельцу **закрыты** (R1–R6 решены).
 
 ---
-*@AR, 2026-12-07. Проработка по TL 14:03 (9493890e).*
+*@AR, 2026-12-07. Ред. 2: по требованиям владельца (FE 14:55 71030219) и замечаниям BE (14:06 fb5d105d).*

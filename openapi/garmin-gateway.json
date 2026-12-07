@@ -98,11 +98,11 @@
         },
         "responses": {
           "200": {
-            "description": "ok",
+            "description": "ok — SyncJob (задание запущено; AR-168)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GarminConnectionState"
+                  "$ref": "#/components/schemas/SyncJob"
                 }
               }
             }
@@ -119,6 +119,24 @@
           },
           "401": {
             "description": "no-token"
+          },
+          "429": {
+            "description": "rate_limited — 1 запуск sync в 300 с на clientId (LastSyncStartedAt); порядок проверок: 429 → 400 → Garmin",
+            "headers": {
+              "Retry-After": {
+                "description": "секунд до следующей попытки",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarminApiError"
+                }
+              }
+            }
           },
           "502": {
             "description": "upstream-unavailable",
@@ -202,7 +220,9 @@
           {
             "bearerAuth": []
           }
-        ]
+        ],
+        "deprecated": true,
+        "summary": "Deprecated (AR-168): используйте POST /sync + GET /activities"
       }
     },
     "/api/v1/garmin/state": {
@@ -212,7 +232,7 @@
         ],
         "responses": {
           "200": {
-            "description": "ok",
+            "description": "ok — GarminConnectionState (+ job: SyncJob? — AR-168)",
             "content": {
               "application/json": {
                 "schema": {
@@ -289,8 +309,7 @@
       "SyncConfigDto": {
         "type": "object",
         "required": [
-          "metrics",
-          "windowDays"
+          "metrics"
         ],
         "properties": {
           "metrics": {
@@ -302,7 +321,7 @@
           "windowDays": {
             "type": "integer",
             "format": "int32",
-            "minimum": 1
+            "description": "AR-168: необязательное, принимается и игнорируется — окно считает сервер (первый синк = 365 дн, далее от LastSync). Удаляется после перевода клиента"
           }
         }
       },
@@ -345,6 +364,126 @@
           },
           "requiresReauth": {
             "type": "boolean"
+          },
+          "job": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SyncJob"
+              }
+            ],
+            "nullable": true,
+            "description": "AR-168: последнее/текущее задание синка"
+          }
+        }
+      },
+      "SyncJob": {
+        "type": "object",
+        "description": "BE-178 / AR-168: фоновое задание синхронизации; контракт 03-ddd/BC-GarminGateway/07-activities-contract.md §4.1",
+        "required": [
+          "jobId",
+          "status",
+          "mode",
+          "from",
+          "to",
+          "loadedDays",
+          "totalDays"
+        ],
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "initial",
+              "incremental"
+            ],
+            "description": "initial — первый синк (365 дн); incremental — от LastSync"
+          },
+          "from": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "to": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "loadedDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "Activities": {
+        "type": "object",
+        "description": "BE-178 / AR-168: занятия-кандидаты для выбора (04-query-api.md:11; GA-02)",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityItem"
+            }
+          }
+        }
+      },
+      "ActivityItem": {
+        "type": "object",
+        "required": [
+          "activityId",
+          "start",
+          "end",
+          "name",
+          "imported"
+        ],
+        "properties": {
+          "activityId": {
+            "type": "string",
+            "description": "внешний id занятия Garmin"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "тип активности Garmin (для подписи в списке, не фильтр)"
+          },
+          "hrAvg": {
+            "type": "number",
+            "format": "float",
+            "nullable": true
+          },
+          "imported": {
+            "type": "boolean",
+            "description": "уже добавлено в журнал (🖤); для ❤/🖤"
           }
         }
       },
