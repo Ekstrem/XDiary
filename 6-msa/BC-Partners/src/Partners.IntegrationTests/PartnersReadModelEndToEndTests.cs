@@ -67,7 +67,10 @@ public class PartnersReadModelEndToEndTests : IAsyncLifetime
         sc.AddEventBusInMemory();
         sc.AddDbContext<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>(
             o => o.UseNpgsql(cs, x => x.MigrationsAssembly("Partners.Storage").EnableRetryOnFailure()));
-        sc.AddEventStorePostgres<IPartners, IPartnerAnemicModel>(cs, null);
+        sc.AddEventStorePostgres<IPartners, IPartnerAnemicModel>(
+            cs,
+            configureOptions: null,
+            configureNpgsql: npgsql => npgsql.MigrationsAssembly("Partners.Storage").EnableRetryOnFailure());
         sc.AddScoped<IEventStoreRepository<IPartners, IPartnerAnemicModel>, PartnersEventSourcingRepository>();
         sc.AddScoped<IAnemicModelRepository<IPartners, IPartnerAnemicModel>, PartnersEventSourcingRepository>();
         sc.AddScoped<PartnersEventReplay>();
