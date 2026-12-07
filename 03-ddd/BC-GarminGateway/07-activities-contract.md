@@ -32,7 +32,7 @@
 [⌚] PWA ──POST /garmin/fetch-activities──▶ GarminGateway
                                              │ 1. throttle: LastFetchAt + MIN_INTERVAL (per clientId)
                                              │    чаще → 429 {retryAfterSec}
-                                             │ 2. token: TokenTtl / ReauthOnExpiry (06-connect-contract §3)
+                                             │ 2. credentials: TokenTtl / ReauthOnExpiry (06-connect-contract §3)
                                              │ 3. Garmin API: activities за WindowDays
                                              │ 4. маппинг → GarminActivity[] (§3)
                                              ▼
