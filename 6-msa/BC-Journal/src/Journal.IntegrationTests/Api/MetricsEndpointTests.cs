@@ -78,9 +78,16 @@ public sealed class MetricsEndpointTests : JournalApiTestBase
         }
 
         Assert.Contains("http_client_request_duration_seconds", body, StringComparison.Ordinal);
-        Assert.Contains("db_client_connections_usage", body, StringComparison.Ordinal);
-        Assert.Contains("db_client_commands_duration_seconds", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("pool_name=", body, StringComparison.Ordinal); // connection string/Password не должны попасть в лейблы
+        Assert.True(
+            body.Contains("db_client_connections_usage", StringComparison.Ordinal)
+            || body.Contains("db_client_connection_count", StringComparison.Ordinal),
+            "Npgsql pool metric not found");
+        Assert.True(
+            body.Contains("db_client_commands_duration_seconds", StringComparison.Ordinal)
+            || body.Contains("db_client_operation_duration_seconds", StringComparison.Ordinal),
+            "Npgsql command duration metric not found");
+        Assert.DoesNotContain("pool_name=", body, StringComparison.Ordinal); // Npgsql 8 connection string/Password
+        Assert.DoesNotContain("pool.name=", body, StringComparison.Ordinal); // Npgsql 10 semantic pool name
         Assert.Contains("eventbus_publish_total", body, StringComparison.Ordinal);
         Assert.Contains("eventbus_delivery_total", body, StringComparison.Ordinal);
         Assert.Contains("eventbus_delivery_lag_seconds", body, StringComparison.Ordinal);
