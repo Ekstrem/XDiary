@@ -39,7 +39,8 @@ public class SomaticSeriesEventBusProjectionTests
         var options = new DbContextOptionsBuilder<ReadDbContext>().UseNpgsql(cs, o => o.EnableRetryOnFailure()).Options;
         using (var migrate = new ReadDbContext(options)) migrate.Database.Migrate();
 
-        var res = Aggregate.CreateInstance(new AnemicModel()).RecordPoint("2026-11-19T10:00", 62, 45, Guid.NewGuid());
+        var command = CommandToAggregate.Commit(Guid.NewGuid(), "RecordPoint", "SomaticSeries", 1);
+        var res = Aggregate.CreateInstance(new AnemicModel()).RecordPoint("2026-11-19T10:00", 62, 45, Guid.NewGuid(), command);
         Assert.True(res.IsSuccess());
         var ev = res.Event!;
 

@@ -17,7 +17,8 @@ public class PortabilityStaleSkipTests
 
     private static IDomainEvent<Portability.Domain.IPortability> Event()
     {
-        var res = Aggregate.CreateInstance(new AnemicModel()).ExportRecords(new[] { "id,name", "1,РђРЅСЏ" }, Guid.NewGuid());
+        var command = CommandToAggregate.Commit(Guid.NewGuid(), "ExportRecords", "Portability", 1);
+        var res = Aggregate.CreateInstance(new AnemicModel()).ExportRecords(new[] { "id,name", "1,РђРЅСЏ" }, Guid.NewGuid(), command);
         Assert.True(res.IsSuccess());
         return res.Event!;
     }
@@ -45,7 +46,7 @@ public class PortabilityStaleSkipTests
     public async Task SmallerExistingVersion_SkipsStaleEvent()
     {
         var ev = Event();
-        var shouldSkip = ev.Version <= 5;
+        var shouldSkip = ev.Command.Version <= 5;
         var (handler, store) = Build(existingVersion: 5);
         await handler.HandleAsync(ev);
         Assert.Equal(shouldSkip, store.Upserted is null);

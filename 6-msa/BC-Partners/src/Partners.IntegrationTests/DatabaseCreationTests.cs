@@ -52,7 +52,10 @@ public sealed class DatabaseCreationTests : IAsyncLifetime
         var cs = PartnersTestDatabase.ConnectionStringFor(_databaseName);
         var services = new ServiceCollection();
         services.AddDbContext<EventStoreDbContext>(o => o.UseNpgsql(cs, x => x.MigrationsAssembly("Partners.Storage").EnableRetryOnFailure()));
-        services.AddEventStorePostgres<IPartners, IPartnerAnemicModel>(cs, null);
+        services.AddEventStorePostgres<IPartners, IPartnerAnemicModel>(
+            cs,
+            configureOptions: null,
+            configureNpgsql: npgsql => npgsql.MigrationsAssembly("Partners.Storage").EnableRetryOnFailure());
         services.AddReadStorePostgres<IPartners, PartnersReadModel, ReadDbContext>(cs, null);
         services.AddDbContext<OutboxDbContext>(o => o.UseNpgsql(cs, o => o.EnableRetryOnFailure()));
 

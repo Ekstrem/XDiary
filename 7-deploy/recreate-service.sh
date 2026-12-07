@@ -35,6 +35,10 @@ tag_of() {
   [ -f "$LOCK_FILE" ] || { echo ""; return; }
   awk -v s="$1" '!/^#/ && NF>=2 && $1==s {print $2; exit}' "$LOCK_FILE"
 }
+dig_of() {
+  [ -f "$LOCK_FILE" ] || { echo ""; return; }
+  awk -v s="$1" '!/^#/ && NF>=2 && $1==s {for (i=3;i<=NF;i++) if ($i ~ /^digest=/) {sub(/^digest=/,"",$i); print $i; exit}}' "$LOCK_FILE"
+}
 DEPLOY_DIR="${DEPLOY_DIR:-/opt/xdiary/7-deploy}"
 # DO-111: строка запуска из deploy.sh содержит ${DB_PASSWORD}; значение берём из secrets/.env,
 # иначе при пересоздании одного сервиса переменная окажется пустой и сервис упадёт с 28P01.
@@ -70,14 +74,23 @@ if [ "$(id -u)" -ne 0 ]; then
   if [ "$__ps_rc" != "0" ]; then
     die "не могу определить podman-режим: podman ps вернул rc=$__ps_rc (${__ps_out:0:120}) — не выбираю store вслепую"
   fi
-  # @TE 08:58 + @TL 08:59: `xdiary-pg` может быть ЖИВ, но Exited в момент рестарта БД — и тогда
-  # `podman ps` (без -a) его не покажет, и мы тихо уйдём в rootful НА ПРОДЕ. Надёжнее: ЛЮБОЙ
-  # xdiary-контейнер в rootless-store (в любом состоянии) = rootless-среда. На rootful-dev
-  # rootless-store пуст по определению.
-  if printf '%s\n' "$__ps_out" | grep -q '^xdiary-'; then
-    PODMAN_SUDO=""          # есть xdiary-контейнер(ы) в rootless — sudo не нужен
+  # BE 01:31 (02.12): «ЛЮБОЙ xdiary-* в rootless = rootless-среда» самоподдерживается:
+  # один промах (recreate 22:16 на rootful-dev создал api-gateway в rootless-store) —
+  # и все следующие детекты навсегда rootless. ЯКОРЬ — стековая БД `xdiary-pg`
+  # (деплоится один раз, рядом со стеком, бродячих копий не создаёт). `ps -a` (не ps):
+  # Exited в момент рестарта БД не вводит в заблуждение (@TE 08:58). Неоднозначность
+  # (якорь в ОБОИХ store) — громкий отказ, не выбор вслепую (DO-153).
+  __pg_rl=$(printf '%s\n' "$__ps_out" | grep -cx 'xdiary-pg')
+  __pg_rf=$(sudo -n podman ps -a --format '{{.Names}}' 2>/dev/null | grep -cx 'xdiary-pg')
+  if [ "$__pg_rl" -ge 1 ] && [ "$__pg_rf" -ge 1 ]; then
+    die "якорь xdiary-pg есть в ОБОИХ store (rootless=$__pg_rl, rootful=$__pg_rf) — стек расщеплён, не выбираю вслепую; сними бродячую копию"
+  fi
+  if [ "$__pg_rl" -ge 1 ]; then
+    PODMAN_SUDO=""          # стек живёт в rootless — sudo не нужен
+  elif [ "$__pg_rf" -ge 1 ]; then
+    PODMAN_SUDO="sudo -n"   # стек в root-store — среда root
   else
-    PODMAN_SUDO="sudo -n"   # rootless пусто (проверено, не ошибка) — среда root
+    die "якорь xdiary-pg не найден ни в rootless, ни в rootful — стек отсутствует; recreate бессмысленен"
   fi
   say "podman-режим: ${PODMAN_SUDO:-rootless (без sudo)}"
 fi
@@ -321,6 +334,8 @@ ADD_HOSTS="$(gen_expected)"
     exit 4
   fi
   echo "TAG=$lock_tag"
+  lock_digest="$(dig_of "$SVC" 2>/dev/null || true)"
+  echo "DIGEST=$lock_digest"
   # DO-152: префикс команды — из выбранного режима, а не из deploy.sh (см. strip выше).
   # rootless → `podman run`, rootful → `sudo -n podman run` — один store с readiness.
   sed "s|^podman run|${PODMAN_SUDO:+${PODMAN_SUDO} }podman run|" "$BODY"

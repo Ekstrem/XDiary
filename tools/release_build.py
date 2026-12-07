@@ -72,7 +72,22 @@ def build(rows, sha, registry='ghcr.io', owner='ekstrem', dry_run=False, only=No
         m = re.search(r'dotnet (?:restore|publish)\s+(\S+\.csproj)', df_text)
         ctx = path.split('/')[0] if (m and '/' in m.group(1)) else path
         print('::group::build %s -> %s (context=%s)' % (svc, tag, ctx))
-        r = subprocess.run(['docker', 'build', '-f', df, '-t', tag, ctx])
+        # BE-163: ProjectReference может ВЫХОДИТЬ из контекста папки (ApiGateway ->
+        # ..\Shared\XDiary.Contracts): docker build с контекстом папки не видит Shared ->
+        # CS0246 'XDiary' not found (Release 46735768325). Если csproj ссылается наружу —
+        # расширяем контекст до корня группы (6-msa), где Shared лежит рядом с BC.
+        csproj_rel = m.group(1) if m else ''
+        csproj_path = os.path.join(path, csproj_rel.replace('/', os.sep)) if csproj_rel else ''
+        if csproj_path and os.path.exists(csproj_path):
+            csrc = open(csproj_path, encoding='utf-8', errors='replace').read()
+            if re.search(r'ProjectReference Include="\.\.[\\/]', csrc):
+                ctx = path.split('/')[0]
+        full_sha = subprocess.run(['git', 'rev-parse', 'HEAD'], capture_output=True, text=True).stdout.strip()
+        # BE-163: SOURCE_REVISION_ID -> AssemblyInformationalVersion 1.0.0+<sha>
+        # (в контексте 6-msa нет .git — SourceLink sha не увидит, передаём сборкой)
+        r = subprocess.run(['docker', 'build', '-f', df,
+                            '--build-arg', 'SOURCE_REVISION_ID=' + full_sha,
+                            '-t', tag, ctx])
         if r.returncode != 0:
             print('::error::%s: сборка упала' % svc)
             return None

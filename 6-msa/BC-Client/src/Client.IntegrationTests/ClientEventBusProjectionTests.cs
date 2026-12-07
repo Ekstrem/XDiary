@@ -37,7 +37,7 @@ public class ClientEventBusProjectionTests
         var options = new DbContextOptionsBuilder<ReadDbContext>().UseNpgsql(cs, o => o.EnableRetryOnFailure()).Options;
         using (var migrate = new ReadDbContext(options)) migrate.Database.Migrate();
 
-        var res = Aggregate.CreateInstance(new AnemicModel()).Register(Phone, "123456");
+        var res = Aggregate.CreateInstance(new AnemicModel()).Register(Phone, "123456", AggregateTestCommands.Create("Register"));
         Assert.True(res.IsSuccess());
         var ev = res.Event!;
 

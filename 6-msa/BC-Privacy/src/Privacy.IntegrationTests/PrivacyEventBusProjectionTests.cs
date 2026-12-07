@@ -39,7 +39,8 @@ public class PrivacyEventBusProjectionTests
         var options = new DbContextOptionsBuilder<ReadDbContext>().UseNpgsql(cs, o => o.EnableRetryOnFailure()).Options;
         using (var migrate = new ReadDbContext(options)) migrate.Database.Migrate();
 
-        var res = Aggregate.CreateInstance(new AnemicModel()).SetPin(Guid.NewGuid(), "salt-1", "hash-1", 100_000);
+        var command = CommandToAggregate.Commit(Guid.NewGuid(), "SetPin", "Privacy", 1);
+        var res = Aggregate.CreateInstance(new AnemicModel()).SetPin(Guid.NewGuid(), "salt-1", "hash-1", 100_000, command);
         Assert.True(res.IsSuccess());
         var ev = res.Event!;
 

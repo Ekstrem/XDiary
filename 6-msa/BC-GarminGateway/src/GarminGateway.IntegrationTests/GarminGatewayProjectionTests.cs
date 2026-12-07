@@ -17,8 +17,8 @@ public class GarminGatewayProjectionTests
     private static (GarminGateway.Domain.Abstraction.IGarminGatewayAnemicModel Model, Guid ClientId) FullModel()
     {
         var clientId = Guid.NewGuid();
-        var a = Aggregate.CreateInstance(new AnemicModel()).Connect(clientId, new Credentials("key-1", "token-1", "2026-12-31"));
-        var b = Aggregate.CreateInstance(a.Model()).Sync(new SyncConfig(new[] { "hr", "steps" }, 7));
+        var a = Aggregate.CreateInstance(new AnemicModel()).Connect(clientId, new Credentials("key-1", "token-1", "2026-12-31"), global::AggregateTestCommand.Create("Connect"));
+        var b = Aggregate.CreateInstance(a.Model()).Sync(new SyncConfig(new[] { "hr", "steps" }, 7), global::AggregateTestCommand.Create("Sync"));
         return (b.Model(), clientId);
     }
 

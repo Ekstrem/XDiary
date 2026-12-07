@@ -25,8 +25,8 @@ public class ClientCoverageTests
     [Fact]
     public void ReissueOtp_WhenRegistered_ShouldReplaceOtp()
     {
-        var registered = Aggregate.CreateInstance(new AnemicModel()).Register("+79000000000", "123456");
-        var result = Aggregate.CreateInstance(registered.Model()).ReissueOtp("654321");
+        var registered = Aggregate.CreateInstance(new AnemicModel()).Register("+79000000000", "123456", AggregateTestCommands.Create("Register"));
+        var result = Aggregate.CreateInstance(registered.Model()).ReissueOtp("654321", AggregateTestCommands.Create("ReissueOtp"));
         Assert.Equal(DomainOperationResultEnum.Success, result.Result);
         Assert.Equal("654321", result.Model().OtpCode);
     }

@@ -36,9 +36,10 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Partners.Application.Commands.RegisterPartnerCommand>());
 if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("CommandDb"))) throw new InvalidOperationException("ConnectionStrings:CommandDb не задан");
 if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("ReadDb"))) throw new InvalidOperationException("ConnectionStrings:ReadDb не задан");
-// BE-075 (порядок важен, НЕ менять): AddDbContext с MigrationsAssembly обязан идти ДО AddEventStorePostgres.
-builder.Services.AddDbContext<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>(o => o.UseNpgsql(builder.Configuration.GetConnectionString("CommandDb"), x => x.MigrationsAssembly("Partners.Storage").EnableRetryOnFailure()));
-builder.Services.AddEventStorePostgres<IPartners, IPartnerAnemicModel>(builder.Configuration.GetConnectionString("CommandDb") ?? "", null);
+builder.Services.AddEventStorePostgres<IPartners, IPartnerAnemicModel>(
+    builder.Configuration.GetConnectionString("CommandDb") ?? "",
+    configureOptions: null,
+    configureNpgsql: npgsql => npgsql.MigrationsAssembly("Partners.Storage").EnableRetryOnFailure());
 builder.Services.AddScoped<IEventStoreRepository<IPartners, IPartnerAnemicModel>, PartnersEventSourcingRepository>();
 // BE-130: регистрируем реальный реплей и как IAnemicModelRepository — иначе AggregateProvider
 // берёт библиотечный FullEventSourcingRepository.GetById (TODO → пустой список), реконструкция всегда
@@ -47,6 +48,8 @@ builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.IAn
 builder.Services.AddScoped<PartnersEventReplay>();
 // BE-149 (CommandRepository.Postgres 0.3.0): доменный rehydrator Full ES — без него DI падает явно.
 builder.Services.AddScoped<IEventStreamRehydrator<IPartners, IPartnerAnemicModel>, PartnersEventRehydrator>();
+builder.Services.AddScoped<IEventProjector, Partners.Api.Events.PartnerEventProjector>();
+builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository.IRebuildService<IPartners>, DigiTFactory.Libraries.CommandRepository.Postgres.Repositories.EventStoreRebuildService<IPartners>>();
 builder.Services.AddEventBusInMemory();
 // BE-082: связь Partners → Journal (partners_directory).
 builder.Services.AddHttpClient();
@@ -64,7 +67,10 @@ builder.Services.AddSingleton<Microsoft.EntityFrameworkCore.DbContextOptions>(sp
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IActorProvider, HttpActorProvider>();
 builder.Services.AddHealthChecks().AddCheck<DbHealthCheck>("postgres");
+// ADR-037 (BE-164): метрики OpenTelemetry → /metrics (Prometheus), одна регистрация на BC; service_name = имя сервиса в lock.
+builder.Services.AddXdiaryMetrics("partners", XDiary.Contracts.Versioning.BuildInfo.Read(typeof(Program).Assembly).Version);
 var app = builder.Build();
+app.UseXdiaryRequestErrors();
 
 using (var scope = app.Services.CreateScope())
 {
@@ -82,6 +88,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health").AllowAnonymous();
+// ADR-035 (BE-163): GET /version — {version, commit, builtAt, digest}.
+app.MapXdiaryVersion(typeof(Program).Assembly);
+app.MapXdiaryMetrics();
 app.Run();
 
 public partial class Program { }

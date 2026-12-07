@@ -58,7 +58,7 @@ public class PartnerEventHandlerTests
     public void Handle_PersistsEvent_And_MaterializesReadModel()
     {
         var clientId = Guid.NewGuid();
-        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId);
+        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId, AggregateTestCommands.Create("Register"));
         Assert.Equal(DomainOperationResultEnum.Success, reg.Result);
 
         var store = new FakeStore();
@@ -78,8 +78,8 @@ public class PartnerEventHandlerTests
     public void Handle_RemoveEvent_MaterializesSoftDeletedReadModel()
     {
         var clientId = Guid.NewGuid();
-        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId);
-        var removed = Aggregate.CreateInstance(reg.Model()).Remove();
+        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId, AggregateTestCommands.Create("Register"));
+        var removed = Aggregate.CreateInstance(reg.Model()).Remove(AggregateTestCommands.Create("Remove"));
 
         var store = new FakeStore();
         var readStore = new FakeReadStore();
@@ -98,8 +98,8 @@ public class PartnerEventHandlerTests
     public void Handle_Remove_LegacyMsTimestampVersion_IsNotDropped()
     {
         var clientId = Guid.NewGuid();
-        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId);
-        var removed = Aggregate.CreateInstance(reg.Model()).Remove();
+        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId, AggregateTestCommands.Create("Register"));
+        var removed = Aggregate.CreateInstance(reg.Model()).Remove(AggregateTestCommands.Create("Remove"));
 
         var store = new FakeStore();
         var readStore = new FakeReadStore();
@@ -124,8 +124,8 @@ public class PartnerEventHandlerTests
     public void Handle_ProfileFirst_DoesNotWipeName()
     {
         var clientId = Guid.NewGuid();
-        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId);
-        var profile = Aggregate.CreateInstance(reg.Model()).UpdateProfile("photo.jpg", "male", "note");
+        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId, AggregateTestCommands.Create("Register"));
+        var profile = Aggregate.CreateInstance(reg.Model()).UpdateProfile("photo.jpg", "male", "note", AggregateTestCommands.Create("UpdateProfile"));
         Assert.Equal(DomainOperationResultEnum.Success, profile.Result);
 
         var store = new FakeStore { Events = new List<IPartnerAnemicModel> { reg.Model() } }; // предыдущее состояние в event store
@@ -152,8 +152,8 @@ public class PartnerEventHandlerTests
     public void Handle_ProfileFirst_NoPreviousState_DoesNotPublishEmptyName()
     {
         var clientId = Guid.NewGuid();
-        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId);
-        var profile = Aggregate.CreateInstance(reg.Model()).UpdateProfile("photo.jpg", "male", "note");
+        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId, AggregateTestCommands.Create("Register"));
+        var profile = Aggregate.CreateInstance(reg.Model()).UpdateProfile("photo.jpg", "male", "note", AggregateTestCommands.Create("UpdateProfile"));
 
         var store = new FakeStore { Events = new List<IPartnerAnemicModel>() }; // пересобирать нечего
         var readStore = new FakeReadStore();
@@ -164,5 +164,21 @@ public class PartnerEventHandlerTests
 
         Assert.Null(readStore.Upserted);       // полноты нет — строку не материализуем
         Assert.Equal(0, publisher.Published);  // и пустое имя НЕ ушло в Journal
+    }
+
+    // rebuild/QG707: read store восстанавливается, внешняя публикация Partner → Journal не повторяется.
+    [Fact]
+    public void Handle_WhenRebuildSuppressesOutbound_ShouldUpsertWithoutPublishing()
+    {
+        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", Guid.NewGuid(), AggregateTestCommands.Create("Register"));
+        var store = new FakeStore();
+        var readStore = new FakeReadStore();
+        var publisher = new FakePublisher();
+        var handler = new PartnerEventHandler(store, readStore, new FakeRead(), publisher, store, suppressOutbound: true);
+
+        handler.HandleAsync(reg.Event!).GetAwaiter().GetResult();
+
+        Assert.NotNull(readStore.Upserted);
+        Assert.Equal(0, publisher.Published);
     }
 }

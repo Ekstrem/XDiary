@@ -18,4 +18,22 @@
     <WarningsAsErrors>$(WarningsAsErrors);NU1603</WarningsAsErrors>
   </PropertyGroup>
 
+  <!-- ADR-035 (единая SemVer релиза; BE-163): метаданные сборки для GET /version.
+       Version — на уровне BC (в <X>.Api.csproj), не здесь: общая версия на все BC противоречила бы
+       «версия микросервиса». Здесь — только то, что одинаково для всех:
+       • SourceRevisionId → InformationalVersion получает вид «1.0.0+<sha>» (SDK делает это сам,
+         когда свойство задано: SourceLink в контексте Docker-сборки .git не видит, поэтому sha
+         передаётся -p:SourceRevisionId= через ARG SOURCE_REVISION_ID в Dockerfile);
+       • buildTimestamp → AssemblyMetadata("buildTimestamp") — время сборки UTC. Не детерминирует
+         сборку побайтно (каждая сборка отличается метаданными) — принято: образы всё равно
+         пересобираются, а идентичностью служит digest (ADR-027/035), не хеш сборки. -->
+  <PropertyGroup>
+    <IncludeSourceRevisionInInformationalVersion>true</IncludeSourceRevisionInInformationalVersion>
+    <XdiaryBuildTimestamp>$([System.DateTime]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ"))</XdiaryBuildTimestamp>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <AssemblyMetadata Include="buildTimestamp" Value="$(XdiaryBuildTimestamp)" />
+  </ItemGroup>
+
 </Project>

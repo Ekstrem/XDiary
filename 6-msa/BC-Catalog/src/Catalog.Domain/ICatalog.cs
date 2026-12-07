@@ -7,12 +7,3 @@ namespace Catalog.Domain;
 /// Единственный агрегат контекста — CatalogItem (профиль партнёра).
 /// </summary>
 public interface ICatalog : IBoundedContext { }
-
-/// <summary>
-/// Описание ограниченного контекста партнёров.
-/// </summary>
-public class CatalogBoundedContextDescription : IBoundedContextDescription
-{
-    public string ContextName => "Catalog";
-    public int MicroserviceVersion => 1;
-}

@@ -1,3 +1,4 @@
+using DigiTFactory.Libraries.SeedWorks.Events;
 using XDiary.Contracts;
 using SomaticSeries.Api.Events;
 using DigiTFactory.Libraries.CommandRepository.Postgres.Entities;
@@ -16,8 +17,10 @@ public class SomaticSeriesBusAdapterVersionTests
     public async Task TwoCommands_WhenSavedTwice_ShouldProduceDistinctVersions()
     {
         var id = Guid.NewGuid();
-        var r1 = Aggregate.CreateInstance(new AnemicModel { Id = id }).RecordPoint("2026-10-29T21:03", 72, 85, Guid.NewGuid());
-        var r2 = Aggregate.CreateInstance(r1.Model()).RecordPoint("2026-10-29T21:03", 72, 85, Guid.NewGuid());
+        var command1 = CommandToAggregate.Commit(Guid.NewGuid(), "RecordPoint", "SomaticSeries", 1);
+        var command2 = CommandToAggregate.Commit(Guid.NewGuid(), "RecordPoint", "SomaticSeries", 2);
+        var r1 = Aggregate.CreateInstance(new AnemicModel { Id = id, Version = 0 }).RecordPoint("2026-10-29T21:03", 72, 85, Guid.NewGuid(), command1);
+        var r2 = Aggregate.CreateInstance(r1.Model()).RecordPoint("2026-10-29T21:03", 72, 85, Guid.NewGuid(), command2);
 
         var store = new CountingStore();
         var sc = new ServiceCollection();
@@ -29,6 +32,8 @@ public class SomaticSeriesBusAdapterVersionTests
         await handler.HandleAsync(r2.Event);
 
         Assert.Equal(2, store.Saved.Count);
+        Assert.Equal(command1.Version, r1.Model().Version);
+        Assert.Equal(command2.Version, r2.Model().Version);
         Assert.Equal(r1.Event.Command.Version, store.Saved[0].Version);
         Assert.Equal(r2.Event.Command.Version, store.Saved[1].Version);
         Assert.True(store.Saved[1].Version > store.Saved[0].Version);

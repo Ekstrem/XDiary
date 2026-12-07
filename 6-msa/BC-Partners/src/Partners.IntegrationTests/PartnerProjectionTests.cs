@@ -14,7 +14,7 @@ public class PartnerProjectionTests
     {
         var clientId = Guid.NewGuid();
         // Команда: регистрация партнёра с именем + привязкой клиента.
-        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId);
+        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", clientId, AggregateTestCommands.Create("Register"));
         Assert.Equal(DomainOperationResultEnum.Success, reg.Result);
 
         // Проекция: событие → read model.

@@ -19,21 +19,31 @@ public sealed class BusAdapter : IObserver<AggregateResult<IPortability, ICsvDoc
 
     public void OnNext(AggregateResult<IPortability, ICsvDocumentAnemicModel> result)
     {
-        if (!result.IsSuccess())
+        if (result is not IPublishableAggregateResult<IPortability, ICsvDocumentAnemicModel> publishable)
         {
-            _completion.Succeed();
+            _completion.Succeed(); // Exception: события нет — команда не должна зависнуть
             return;
         }
         try
         {
-            _ = _bus.PublishAsync(result.Event).ContinueWith(t =>
+            DependencyMetrics.EventPublishStarted(publishable.Event);
+            _ = _bus.PublishAsync(publishable.Event).ContinueWith(t =>
             {
-                if (t.IsFaulted) _completion.Fail(t.Exception!.GetBaseException());
-                else _completion.Succeed();
+                if (t.IsFaulted)
+                {
+                    DependencyMetrics.EventPublishFailed(publishable.Event);
+                    _completion.Fail(t.Exception!.GetBaseException());
+                }
+                else
+                {
+                    DependencyMetrics.EventPublished(publishable.Event);
+                    _completion.Succeed();
+                }
             }, TaskContinuationOptions.ExecuteSynchronously);
         }
         catch (Exception error)
         {
+            DependencyMetrics.EventPublishFailed(publishable.Event);
             _completion.Fail(error);
         }
     }

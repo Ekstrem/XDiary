@@ -19,21 +19,31 @@ public sealed class BusAdapter : IObserver<AggregateResult<IPartners, IPartnerAn
 
     public void OnNext(AggregateResult<IPartners, IPartnerAnemicModel> result)
     {
-        if (!result.IsSuccess())
+        if (result is not IPublishableAggregateResult<IPartners, IPartnerAnemicModel> publishable)
         {
             _completion.Succeed();
             return;
         }
         try
         {
-            _ = _bus.PublishAsync(result.Event).ContinueWith(t =>
+            DependencyMetrics.EventPublishStarted(publishable.Event);
+            _ = _bus.PublishAsync(publishable.Event).ContinueWith(t =>
             {
-                if (t.IsFaulted) _completion.Fail(t.Exception!.GetBaseException());
-                else _completion.Succeed();
+                if (t.IsFaulted)
+                {
+                    DependencyMetrics.EventPublishFailed(publishable.Event);
+                    _completion.Fail(t.Exception!.GetBaseException());
+                }
+                else
+                {
+                    DependencyMetrics.EventPublished(publishable.Event);
+                    _completion.Succeed();
+                }
             }, TaskContinuationOptions.ExecuteSynchronously);
         }
         catch (Exception error)
         {
+            DependencyMetrics.EventPublishFailed(publishable.Event);
             _completion.Fail(error);
         }
     }

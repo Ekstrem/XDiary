@@ -1,0 +1,43 @@
+namespace Client.Api.Events;
+
+using DigiTFactory.Libraries.CommandRepository.Postgres.Entities;
+using DigiTFactory.Libraries.CommandRepository.Postgres.Repositories;
+using DigiTFactory.Libraries.SeedWorks.Definition;
+using DigiTFactory.Libraries.SeedWorks.Events;
+using DigiTFactory.Libraries.SeedWorks.Result;
+using DigiTFactory.Libraries.SeedWorks.Serialization;
+using Client.Domain;
+using Microsoft.Extensions.DependencyInjection;
+using XDiary.Contracts;
+
+/// <summary>Применяет сохранённое событие через существующий projection handler при rebuild.</summary>
+public sealed class ClientEventProjector : IEventProjector
+{
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IValueObjectSerializer _serializer;
+
+    public ClientEventProjector(IServiceScopeFactory scopeFactory)
+    {
+        _scopeFactory = scopeFactory;
+        _serializer = ValueObjectSerializerFactory.CreateDefault();
+    }
+
+    public async Task ProjectAsync(DomainEventEntry entry, CancellationToken ct = default)
+    {
+        var vos = _serializer.DeserializeWithLegacy(entry.ChangedValueObjectsJson);
+        if (vos is null || vos.Count == 0) return;
+
+        using var scope = _scopeFactory.CreateScope();
+        var handler = scope.ServiceProvider.GetRequiredService<ClientEventHandler>();
+        var command = CommandToAggregate.Commit(entry.CorrelationToken, entry.CommandName, entry.SubjectName, entry.Version);
+        var domainEvent = new DomainEvent<IClients>(
+            entry.Id,
+            entry.Version - 1,
+            command,
+            vos.ToDictionary(kvp => kvp.Key, kvp => kvp.Value),
+            BoundedContext<IClients>.GetInfo(),
+            DomainOperationResultEnum.Success,
+            string.Empty);
+        await handler.HandleAsync(domainEvent);
+    }
+}

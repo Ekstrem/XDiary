@@ -15,8 +15,8 @@ public class PartnerRemoveProjectionTests
     [Fact]
     public void RemoveEvent_HasDeletedAt_InDiff()
     {
-        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", Guid.NewGuid());
-        var removed = Aggregate.CreateInstance(reg.Model()).Remove();
+        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", Guid.NewGuid(), AggregateTestCommands.Create("Register"));
+        var removed = Aggregate.CreateInstance(reg.Model()).Remove(AggregateTestCommands.Create("Remove"));
         Assert.True(removed.IsSuccess());
 
         var vos = removed.Event!.ChangedValueObjects!;
@@ -33,8 +33,8 @@ public class PartnerRemoveProjectionTests
     [Fact]
     public void RemoveDiff_RoundTrips_DeletedAt_ThroughConverter()
     {
-        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", Guid.NewGuid());
-        var removed = Aggregate.CreateInstance(reg.Model()).Remove();
+        var reg = Aggregate.CreateInstance(new AnemicModel()).Register("Алиса", Guid.NewGuid(), AggregateTestCommands.Create("Register"));
+        var removed = Aggregate.CreateInstance(reg.Model()).Remove(AggregateTestCommands.Create("Remove"));
         var vos = removed.Event!.ChangedValueObjects!;
 
         var serializer = ValueObjectSerializerFactory.CreateDefault();

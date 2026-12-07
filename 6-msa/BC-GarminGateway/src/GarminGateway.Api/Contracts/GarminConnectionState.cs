@@ -45,7 +45,7 @@ public sealed record GarminConnectionState
     private static bool HasCredentials(string apiKey)
         => !string.IsNullOrWhiteSpace(apiKey);
 
-    private static string? NullIfEmpty(string value)
+    private static string? NullIfEmpty(string? value)
         => string.IsNullOrWhiteSpace(value) ? null : value;
 
     private static bool IsExpired(string? value)
@@ -55,6 +55,3 @@ public sealed record GarminConnectionState
         return expiry <= DateTimeOffset.UtcNow;
     }
 }
-
-/// <summary>Машиночитаемая ошибка без внутренних ответов Garmin, stack trace и секретов.</summary>
-public sealed record GarminApiError(string Code, string Message);

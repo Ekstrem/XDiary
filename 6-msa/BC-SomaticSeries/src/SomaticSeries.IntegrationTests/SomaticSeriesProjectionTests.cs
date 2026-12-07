@@ -1,3 +1,4 @@
+using DigiTFactory.Libraries.SeedWorks.Events;
 using SomaticSeries.Api.Events;
 using SomaticSeries.Domain.Implementation;
 using SomaticSeries.InternalContracts;
@@ -18,7 +19,8 @@ public class SomaticSeriesProjectionTests
     public void ApplyVos_Maps_EveryFieldFromGetValueObjects()
     {
         var clientId = Guid.NewGuid();
-        var res = Aggregate.CreateInstance(new AnemicModel()).RecordPoint("2026-11-19T10:00", 62, 45, clientId);
+        var command = CommandToAggregate.Commit(Guid.NewGuid(), "RecordPoint", "SomaticSeries", 1);
+        var res = Aggregate.CreateInstance(new AnemicModel()).RecordPoint("2026-11-19T10:00", 62, 45, clientId, command);
         var m = res.Model();
         var read = new SomaticSeriesReadModel { Id = m.Id };
 

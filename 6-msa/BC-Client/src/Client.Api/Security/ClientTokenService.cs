@@ -4,8 +4,6 @@ using System.Security.Claims;
 using Microsoft.IdentityModel.Tokens;
 using XDiary.Contracts;
 
-public sealed record ClientTokenResponse(string AccessToken, string RefreshToken, DateTime ExpiresAt);
-
 public sealed class ClientTokenService
 {
     private readonly string _key;

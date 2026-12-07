@@ -26,13 +26,17 @@ builder.Services.AddControllers();
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Catalog.Application.Commands.AddCatalogItemCommand>());
-builder.Services.AddDbContext<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>(o => o.UseNpgsql(builder.Configuration.GetConnectionString("CommandDb"), x => x.MigrationsAssembly("Catalog.Storage").EnableRetryOnFailure()));
-builder.Services.AddEventStorePostgres<ICatalog, ICatalogAnemicModel>(builder.Configuration.GetConnectionString("CommandDb") ?? "", null);
+builder.Services.AddEventStorePostgres<ICatalog, ICatalogAnemicModel>(
+    builder.Configuration.GetConnectionString("CommandDb") ?? "",
+    configureOptions: null,
+    configureNpgsql: npgsql => npgsql.MigrationsAssembly("Catalog.Storage").EnableRetryOnFailure());
 builder.Services.AddScoped<IEventStoreRepository<ICatalog, ICatalogAnemicModel>, CatalogEventSourcingRepository>();
 builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.IAnemicModelRepository<ICatalog, ICatalogAnemicModel>, CatalogEventSourcingRepository>();
 builder.Services.AddScoped<CatalogEventReplay>();
 // BE-149 (CommandRepository.Postgres 0.3.0): доменный rehydrator Full ES — без него DI падает явно.
 builder.Services.AddScoped<IEventStreamRehydrator<ICatalog, ICatalogAnemicModel>, CatalogEventRehydrator>();
+builder.Services.AddScoped<IEventProjector, Catalog.Api.Events.CatalogEventProjector>();
+builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository.IRebuildService<ICatalog>, DigiTFactory.Libraries.CommandRepository.Postgres.Repositories.EventStoreRebuildService<ICatalog>>();
 builder.Services.AddEventBusInMemory();
 builder.Services.AddReadStorePostgres<ICatalog, CatalogReadModel, ReadDbContext>(builder.Configuration.GetConnectionString("ReadDb") ?? "", null);
 // BE-133: DbContextOptions ПОСЛЕ store-регистраций (порядок как в Journal) — иначе Autofac падает (как client).
@@ -44,7 +48,10 @@ builder.Services.AddHostedService<Catalog.Api.Events.CatalogEventConsumer>();
 builder.Services.AddSingleton<Catalog.Api.Events.CatalogEventHandler>();
 builder.Services.AddSingleton<Catalog.Api.Events.CatalogEventStoreHandler>();
 builder.Services.AddHealthChecks().AddCheck<DbHealthCheck>("postgres");
+// ADR-037 (BE-164): метрики OpenTelemetry → /metrics (Prometheus), одна регистрация на BC; service_name = имя сервиса в lock.
+builder.Services.AddXdiaryMetrics("catalog", XDiary.Contracts.Versioning.BuildInfo.Read(typeof(Program).Assembly).Version);
 var app = builder.Build();
+app.UseXdiaryRequestErrors();
 
 using (var scope = app.Services.CreateScope())
 {
@@ -57,4 +64,9 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
 app.MapHealthChecks("/health").AllowAnonymous();
+// ADR-035 (BE-163): GET /version — {version, commit, builtAt, digest}.
+app.MapXdiaryVersion(typeof(Program).Assembly);
+app.MapXdiaryMetrics();
 app.Run();
+
+public partial class Program { }

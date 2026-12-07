@@ -2,6 +2,7 @@ using DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository;
 using Journal.Domain;
 using Journal.IntegrationTests.Api;
 using Journal.IntegrationTests.Infrastructure;
+using Journal.InternalContracts;
 using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
@@ -28,7 +29,8 @@ public sealed class RebuildProjectionTests : JournalApiTestBase
         (await c.CompleteAsync(second)).EnsureOk("second/complete");
         (await c.DeleteAsync(second)).EnsureOk("second/delete");
 
-        Assert.True(await Fixture.WaitForAsync(async () => (await Fixture.AllRecordsAsync()).Count == 2));
+        // BE-161: ждём свои записи, а не «ровно 2 в хранилище» — набор общий на fixture, чужие записи не должны ломать тест
+        Assert.True(await Fixture.WaitForAsync(async () => Own(await Fixture.AllRecordsAsync(), first, second).Count == 2));
         await Fixture.ClearReadStoreAsync();
         Assert.Empty(await Fixture.AllRecordsAsync());
 
@@ -36,12 +38,14 @@ public sealed class RebuildProjectionTests : JournalApiTestBase
         var rebuild = scope.ServiceProvider.GetRequiredService<IRebuildService<IJournal>>();
         await rebuild.RebuildAsync();
 
-        var restored = await Fixture.AllRecordsAsync();
-        Assert.Equal(2, restored.Count);
+        var restored = Own(await Fixture.AllRecordsAsync(), first, second);
         Assert.Contains(restored, r => r.Id == first && r.Place == "Rebuild дом");
         Assert.Contains(restored, r => r.Id == second && r.Deleted);
         var defaults = await Fixture.ReadDefaultsAsync(c.ClientId);
         Assert.NotNull(defaults);
         Assert.Contains("Rebuild дом", defaults!.Places);
     }
+
+    private static IReadOnlyList<JournalReadModel> Own(IReadOnlyList<JournalReadModel> all, params Guid[] ids)
+        => all.Where(r => ids.Contains(r.Id)).ToList();
 }

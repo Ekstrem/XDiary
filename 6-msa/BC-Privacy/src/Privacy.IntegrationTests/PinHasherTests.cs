@@ -1,5 +1,5 @@
 using Xunit;
-using Privacy.Application.Security;
+using Privacy.Domain.Security;
 
 /// <summary>TE-005: PBKDF2-SHA256 PIN (хеш+соль, без plaintext) — юнит PinHasher у провайдера.</summary>
 public class PinHasherTests

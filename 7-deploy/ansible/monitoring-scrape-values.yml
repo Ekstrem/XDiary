@@ -1,0 +1,96 @@
+# Values для helm upgrade kube-prometheus-stack (monitoring, версия чарта 66.3.1) —
+# скрейп BC по аннотациям пода (ADR-037 §4; BE-164: /metrics у всех BC, AllowAnonymous).
+# Применение на k3s-server:
+#   sudo KUBECONFIG=/etc/rancher/k3s/k3s.yaml helm upgrade monitoring \
+#     prometheus-community/kube-prometheus-stack --namespace monitoring \
+#     --reuse-values --version 66.3.1 -f monitoring-scrape-values.yml
+# BE-164 20:52 п.3: экспортер 1.9.0-beta.2 не отдаёт target_info — идентичность сервиса
+# даёт relabel service=<app.kubernetes.io/name> (имя совпадает с именем в images.lock).
+prometheus:
+  prometheusSpec:
+    additionalScrapeConfigs:
+      - job_name: xdiary-annotated
+        honor_labels: true
+        scrape_interval: 30s
+        kubernetes_sd_configs:
+          - role: pod
+            namespaces:
+              names: [xdiary-pilot, default]
+        relabel_configs:
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_scrape]
+            action: keep
+            regex: "true"
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_path]
+            action: replace
+            target_label: __metrics_path__
+            regex: (.+)
+          - source_labels: [__meta_kubernetes_pod_annotation_prometheus_io_port, __meta_kubernetes_pod_ip]
+            action: replace
+            regex: (.+);((([0-9]+?)+\.)+([0-9]{1,3}))
+            target_label: __address__
+            replacement: $2:$1
+          - source_labels: [__meta_kubernetes_namespace]
+            target_label: namespace
+          - source_labels: [__meta_kubernetes_pod_name]
+            target_label: pod
+          - source_labels: [__meta_kubernetes_pod_label_app_kubernetes_io_name]
+            target_label: service
+      - job_name: blackbox-xdiary
+        metrics_path: /probe
+        params:
+          module: [http_2xx]
+        static_configs:
+          - targets:
+              - https://xdiary-vps1.taile0b6ee.ts.net/health
+              - https://xdiary-vps1.taile0b6ee.ts.net/api/v1/journal/recent
+              - https://xdiary-vps1.taile0b6ee.ts.net/api/v1/garmin/state
+              - https://xdiary-vps2.taile0b6ee.ts.net/health
+              - http://journal.xdiary-pilot.svc.cluster.local:8080/health
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __param_target
+          - source_labels: [__param_target]
+            target_label: instance
+          - target_label: __address__
+            replacement: blackbox-exporter.xdiary-pilot.svc.cluster.local:9115
+      - job_name: blackbox-xdiary-200
+        metrics_path: /probe
+        params:
+          module: [http_200]
+        static_configs:
+          - targets:
+              - https://ekstrem.github.io/XDiary/
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __param_target
+          - source_labels: [__param_target]
+            target_label: instance
+          - target_label: __address__
+            replacement: blackbox-exporter.xdiary-pilot.svc.cluster.local:9115
+      # ================= VPN-мониторинг (peer-DO lead-агент, 02.12.2026) =================
+      - job_name: node-router
+        scrape_interval: 30s
+        static_configs:
+          - targets: [10.10.0.1:9100]
+            labels: {host: gl-mt6000, env: vpn, role: router}
+      - job_name: node-vpn
+        scrape_interval: 30s
+        static_configs:
+          - targets: [10.10.30.10:9201]
+            labels: {host: ru-vps, env: vpn, role: entry}
+          - targets: [10.10.30.10:9202]
+            labels: {host: nl-vps-relay, env: vpn, role: exit}
+          - targets: [10.10.30.10:9203]
+            labels: {host: nl-vps, env: vpn, role: backup}
+      - job_name: blackbox-torrents
+        metrics_path: /probe
+        params:
+          module: [tcp_connect]
+        static_configs:
+          - targets: [10.10.0.1:10808]
+            labels: {name: torrent-socks}
+        relabel_configs:
+          - source_labels: [__address__]
+            target_label: __param_target
+          - target_label: __address__
+            replacement: blackbox-exporter.xdiary-pilot.svc.cluster.local:9115

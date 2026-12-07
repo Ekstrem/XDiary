@@ -36,7 +36,7 @@ public class GarminGatewayEventBusProjectionTests
         var options = new DbContextOptionsBuilder<ReadDbContext>().UseNpgsql(cs, o => o.EnableRetryOnFailure()).Options;
         using (var migrate = new ReadDbContext(options)) migrate.Database.Migrate();
 
-        var res = Aggregate.CreateInstance(new AnemicModel()).Connect(Guid.NewGuid(), new Credentials("key-1", "token-1", "2026-12-31"));
+        var res = Aggregate.CreateInstance(new AnemicModel()).Connect(Guid.NewGuid(), new Credentials("key-1", "token-1", "2026-12-31"), global::AggregateTestCommand.Create("Connect"));
         Assert.True(res.IsSuccess());
         var ev = res.Event!;
 

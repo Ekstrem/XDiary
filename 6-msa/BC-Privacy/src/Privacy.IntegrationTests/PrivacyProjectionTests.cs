@@ -2,6 +2,7 @@ using Privacy.Api.Events;
 using Privacy.Domain.Implementation;
 using Privacy.InternalContracts;
 using DigiTFactory.Libraries.SeedWorks.Result;
+using DigiTFactory.Libraries.SeedWorks.Events;
 using DigiTFactory.Libraries.SeedWorks.TacticalPatterns;
 using XDiary.Contracts;
 using Xunit;
@@ -17,8 +18,10 @@ public class PrivacyProjectionTests
     private static (Privacy.Domain.Abstraction.IPinCredentialAnemicModel Model, Guid ClientId) FullModel()
     {
         var clientId = Guid.NewGuid();
-        var a = Aggregate.CreateInstance(new AnemicModel()).SetPin(clientId, "salt-1", "hash-1", 100_000);
-        var b = Aggregate.CreateInstance(a.Model()).Lock();
+        var setCommand = CommandToAggregate.Commit(Guid.NewGuid(), "SetPin", "Privacy", 1);
+        var lockCommand = CommandToAggregate.Commit(Guid.NewGuid(), "Lock", "Privacy", 2);
+        var a = Aggregate.CreateInstance(new AnemicModel()).SetPin(clientId, "salt-1", "hash-1", 100_000, setCommand);
+        var b = Aggregate.CreateInstance(a.Model()).Lock(lockCommand);
         return (b.Model(), clientId);
     }
 
@@ -31,6 +34,7 @@ public class PrivacyProjectionTests
         PrivacyProjection.ApplyVos(read, m.GetValueObjects());
 
         Assert.Equal(clientId, read.ClientId);
+        Assert.Equal("pin", read.SourceId);
         Assert.Equal("salt-1", read.Salt);
         Assert.Equal("hash-1", read.Hash);
         Assert.Equal(100_000, read.Iterations);

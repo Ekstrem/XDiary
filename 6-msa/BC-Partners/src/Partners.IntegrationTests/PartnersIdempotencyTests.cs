@@ -13,7 +13,7 @@ public class PartnersIdempotencyTests
     public void Register_PreservesProvidedId()
     {
         var id = Guid.NewGuid();
-        var r = Aggregate.CreateInstance(new AnemicModel { Id = id }).Register("partner", Guid.NewGuid());
+        var r = Aggregate.CreateInstance(new AnemicModel { Id = id }).Register("partner", Guid.NewGuid(), AggregateTestCommands.Create("Register"));
         Assert.Equal(id, r.Model().Id);
     }
 
@@ -21,8 +21,8 @@ public class PartnersIdempotencyTests
     public void Register_TwoSameIds_ShareAggregateIdentity()
     {
         var id = Guid.NewGuid();
-        var a = Aggregate.CreateInstance(new AnemicModel { Id = id }).Register("partner", Guid.NewGuid());
-        var b = Aggregate.CreateInstance(new AnemicModel { Id = id }).Register("partner", Guid.NewGuid());
+        var a = Aggregate.CreateInstance(new AnemicModel { Id = id }).Register("partner", Guid.NewGuid(), AggregateTestCommands.Create("Register"));
+        var b = Aggregate.CreateInstance(new AnemicModel { Id = id }).Register("partner", Guid.NewGuid(), AggregateTestCommands.Create("Register"));
         Assert.Equal(a.Model().Id, b.Model().Id);
     }
 }

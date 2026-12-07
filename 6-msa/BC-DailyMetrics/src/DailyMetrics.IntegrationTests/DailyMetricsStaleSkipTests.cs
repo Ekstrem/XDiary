@@ -15,9 +15,9 @@ public class DailyMetricsStaleSkipTests
 {
     private const long LegacyMs = 1_795_000_000_000L;
 
-    private static IDomainEvent<DailyMetrics.Domain.IDailyMetrics> Event()
+    private static IDomainEvent<DailyMetrics.Domain.IDailyMetrics> Event(long version)
     {
-        var res = Aggregate.CreateInstance(new AnemicModel()).RecordStress("2026-11-19", 7, Guid.NewGuid());
+        var res = Aggregate.CreateInstance(new AnemicModel()).RecordStress("2026-11-19", 7, Guid.NewGuid(), global::AggregateTestCommand.Create("RecordStress", version));
         Assert.True(res.IsSuccess());
         return res.Event!;
     }
@@ -33,22 +33,21 @@ public class DailyMetricsStaleSkipTests
     }
 
     [Fact]
-    public async Task LegacyMsVersion_DoesNotSwallowEvent()
+    public async Task LegacyMsVersion_WhenIncomingVersionIsLow_ShouldNotSwallowEvent()
     {
         var (handler, store) = Build(LegacyMs);
-        await handler.HandleAsync(Event());
+        await handler.HandleAsync(Event(version: 1));
         Assert.NotNull(store.Upserted);
         Assert.Equal(7, store.Upserted!.Stress);
     }
 
     [Fact]
-    public async Task SmallerExistingVersion_SkipsStaleEvent()
+    public async Task ExistingVersion_WhenSameCommandVersion_ShouldSkipDuplicate()
     {
-        var ev = Event();
-        var shouldSkip = ev.Version <= 5;
+        var ev = Event(version: 5);
         var (handler, store) = Build(existingVersion: 5);
         await handler.HandleAsync(ev);
-        Assert.Equal(shouldSkip, store.Upserted is null);
+        Assert.Null(store.Upserted);
     }
 
     private sealed class FakeReadStore : IReadModelStore<DailyMetrics.Domain.IDailyMetrics, DailyMetricsReadModel>

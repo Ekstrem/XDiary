@@ -11,8 +11,26 @@
 </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="DigiTFactory.Libraries.SeedWorks" Version="0.9.5" />
+    <PackageReference Include="DigiTFactory.Libraries.SeedWorks" Version="0.10.2" />
     <PackageReference Include="Swashbuckle.AspNetCore" Version="6.5.0" />
 </ItemGroup>
+  <!-- ADR-037 / BE-164: метрики OpenTelemetry → /metrics (Prometheus-экспортер), одна регистрация на BC
+       (helper AddXdiaryMetrics/MapXdiaryMetrics в Observability). Версии сверены с nuget.org flatcontainer
+       2026-12-01 (правило 1 навыка edm-net). Линия 1.9.0 выбрана по зависимости, не по «последней»: OTel 1.10+
+       тянет Microsoft.Extensions.* 9.x/10.x, а 1.21.0 — 11.0.0, что даёт NU1605 (downgrade) рядом с пакетами
+       DigiTFactory.Libraries (M.E.* 8.0.x); 1.9.0 зависит ровно от M.E.* 8.0.0. SDK, Extensions.Hosting и
+       инструментации AspNetCore/Http/Runtime — stable 1.9.0; Exporter.Prometheus.AspNetCore стабильной версии
+       НЕ ИМЕЕТ (только beta) — пин 1.9.0-beta.2 (OTel >= 1.9.0 < 2.0, net8.0), без плавающей версии.
+       Осознанное решение: одна библиотека с ADR-014 (вторая — prometheus-net — была бы вторым источником).
+       Instrumentation.Process (rc) не берём: CPU/RSS/GC даёт Runtime. -->
+  <ItemGroup>
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting" Version="1.9.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore" Version="1.9.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Http" Version="1.9.0" />
+    <PackageReference Include="OpenTelemetry.Instrumentation.Runtime" Version="1.9.0" />
+    <!-- BE-169: Npgsql 8.0.6 уже создаёт MetricsReporter/Meter("Npgsql"); Npgsql.OpenTelemetry 8.0.6 содержит только tracing,
+         поэтому metrics подключаются напрямую AddMeter("Npgsql") без повышения мажорной версии Npgsql. -->
+    <PackageReference Include="OpenTelemetry.Exporter.Prometheus.AspNetCore" Version="1.9.0-beta.2" />
+  </ItemGroup>
 
 </Project>

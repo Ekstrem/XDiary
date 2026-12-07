@@ -36,7 +36,7 @@ public class AppleHealthGatewayEventBusProjectionTests
         var options = new DbContextOptionsBuilder<ReadDbContext>().UseNpgsql(cs, o => o.EnableRetryOnFailure()).Options;
         using (var migrate = new ReadDbContext(options)) migrate.Database.Migrate();
 
-        var res = Aggregate.CreateInstance(new AnemicModel()).Configure(Guid.NewGuid(), new[] { "steps", "hr" });
+        var res = Aggregate.CreateInstance(new AnemicModel()).Configure(Guid.NewGuid(), new[] { "steps", "hr" }, global::AggregateTestCommand.Create("Configure"));
         Assert.True(res.IsSuccess());
         var ev = res.Event!;
 

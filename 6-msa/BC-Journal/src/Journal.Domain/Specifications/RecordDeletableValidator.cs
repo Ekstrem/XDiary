@@ -6,7 +6,7 @@ using Journal.Domain;
 using Journal.Domain.Abstraction;
 
 /// <summary>Канвас §3: Delete применим только к завершённой записи (Recorded).</summary>
-public sealed class RecordDeletableValidator : IBusinessOperationAssertion<IJournal, IJournalAnemicModel>
+public sealed class RecordDeletableValidator : IBusinessOperationValidator<IJournal, IJournalAnemicModel>
 {
     public bool IsSatisfiedBy(BusinessOperationData<IJournal, IJournalAnemicModel> obj)
         => obj.Aggregate.State == RecordState.Recorded;

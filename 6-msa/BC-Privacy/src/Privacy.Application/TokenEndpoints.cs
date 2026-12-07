@@ -5,6 +5,7 @@ using DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Repository;
 using MediatR;
 using Privacy.Application;
 using Privacy.Application.Security;
+using Privacy.Domain.Security;
 using Privacy.Domain;
 using Privacy.Domain.Abstraction;
 using Privacy.InternalContracts;

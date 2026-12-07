@@ -30,7 +30,7 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 8.0.x
+        dotnet-version: 10.0.x
 
     - name: Restore dependencies
       run: dotnet restore ApiGateway.csproj
@@ -46,7 +46,7 @@ jobs:
         set -uo pipefail
         fail=0
         found=0
-        for p in 6-msa/ApiGateway.Tests/*.csproj 6-msa/ApiGateway.Tests/*/*.csproj; do
+        for p in ../ApiGateway.Tests/*.csproj ../ApiGateway.Tests/*/*.csproj; do
           [ -e "$p" ] || continue
           found=1
           echo "=== $p ==="
@@ -93,7 +93,8 @@ jobs:
     - name: Build and push Docker image (Single profile)
       uses: docker/build-push-action@v6
       with:
-        context: 6-msa/ApiGateway
+        context: 6-msa
+        file: 6-msa/ApiGateway/Dockerfile
         push: true
         tags: ${{ steps.meta.outputs.tags }}
         labels: ${{ steps.meta.outputs.labels }}

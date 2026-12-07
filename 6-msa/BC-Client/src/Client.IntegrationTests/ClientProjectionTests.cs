@@ -19,9 +19,9 @@ public class ClientProjectionTests
 
     private static (Client.Domain.Abstraction.IClientAnemicModel Model, string DisplayName) FullModel()
     {
-        var reg = Aggregate.CreateInstance(new AnemicModel()).Register(Phone, "123456");
-        var ver = Aggregate.CreateInstance(reg.Model()).VerifyOtp("123456");
-        var upd = Aggregate.CreateInstance(ver.Model()).UpdateProfile("Маша", "female", "http://photo");
+        var reg = Aggregate.CreateInstance(new AnemicModel()).Register(Phone, "123456", AggregateTestCommands.Create("Register"));
+        var ver = Aggregate.CreateInstance(reg.Model()).VerifyOtp("123456", AggregateTestCommands.Create("VerifyOtp"));
+        var upd = Aggregate.CreateInstance(ver.Model()).UpdateProfile("Маша", "female", "http://photo", AggregateTestCommands.Create("UpdateProfile"));
         return (upd.Model(), "Маша");
     }
 
