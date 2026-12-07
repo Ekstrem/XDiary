@@ -461,12 +461,13 @@ operations:
       required: []
       note: "тела нет"
     response:
-      type: GarminConnectionState
-      always: [connected, sourceId, tokenExpiry, metrics, windowDays, lastSync, requiresReauth]
-      note: "400 — not_connected | token_expired; 502 — upstream_unavailable; тело ошибки GarminApiError"
+      type: GarminFetchResult
+      always: [fetched, imported, skippedDuplicate, recordIds, windowDays, lastSyncAt]
+      note: "BE-178: реальный импорт активити за WindowDays → Journal.StartFromGarmin (dedup по (ClientId, GarminId)). Контракт 03-ddd/BC-GarminGateway/07-activities-contract.md. 400 — not_connected | token_expired; 429 — rate_limited (+Retry-After); 502 — upstream_unavailable; тело ошибки GarminApiError"
     auth: jwt
-    codes: {200: "ok — GarminConnectionState", 400: "not_connected | token_expired — GarminApiError", 401: "no-token — edm-canon §25", 502: "upstream_unavailable — GarminApiError"}
-    codes_status: target (AR-163, реализация BE-142)
+    rate_limit: "не чаще 1 раза в 300 с на clientId (LastFetchAt, монотонно); порядок проверок: 429 → 400 → Garmin — лимитер раньше обращения наружу (защита токена, владелец 2026-12-07)"
+    codes: {200: "ok — GarminFetchResult", 400: "not_connected | token_expired — GarminApiError", 401: "no-token — edm-canon §25", 429: "rate_limited — GarminApiError{code,message,retryAfterSec} + Retry-After", 502: "upstream_unavailable — GarminApiError"}
+    codes_status: target (AR-168, реализация BE-178)
   - bc: GarminGateway
     method: GET
     path: "/api/v1/garmin/state"

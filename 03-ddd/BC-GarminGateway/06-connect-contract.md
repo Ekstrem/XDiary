@@ -29,7 +29,7 @@
 
 ## 2. Единый ответ о состоянии — `GarminConnectionState`
 
-`Connect` при успехе, `Sync`, `FetchActivities` и `GET /api/v1/garmin/state` возвращают **один и тот же** DTO:
+`Connect` при успехе, `Sync` и `GET /api/v1/garmin/state` возвращают **один и тот же** DTO (`FetchActivities` с BE-178 — свой `GarminFetchResult`, см. `07-activities-contract.md`):
 
 | Поле | Тип | Смысл |
 |---|---|---|
@@ -53,7 +53,7 @@
 
 - `metrics` — массив строк; `windowDays` — положительное целое;
 - успешный `200` означает, что конфигурация принята и синхронизация через серверный прокси выполнена/обновила `lastSync`;
-- `POST /fetch-activities` использует сохранённые credentials тем же скоупом владельца; тела нет.
+- `POST /fetch-activities` использует сохранённые credentials тем же скоупом владельца; тела нет. **С BE-178 возвращает `GarminFetchResult` (не `GarminConnectionState`) и `429 rate_limited` — контракт импорта занятий и троттлинга: `07-activities-contract.md`.**
 
 ## 4. Коды и машиночитаемые ошибки
 

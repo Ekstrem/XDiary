@@ -35,6 +35,7 @@
 | `Credentials` | `ICredentials` (VO) | 1 | **да** | `Link`, `RefreshToken` | **секрет**: хранится только на сервере, в логи и события не попадает (§6 AGENTS) | ADR-021 |
 | `SyncConfig` | `ISyncConfig` (VO) | 1 | да | `Configure` | период/типы данных для синхронизации | US-008 |
 | `LastSync` | string (timestamp) | 0..1 | нет | `Sync` | монотонно; используется как курсор «с чего продолжать», поэтому откат назад ломает инкремент | US-008 |
+| `LastFetchAt` | string (timestamp) | 0..1 | нет | `FetchActivities` (BE-178) | монотонно; **троттлинг**: `FetchAt − предыдущий LastFetchAt ≥ MIN_INTERVAL (300 с)`, иначе `RateLimited` → 429 без обращения к Garmin (защита токена, владелец 07.12). Контракт: `07-activities-contract.md` §4 | BE-178 |
 
 **2.2.2. Расхождения:** `Credentials` лежит в **состоянии агрегата**, то есть попадает в аnemic-модель и потенциально
 в события/снапшоты. Требование §6 (секрет не в событиях) выполняется только дисциплиной: в модели нет отдельного
@@ -81,7 +82,7 @@ RequiresReauth → [Connect с новыми credentials] → Configured
 |---|---|
 | `Connect` | `GarminConnected` |
 | `Sync` | `GarminSynced` |
-| `FetchActivities` | `GarminActivitiesFetched` |
+| `FetchActivities` | `GarminActivitiesFetched{fetched, imported, skippedDuplicate}` — после реального импорта (BE-178): активити за `WindowDays` → `Journal.StartFromGarmin` по HTTP (dedup по `(ClientId, GarminId)` на стороне Journal). До BE-178 событие фиктивно: занятий нет, обновляется только `LastSync` (факт `GarminGatewayHandlers.cs:57-75`). Контракт: `07-activities-contract.md` |
 
 ## 8. Throughput
 - Пакетная загрузка (тысячи точек за синк), редкие вызовы.
