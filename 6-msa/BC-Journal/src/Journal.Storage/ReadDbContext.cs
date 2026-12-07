@@ -15,6 +15,9 @@ public sealed class ReadDbContext : DbContext
         {
             e.ToTable("journal_read");
             e.HasKey(x => x.Id);
+            // BE-178 шаг 0: dedup StartFromGarmin и query-time imported идут по паре (ClientId, GarminId) —
+            // без индекса это скан всей journal_read (в main индексов не было).
+            e.HasIndex(x => new { x.ClientId, x.GarminId }).HasDatabaseName("IX_journal_read_garmin_id");
             e.Property(x => x.Partners).HasConversion(StringList());
             e.Property(x => x.PartnersNames).HasConversion(StringList());
             e.Property(x => x.Positions).HasConversion(StringList());
