@@ -17,7 +17,7 @@ namespace GarminGateway.Storage.Migrations.ReadStore
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "8.0.11")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -41,9 +41,6 @@ namespace GarminGateway.Storage.Migrations.ReadStore
 
                     b.Property<string>("Metrics")
                         .IsRequired()
-                        .HasColumnType("text");
-
-                    b.Property<string>("OauthToken")
                         .HasColumnType("text");
 
                     b.Property<string>("SourceId")

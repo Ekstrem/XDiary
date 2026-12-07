@@ -36,9 +36,10 @@ builder.Services.AddSwaggerGen();
 builder.Services.AddMediatR(cfg => cfg.RegisterServicesFromAssemblyContaining<Partners.Application.Commands.RegisterPartnerCommand>());
 if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("CommandDb"))) throw new InvalidOperationException("ConnectionStrings:CommandDb не задан");
 if (string.IsNullOrWhiteSpace(builder.Configuration.GetConnectionString("ReadDb"))) throw new InvalidOperationException("ConnectionStrings:ReadDb не задан");
-// BE-075 (порядок важен, НЕ менять): AddDbContext с MigrationsAssembly обязан идти ДО AddEventStorePostgres.
-builder.Services.AddDbContext<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>(o => o.UseNpgsql(builder.Configuration.GetConnectionString("CommandDb"), x => x.MigrationsAssembly("Partners.Storage").EnableRetryOnFailure()));
-builder.Services.AddEventStorePostgres<IPartners, IPartnerAnemicModel>(builder.Configuration.GetConnectionString("CommandDb") ?? "", null);
+builder.Services.AddEventStorePostgres<IPartners, IPartnerAnemicModel>(
+    builder.Configuration.GetConnectionString("CommandDb") ?? "",
+    configureOptions: null,
+    configureNpgsql: npgsql => npgsql.MigrationsAssembly("Partners.Storage").EnableRetryOnFailure());
 builder.Services.AddScoped<IEventStoreRepository<IPartners, IPartnerAnemicModel>, PartnersEventSourcingRepository>();
 // BE-130: регистрируем реальный реплей и как IAnemicModelRepository — иначе AggregateProvider
 // берёт библиотечный FullEventSourcingRepository.GetById (TODO → пустой список), реконструкция всегда
