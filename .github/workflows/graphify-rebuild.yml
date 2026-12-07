@@ -1,0 +1,77 @@
+name: Graphify Rebuild
+
+# DO-164 (запрос @LM 2026-12-07): пересборка графа кода на мерже в 6-msa.
+# Граф используется агентами @AR/@BE/@DR через MCP (AGENTS.md §5).
+# Команда по спеке @LM: `graphify update 6-msa --force` (supersede `graphify build`
+# из закрытого PR #3804). Результат — паттерн бот-PR (как lock-sync): ветка + PR,
+# граф попадает в main мержем.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '6-msa/**/*.cs'
+      - '6-msa/**/*.csproj'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: graphify-rebuild
+  cancel-in-progress: true
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install graphify
+        run: npm install -g @graphify/cli
+
+      - name: "Update code graph (спека @LM: graphify update 6-msa --force)"
+        run: graphify update 6-msa --force
+
+      - name: Check for changes
+        id: changes
+        run: |
+          if [ ! -d 6-msa/graphify-out ]; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "graphify-out не создан — нечего везти (проверить установку graphify)"
+            exit 0
+          fi
+          git add 6-msa/graphify-out
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Push branch and open PR
+        if: steps.changes.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "graphify-bot"
+          git config user.email "graphify-bot@users.noreply.github.com"
+          branch="graphify-rebuild-${{ github.run_id }}"
+          git checkout -b "$branch"
+          git commit -m "bot: graph rebuild для ${{ github.sha }}" -- 6-msa/graphify-out
+          git push origin "HEAD:$branch"
+          # закрыть предыдущие открытые граф-PR (оставляем только свежий)
+          for old in $(gh pr list --state open --limit 20 --search "graph rebuild in:title" --json number --jq '.[].number'); do
+            gh pr close "$old" --comment "суперседирован свежим граф-PR"
+          done
+          gh pr create --base main --head "$branch" \
+            --title "bot: graph rebuild (${GITHUB_SHA:0:9})" \
+            --body "Автоматическая пересборка графа кода 6-msa (DO-164, graphify update --force). Мержить после беглого взгляда на diff graph.json."
+          echo "Graph PR создан: ветка $branch"
