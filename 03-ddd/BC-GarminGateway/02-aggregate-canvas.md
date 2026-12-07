@@ -47,14 +47,14 @@
 | Что | `operationId` |
 |---|---|
 | запись (команда) | `GarminGateway.Connect` |
-| запись (команда) | `GarminGateway.FetchActivities` |
+| запись (команда, deprecated) | `GarminGateway.FetchActivities` — снимается после перевода клиента (FE-058) |
 | запись (команда) | `GarminGateway.Sync` |
 | чтение | `GarminGateway.State` |
 
 ## 3. State Transitions
 ```
 (нет) → [Connect] → Configured
-Configured → [Sync] → Configured (обновляет LastSync)
+Configured → [Sync] → Configured (запускает задание; LastSync обновляется по его завершении)
 Configured → [истёк токен / отказ Garmin auth] → RequiresReauth
 RequiresReauth → [Connect с новыми credentials] → Configured
 ```
@@ -63,19 +63,20 @@ RequiresReauth → [Connect с новыми credentials] → Configured
 | Инвариант | Описание |
 |---|---|
 | SingleSourcePerClient | один экземпляр на (клиент, источник) — у каждого клиента свой Garmin-токен |
-| TokenTtl | `tokenExpiry` проверяется на каждом Sync/FetchActivities; истёкший токен не используется, авто-refresh нет |
+| TokenTtl | `tokenExpiry` проверяется на каждом Sync; истёкший токен не используется, авто-refresh нет |
+| **SyncThrottle** (AR-168) | `now − LastSyncStartedAt ≥ 300 с`, иначе `RateLimited` → `429` без обращения к Garmin; проверяется **до** TokenTtl |
+| LastSyncMonotonic | `LastSync` — курсор инкремента: пуст → окно 365 дн, иначе `[LastSync − 1 дн, now]`; меняется только по завершении задания |
 
 ## 5. Corrective Policies
 | Политика | Триггер | Действие |
 |---|---|---|
-| ReauthOnExpiry | токен истёк или Garmin отклонил credentials | `requiresReauth=true`; Sync/FetchActivities → `400 token_expired`; UI просит новый токен и повторяет Connect |
+| ReauthOnExpiry | токен истёк или Garmin отклонил credentials | `requiresReauth=true`; Sync → `400 token_expired`; UI просит новый токен и повторяет Connect |
 
 ## 6. Handled Commands (именованные методы)
 | Метод | Входные VO |
 |---|---|
 | `Connect(credentials)` | Credentials |
 | `Sync(config)` | SyncConfig |
-| `FetchActivities()` | — |
 
 ## 7. Created Events (каждый метод → событие)
 | Метод | Событие |
@@ -89,3 +90,6 @@ RequiresReauth → [Connect с новыми credentials] → Configured
 
 ## 9. Size
 - Один агрегат на источник. Снапшоты не нужны.
+
+## 11. Ревизия AR-168 (2026-12-07)
+Сверка с кодом по `edm-net` — `08-model-drift-review.md`. Агрегат остаётся агрегатом **настроек подключения**: загружаемые данные (соматика, занятия-кандидаты) и задания синка не входят в `AnemicModel` — они живут в Read Store и в `SyncJob` (канон — вопрос @DR, `08-model-drift-review.md` §4).
