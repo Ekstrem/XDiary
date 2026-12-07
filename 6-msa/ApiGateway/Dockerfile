@@ -1,14 +1,14 @@
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS base
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS base
 WORKDIR /app
 EXPOSE 8080
 
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
-# DO-125 / BE-163: контекст сборки — КОРЕНЬ группы (`6-msa`), как у BC-*: с BE-163 ApiGateway ссылается на
-# ..\Shared\XDiary.Contracts (GET /version, /metrics), которого в контексте папки нет — Release 46735768325:
-# CS0246 'XDiary' not found. С расширением контекста до `6-msa` (tools/release_build.py, b3ec3aaed) пути в COPY
-# стали корневыми. Восстановление — слоями ради кэша: только то, что нужно restore, потом весь контекст.
+# DO-125 / BE-163: РєРѕРЅС‚РµРєСЃС‚ СЃР±РѕСЂРєРё вЂ” РљРћР Р•РќР¬ РіСЂСѓРїРїС‹ (`6-msa`), РєР°Рє Сѓ BC-*: СЃ BE-163 ApiGateway СЃСЃС‹Р»Р°РµС‚СЃСЏ РЅР°
+# ..\Shared\XDiary.Contracts (GET /version, /metrics), РєРѕС‚РѕСЂРѕРіРѕ РІ РєРѕРЅС‚РµРєСЃС‚Рµ РїР°РїРєРё РЅРµС‚ вЂ” Release 46735768325:
+# CS0246 'XDiary' not found. РЎ СЂР°СЃС€РёСЂРµРЅРёРµРј РєРѕРЅС‚РµРєСЃС‚Р° РґРѕ `6-msa` (tools/release_build.py, b3ec3aaed) РїСѓС‚Рё РІ COPY
+# СЃС‚Р°Р»Рё РєРѕСЂРЅРµРІС‹РјРё. Р’РѕСЃСЃС‚Р°РЅРѕРІР»РµРЅРёРµ вЂ” СЃР»РѕСЏРјРё СЂР°РґРё РєСЌС€Р°: С‚РѕР»СЊРєРѕ С‚Рѕ, С‡С‚Рѕ РЅСѓР¶РЅРѕ restore, РїРѕС‚РѕРј РІРµСЃСЊ РєРѕРЅС‚РµРєСЃС‚.
 COPY Directory.Build.props ./
 COPY ApiGateway/nuget.config ApiGateway/
 COPY ApiGateway/ApiGateway.csproj ApiGateway/
