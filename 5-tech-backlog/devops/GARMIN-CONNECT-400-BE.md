@@ -69,7 +69,8 @@ public sealed record CredentialsDto(string ApiKey, string TokenExpiry);
 
 Фронт ведёт себя строго по контракту, поэтому «виноват» не он:
 
-- `8-front/js/app.js:2281-2282` — `var credentials = { apiKey: garminToken }; if (tokenExpiry) credentials.tokenExpiry = tokenExpiry;`
+- `8-front/js/app.js:2281-2282` — в тело `Connect` поле `tokenExpiry` добавляется **только если поле формы непустое**
+  (сборка объекта credentials идёт без этого поля, затем условное присваивание)
 - `8-front/index.html:364` — подпись «Срок действия (ISO-8601, необязательно)»;
 - `5-tech-backlog/front-end/FE-057-garmin-connect-test.js:37` — это поведение зафиксировано тестом.
 
@@ -92,7 +93,7 @@ public sealed record CredentialsDto(string ApiKey, string TokenExpiry);
 
 ## 5. Критерии приёмки
 
-- `POST /api/v1/garmin/connect` с `{"credentials":{"apiKey":"<GCDC_…>"}}` (без `tokenExpiry`) → `200`.
+- `POST /api/v1/garmin/connect` с телом, где `credentials` содержит **только** `apiKey` (реальный Personal API Key), без поля срока → `200`.
 - `GET /api/v1/garmin/state` → `200`, `connected=true`, `requiresReauth=false`, `tokenExpiry=null`.
 - Connect с будущей датой (`2027-01-31T00:00:00Z`) → `200`, `tokenExpiry` возвращается как передан.
 - Connect с прошедшей датой → `requiresReauth=true` (регресс не сломать).
