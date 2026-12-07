@@ -146,11 +146,11 @@
         ],
         "responses": {
           "200": {
-            "description": "ok",
+            "description": "ok — GarminFetchResult (AR-168 / BE-178: реальный импорт занятий)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GarminConnectionState"
+                  "$ref": "#/components/schemas/GarminFetchResult"
                 }
               }
             }
@@ -167,6 +167,24 @@
           },
           "401": {
             "description": "no-token"
+          },
+          "429": {
+            "description": "rate_limited — не чаще 1 раза в 300 с на clientId (LastFetchAt); порядок проверок: 429 → 400 → Garmin",
+            "headers": {
+              "Retry-After": {
+                "description": "секунд до следующей попытки",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarminApiError"
+                }
+              }
+            }
           },
           "502": {
             "description": "upstream-unavailable",
@@ -327,6 +345,58 @@
           },
           "requiresReauth": {
             "type": "boolean"
+          }
+        }
+      },
+      "GarminFetchResult": {
+        "type": "object",
+        "description": "BE-178 / AR-168: результат импорта занятий; контракт 03-ddd/BC-GarminGateway/07-activities-contract.md §2.1",
+        "required": [
+          "fetched",
+          "imported",
+          "skippedDuplicate",
+          "recordIds",
+          "windowDays",
+          "lastSyncAt"
+        ],
+        "properties": {
+          "fetched": {
+            "type": "integer",
+            "format": "int32",
+            "description": "сколько активити вернул Garmin за окно"
+          },
+          "imported": {
+            "type": "integer",
+            "format": "int32",
+            "description": "создано новых Draft-записей журнала"
+          },
+          "skippedDuplicate": {
+            "type": "integer",
+            "format": "int32",
+            "description": "уже были (тот же garminId в рамках клиента)"
+          },
+          "recordIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "id созданных/найденных записей — для перехода «открыть занятие»"
+          },
+          "windowDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastSyncAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "retryAfterSec": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true,
+            "description": "только в 429"
           }
         }
       },
