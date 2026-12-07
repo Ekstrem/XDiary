@@ -214,14 +214,18 @@ jobs:
             __sha="${{ github.sha }}"
             __repo="${{ github.repository }}"
             # DO-163 (2026-12-07, факт с VPS-1): raw.githubusercontent.com и api.github.com с RU-VPS
-            # отваливаются (curl 000ERR за 28 с), при этом github.com/codeload/ghcr живы. Сначала raw
-            # (дёшево, один файл), при сбое — тарбол codeload (8.5 МБ ~16 с, распаковка по wildcards).
+            # отваливаются (curl 000ERR), github.com/codeload/ghcr живы, НО codeload флапает по
+            # connect-timeout (замер: update.sh скачался, recreate-service.sh — 130 с connect-timeout).
+            # Поэтому: raw с коротким таймаутом (8 с, не 30), тарбол codeload качается ОДИН раз
+            # (кэш /tmp/xdiary-repo.tgz на все три скрипта) и с --retry 3 --retry-all-errors.
             __fetch_repo_file() { # $1 = путь в репозитории, $2 = куда положить
-              if curl -fsSL -m 30 "https://raw.githubusercontent.com/${__repo}/${__sha}/$1" -o "$2"; then return 0; fi
+              if curl -fsSL -m 8 "https://raw.githubusercontent.com/${__repo}/${__sha}/$1" -o "$2"; then return 0; fi
               echo "  raw недоступен — беру $1 из тарбола codeload"
-              rm -rf /tmp/xdiary-repo && mkdir -p /tmp/xdiary-repo
-              curl -fsSL -m 180 "https://codeload.github.com/${__repo}/tar.gz/${__sha}" -o /tmp/xdiary-repo.tgz \
-                || { echo "::error::не удалось скачать тарбол codeload"; return 1; }
+              if [ ! -s /tmp/xdiary-repo.tgz ]; then
+                rm -rf /tmp/xdiary-repo && mkdir -p /tmp/xdiary-repo
+                curl -fsSL -m 180 --retry 3 --retry-delay 5 --retry-all-errors "https://codeload.github.com/${__repo}/tar.gz/${__sha}" -o /tmp/xdiary-repo.tgz \
+                  || { echo "::error::не удалось скачать тарбол codeload (3 попытки)"; return 1; }
+              fi
               tar xzf /tmp/xdiary-repo.tgz -C /tmp/xdiary-repo --strip-components=1 --wildcards "*/$1" \
                 || { echo "::error::в тарболе codeload нет $1"; return 1; }
               mv "/tmp/xdiary-repo/$1" "$2"
@@ -888,14 +892,18 @@ jobs:
             __sha="${{ github.sha }}"
             __repo="${{ github.repository }}"
             # DO-163 (2026-12-07, факт с VPS-1): raw.githubusercontent.com и api.github.com с RU-VPS
-            # отваливаются (curl 000ERR за 28 с), при этом github.com/codeload/ghcr живы. Сначала raw
-            # (дёшево, один файл), при сбое — тарбол codeload (8.5 МБ ~16 с, распаковка по wildcards).
+            # отваливаются (curl 000ERR), github.com/codeload/ghcr живы, НО codeload флапает по
+            # connect-timeout (замер: update.sh скачался, recreate-service.sh — 130 с connect-timeout).
+            # Поэтому: raw с коротким таймаутом (8 с, не 30), тарбол codeload качается ОДИН раз
+            # (кэш /tmp/xdiary-repo.tgz на все три скрипта) и с --retry 3 --retry-all-errors.
             __fetch_repo_file() { # $1 = путь в репозитории, $2 = куда положить
-              if curl -fsSL -m 30 "https://raw.githubusercontent.com/${__repo}/${__sha}/$1" -o "$2"; then return 0; fi
+              if curl -fsSL -m 8 "https://raw.githubusercontent.com/${__repo}/${__sha}/$1" -o "$2"; then return 0; fi
               echo "  raw недоступен — беру $1 из тарбола codeload"
-              rm -rf /tmp/xdiary-repo && mkdir -p /tmp/xdiary-repo
-              curl -fsSL -m 180 "https://codeload.github.com/${__repo}/tar.gz/${__sha}" -o /tmp/xdiary-repo.tgz \
-                || { echo "::error::не удалось скачать тарбол codeload"; return 1; }
+              if [ ! -s /tmp/xdiary-repo.tgz ]; then
+                rm -rf /tmp/xdiary-repo && mkdir -p /tmp/xdiary-repo
+                curl -fsSL -m 180 --retry 3 --retry-delay 5 --retry-all-errors "https://codeload.github.com/${__repo}/tar.gz/${__sha}" -o /tmp/xdiary-repo.tgz \
+                  || { echo "::error::не удалось скачать тарбол codeload (3 попытки)"; return 1; }
+              fi
               tar xzf /tmp/xdiary-repo.tgz -C /tmp/xdiary-repo --strip-components=1 --wildcards "*/$1" \
                 || { echo "::error::в тарболе codeload нет $1"; return 1; }
               mv "/tmp/xdiary-repo/$1" "$2"
