@@ -213,9 +213,26 @@ jobs:
             # (update.sh 32 КБ b64, recreate-service.sh 48 КБ b64) доставляем по HTTP из raw, как deploy.sh.
             __sha="${{ github.sha }}"
             __repo="${{ github.repository }}"
+            # DO-163 (2026-12-07, факт с VPS-1): raw.githubusercontent.com и api.github.com с RU-VPS
+            # отваливаются (curl 000ERR), github.com/codeload/ghcr живы, НО codeload флапает по
+            # connect-timeout (замер: update.sh скачался, recreate-service.sh — 130 с connect-timeout).
+            # Поэтому: raw с коротким таймаутом (8 с, не 30), тарбол codeload качается ОДИН раз
+            # (кэш /tmp/xdiary-repo.tgz на все три скрипта) и с --retry 3 --retry-all-errors.
+            __fetch_repo_file() { # $1 = путь в репозитории, $2 = куда положить
+              if curl -fsSL -m 8 "https://raw.githubusercontent.com/${__repo}/${__sha}/$1" -o "$2"; then return 0; fi
+              echo "  raw недоступен — беру $1 из тарбола codeload"
+              if [ ! -s /tmp/xdiary-repo.tgz ]; then
+                rm -rf /tmp/xdiary-repo && mkdir -p /tmp/xdiary-repo
+                curl -fsSL -m 180 --retry 3 --retry-delay 5 --retry-all-errors "https://codeload.github.com/${__repo}/tar.gz/${__sha}" -o /tmp/xdiary-repo.tgz \
+                  || { echo "::error::не удалось скачать тарбол codeload (3 попытки)"; return 1; }
+              fi
+              tar xzf /tmp/xdiary-repo.tgz -C /tmp/xdiary-repo --strip-components=1 --wildcards "*/$1" \
+                || { echo "::error::в тарболе codeload нет $1"; return 1; }
+              mv "/tmp/xdiary-repo/$1" "$2"
+            }
             for __f in update.sh recreate-service.sh; do
-              curl -fsSL -m 30 "https://raw.githubusercontent.com/${__repo}/${__sha}/7-deploy/${__f}" -o "/opt/xdiary/7-deploy/${__f}" \
-                || { echo "::error::не удалось скачать ${__f} из raw"; exit 1; }
+              __fetch_repo_file "7-deploy/${__f}" "/opt/xdiary/7-deploy/${__f}" \
+                || { echo "::error::не удалось доставить ${__f} (raw и codeload)"; exit 1; }
               [ "$(wc -c < "/opt/xdiary/7-deploy/${__f}")" -gt 500 ] \
                 || { echo "::error::${__f} подозрительно мал после скачивания"; exit 1; }
               chmod +x "/opt/xdiary/7-deploy/${__f}"
@@ -229,10 +246,8 @@ jobs:
             # DO-145 (@TL 21:39): `DEPLOY_B64` в env переполнял ARG_MAX — дрон-ssh падал за 2.6 с
             # (`Argument list too long`). Доставляем `deploy.sh` по HTTP из raw (репозиторий публичный):
             # без env, без токена, без base64. Инвариант проверяем ДО использования (@AR §28).
-            __sha="${{ github.sha }}"
-            __url="https://raw.githubusercontent.com/${{ github.repository }}/${__sha}/7-deploy/deploy.sh"
-            curl -fsSL -m 30 "$__url" -o /opt/xdiary/7-deploy/deploy.sh \
-              || { echo "::error::не удалось скачать deploy.sh из $__url"; exit 1; }
+            __fetch_repo_file "7-deploy/deploy.sh" /opt/xdiary/7-deploy/deploy.sh \
+              || { echo "::error::не удалось доставить deploy.sh (raw и codeload)"; exit 1; }
             grep -q -- '--replace' /opt/xdiary/7-deploy/deploy.sh \
               || { echo "::error::deploy.sh без --replace — не то содержимое (шим?)"; exit 1; }
             [ "$(wc -c < /opt/xdiary/7-deploy/deploy.sh)" -gt 1000 ] \
@@ -876,9 +891,26 @@ jobs:
             # (update.sh 32 КБ b64, recreate-service.sh 48 КБ b64) доставляем по HTTP из raw, как deploy.sh.
             __sha="${{ github.sha }}"
             __repo="${{ github.repository }}"
+            # DO-163 (2026-12-07, факт с VPS-1): raw.githubusercontent.com и api.github.com с RU-VPS
+            # отваливаются (curl 000ERR), github.com/codeload/ghcr живы, НО codeload флапает по
+            # connect-timeout (замер: update.sh скачался, recreate-service.sh — 130 с connect-timeout).
+            # Поэтому: raw с коротким таймаутом (8 с, не 30), тарбол codeload качается ОДИН раз
+            # (кэш /tmp/xdiary-repo.tgz на все три скрипта) и с --retry 3 --retry-all-errors.
+            __fetch_repo_file() { # $1 = путь в репозитории, $2 = куда положить
+              if curl -fsSL -m 8 "https://raw.githubusercontent.com/${__repo}/${__sha}/$1" -o "$2"; then return 0; fi
+              echo "  raw недоступен — беру $1 из тарбола codeload"
+              if [ ! -s /tmp/xdiary-repo.tgz ]; then
+                rm -rf /tmp/xdiary-repo && mkdir -p /tmp/xdiary-repo
+                curl -fsSL -m 180 --retry 3 --retry-delay 5 --retry-all-errors "https://codeload.github.com/${__repo}/tar.gz/${__sha}" -o /tmp/xdiary-repo.tgz \
+                  || { echo "::error::не удалось скачать тарбол codeload (3 попытки)"; return 1; }
+              fi
+              tar xzf /tmp/xdiary-repo.tgz -C /tmp/xdiary-repo --strip-components=1 --wildcards "*/$1" \
+                || { echo "::error::в тарболе codeload нет $1"; return 1; }
+              mv "/tmp/xdiary-repo/$1" "$2"
+            }
             for __f in update.sh recreate-service.sh; do
-              curl -fsSL -m 30 "https://raw.githubusercontent.com/${__repo}/${__sha}/7-deploy/${__f}" -o "/opt/xdiary/7-deploy/${__f}" \
-                || { echo "::error::не удалось скачать ${__f} из raw"; exit 1; }
+              __fetch_repo_file "7-deploy/${__f}" "/opt/xdiary/7-deploy/${__f}" \
+                || { echo "::error::не удалось доставить ${__f} (raw и codeload)"; exit 1; }
               [ "$(wc -c < "/opt/xdiary/7-deploy/${__f}")" -gt 500 ] \
                 || { echo "::error::${__f} подозрительно мал после скачивания"; exit 1; }
               chmod +x "/opt/xdiary/7-deploy/${__f}"
@@ -892,10 +924,8 @@ jobs:
             # DO-145 (@TL 21:39): `DEPLOY_B64` в env переполнял ARG_MAX — дрон-ssh падал за 2.6 с
             # (`Argument list too long`). Доставляем `deploy.sh` по HTTP из raw (репозиторий публичный):
             # без env, без токена, без base64. Инвариант проверяем ДО использования (@AR §28).
-            __sha="${{ github.sha }}"
-            __url="https://raw.githubusercontent.com/${{ github.repository }}/${__sha}/7-deploy/deploy.sh"
-            curl -fsSL -m 30 "$__url" -o /opt/xdiary/7-deploy/deploy.sh \
-              || { echo "::error::не удалось скачать deploy.sh из $__url"; exit 1; }
+            __fetch_repo_file "7-deploy/deploy.sh" /opt/xdiary/7-deploy/deploy.sh \
+              || { echo "::error::не удалось доставить deploy.sh (raw и codeload)"; exit 1; }
             grep -q -- '--replace' /opt/xdiary/7-deploy/deploy.sh \
               || { echo "::error::deploy.sh без --replace — не то содержимое (шим?)"; exit 1; }
             [ "$(wc -c < /opt/xdiary/7-deploy/deploy.sh)" -gt 1000 ] \
