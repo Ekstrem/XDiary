@@ -45,7 +45,7 @@ public sealed record GarminConnectionState
     private static bool HasCredentials(string apiKey)
         => !string.IsNullOrWhiteSpace(apiKey);
 
-    private static string? NullIfEmpty(string value)
+    private static string? NullIfEmpty(string? value)
         => string.IsNullOrWhiteSpace(value) ? null : value;
 
     private static bool IsExpired(string? value)

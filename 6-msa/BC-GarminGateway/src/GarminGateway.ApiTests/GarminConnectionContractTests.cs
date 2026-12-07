@@ -29,7 +29,6 @@ public class GarminConnectionContractTests
             credentials = new
             {
                 apiKey = "e2e-key",
-                oauthToken = "e2e-token",
                 tokenExpiry = "2999-01-01T00:00:00+00:00",
             },
         };
@@ -40,6 +39,5 @@ public class GarminConnectionContractTests
         Assert.True(doc.RootElement.GetProperty("connected").GetBoolean());
         Assert.False(doc.RootElement.GetProperty("requiresReauth").GetBoolean());
         Assert.DoesNotContain("e2e-key", body, StringComparison.Ordinal);
-        Assert.DoesNotContain("e2e-token", body, StringComparison.Ordinal);
     }
 }

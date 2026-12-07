@@ -83,4 +83,32 @@ public sealed class GarminGatewayEndpointsTests : GarminGatewayApiTestBase
         using var response = await client.PutAsync($"{Route}/connect", null);
         await AssertStatusAsync(response, HttpStatusCode.MethodNotAllowed);
     }
+
+    [Fact]
+    public async Task Connect_WhenTokenExpiryOmittedOrNull_ShouldReturnConnectedWithoutReauth()
+    {
+        if (Unavailable) return;
+        var variants = new object[]
+        {
+            new { ApiKey = "test-key" },
+            new { ApiKey = "test-key", TokenExpiry = (string?)null },
+        };
+
+        foreach (var credentials in variants)
+        {
+            var ownerId = Guid.NewGuid();
+            using var owner = Fixture.CreateClient(ownerId);
+            using var connect = await owner.PostAsJsonAsync($"{Route}/connect", new { Credentials = credentials });
+            await AssertStatusAsync(connect, HttpStatusCode.OK);
+            Assert.True(await Fixture.WaitForAsync(async () =>
+                (await Fixture.AllAsync()).Any(x => x.ClientId == ownerId && x.SourceId == "garmin")));
+
+            using var state = await owner.GetAsync($"{Route}/state");
+            await AssertStatusAsync(state, HttpStatusCode.OK);
+            using var json = JsonDocument.Parse(await state.Content.ReadAsStringAsync());
+            Assert.True(json.RootElement.GetProperty("connected").GetBoolean());
+            Assert.False(json.RootElement.GetProperty("requiresReauth").GetBoolean());
+            Assert.Equal(JsonValueKind.Null, json.RootElement.GetProperty("tokenExpiry").ValueKind);
+        }
+    }
 }
