@@ -50,6 +50,9 @@ jobs:
             exit 0
           fi
           git add 6-msa/graphify-out
+          # DO-164 ч.3: внутренний AST-кэш graphify (сотни файлов) в git не нужен —
+          # в PR идут только graph.json/manifest/state/GRAPH_REPORT.md
+          git rm -r --cached --quiet 6-msa/graphify-out/cache 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
