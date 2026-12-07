@@ -41,18 +41,24 @@ jobs:
       - name: "Update code graph (спека @LM: graphify update 6-msa --force)"
         run: python -m graphify update 6-msa --force
 
+      - name: "Move graph to tools/graphify-out (DO-164 ч.4)"
+        run: |
+          mkdir -p tools
+          rm -rf tools/graphify-out
+          mv 6-msa/graphify-out tools/graphify-out
+
       - name: Check for changes
         id: changes
         run: |
-          if [ ! -d 6-msa/graphify-out ]; then
+          if [ ! -d tools/graphify-out ]; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
             echo "graphify-out не создан — нечего везти (проверить установку graphify)"
             exit 0
           fi
-          git add 6-msa/graphify-out
+          git add tools/graphify-out
           # DO-164 ч.3: внутренний AST-кэш graphify (сотни файлов) в git не нужен —
           # в PR идут только graph.json/manifest/state/GRAPH_REPORT.md
-          git rm -r --cached --quiet 6-msa/graphify-out/cache 2>/dev/null || true
+          git rm -r --cached --quiet tools/graphify-out/cache 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
@@ -68,7 +74,7 @@ jobs:
           git config user.email "graphify-bot@users.noreply.github.com"
           branch="graphify-rebuild-${{ github.run_id }}"
           git checkout -b "$branch"
-          git commit -m "bot: graph rebuild для ${{ github.sha }}" -- 6-msa/graphify-out
+          git commit -m "bot: graph rebuild для ${{ github.sha }}" -- tools/graphify-out
           git push origin "HEAD:$branch"
           # закрыть предыдущие открытые граф-PR (оставляем только свежий)
           for old in $(gh pr list --state open --limit 20 --search "graph rebuild in:title" --json number --jq '.[].number'); do
