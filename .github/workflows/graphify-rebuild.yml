@@ -58,7 +58,13 @@ jobs:
           git add tools/graphify-out
           # DO-164 ч.3: внутренний AST-кэш graphify (сотни файлов) в git не нужен —
           # в PR идут только graph.json/manifest/state/GRAPH_REPORT.md
+          # DO-164 ч.3+ч.5 (вердикт @LM 20:02): в git не идут AST-кэш (cache/),
+          # manifest.json и .graphify_build_state.json — это кэши ребилда (ast_hash/mtime),
+          # check_secrets красит их hex-хэши как «секреты». Бот везёт только
+          # graph.json + graph.html + GRAPH_REPORT + labels/state.
           git rm -r --cached --quiet tools/graphify-out/cache 2>/dev/null || true
+          git rm --cached --quiet tools/graphify-out/manifest.json 2>/dev/null || true
+          git rm --cached --quiet tools/graphify-out/.graphify_build_state.json 2>/dev/null || true
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else
