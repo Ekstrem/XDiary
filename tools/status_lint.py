@@ -94,13 +94,14 @@ def reviewer_format(text):
     value = field_value(text, "Проверяет план").strip()
     if not value: return None
     tags = [x.lstrip("@").lower() for x in re.findall(r"@[A-Za-z]+", value)]
-    if len(tags) != 1:
-        return "`Проверяет план:` — несколько тегов «%s», канон: один доменный ревьюер" % value[:40]
-    if tags[0] not in VALID_REVIEWERS:
-        return "`Проверяет план:` @%s — не доменный ревьюер (@AR/@DO/@PO/@TL/@DR)" % tags[0].upper()
-    leftover = re.sub(r"@[A-Za-z]+", "", value).strip(" :—–()[]")
+    if not tags:
+        return "`Проверяет план:` — нет ни одного доменного ревьюера"
+    for tag in tags:
+        if tag not in VALID_REVIEWERS:
+            return "`Проверяет план:` @%s — не доменный ревьюер (@AR/@DO/@PO/@TL/@DR)" % tag.upper()
+    leftover = re.sub(r"@[A-Za-z]+", "", value).strip(" :—–()+")
     if leftover:
-        return "в `Проверяет план:` лишний текст «%s» — канон: один тег" % value[:40]
+        return "в `Проверяет план:` лишний текст «%s» — канон: теги через +" % value[:40]
     return None
 
 

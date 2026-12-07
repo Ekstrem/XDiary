@@ -50,6 +50,11 @@
       "synced_at": "2026-11-13",
       "upstream": "tools/check_apim_health.py"
     },
+    "check_artifact.py": {
+      "sha256": "406e311bcf0954e0ddaa8873fd0345cdb35eeaf8dea5313f55bb40c2bf4ea776",
+      "synced_at": "2026-12-07",
+      "upstream": "tools/check_artifact.py"
+    },
     "check_awaits.py": {
       "sha256": "34f4ac1c61f31cd48897275a3e9cdaafa04899fc4cb1a3675efaab967405ff8c",
       "synced_at": "2026-11-13",
@@ -381,7 +386,7 @@
       "upstream": "tools/stats.py"
     },
     "status_lint.py": {
-      "sha256": "41a18412292ca09d9e54195f1c2cdc54d4868d166642151c9bb7d2eddf43bad2",
+      "sha256": "b90bdaeaec4eb2affef7368166e16790d5367fc68dce28cd5e60680bbe1e1263",
       "synced_at": "2026-12-07",
       "upstream": "tools/status_lint.py"
     },
