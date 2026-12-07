@@ -29,7 +29,7 @@ public sealed class ConnectHandler : IRequestHandler<ConnectCommand, AggregateRe
         // кладём служебный заглушечный маркер; персональных данных пользователя в нём нет.
         var creds = r.Credentials is null
             ? null!
-            : Credentials.CreateInstance(r.Credentials.ApiKey, "server-acquired", r.Credentials.TokenExpiry);
+            : Credentials.CreateInstance(r.Credentials.ApiKey, "server-acquired", r.Credentials.TokenExpiry ?? "");
         var result = aggregate.Connect(_actor.ClientId, creds, AggregateCommandFactory.Create("Connect"));
         await completion;
         return result;
