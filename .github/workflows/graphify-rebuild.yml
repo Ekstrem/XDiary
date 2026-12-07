@@ -31,15 +31,15 @@ jobs:
         with:
           fetch-depth: 0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-python@v5
         with:
-          node-version: '20'
+          python-version: '3.12'
 
-      - name: Install graphify
-        run: npm install -g @graphify/cli
+      - name: Install graphify (pip-пакет graphifyy; CLI = python -m graphify)
+        run: pip install graphifyy
 
       - name: "Update code graph (спека @LM: graphify update 6-msa --force)"
-        run: graphify update 6-msa --force
+        run: python -m graphify update 6-msa --force
 
       - name: Check for changes
         id: changes
