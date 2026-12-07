@@ -58,7 +58,7 @@
 | `name` | text | Garmin activity | `name` |
 | `type` | text | Garmin activityType | `type` |
 | `hr_avg` | float? | Garmin | `hrAvg` |
-| `imported` | bool | операция `Journal.StartFromGarmin` (событие `GarminEntryStarted`, совпадение по `garminId`) | `imported` |
+| ~~`imported`~~ | — | **колонки нет** (ред. 3, развилка В3): `imported` вычисляется при запросе, в MV не хранится | `imported` (вычисляемое) |
 | `version` | bigint | версия события | — |
 
 ## Проекционные правила (событие → действие)
@@ -68,11 +68,10 @@
 | `GarminConnected` | upsert `garmin_sync_read` | `client_id, source_id, has_credentials, token_expiry` |
 | `GarminSynced{jobId, mode, from, to}` | insert `garmin_sync_job` (`status=running`); upsert `last_sync_started_at` | п.2 |
 | `SyncJobCompleted` (целевое) | update `garmin_sync_job` (`done/failed`); **обновить `last_sync`** — только по завершении, иначе незавершённый синк сдвинет курсор | `status, error, loaded_days`; `last_sync` |
-| `GarminEntryStarted` (Journal, после операции `Journal.StartFromGarmin`) | update `garmin_activity` set `imported=true` | `imported` |
 
 ## Правила
 
 - Кандидат **не создаёт** запись журнала — только `Journal.StartFromGarmin` по отметке пользователя.
-- `imported` — кэш для ❤/🖤; источник истины — `JournalReadModel.GarminId` по `(ClientId, GarminId)`.
+- **`imported` не кэшируется** (ред. 3, развилка В3 плана BE-178): вычисляется на query-стороне при `GET /garmin/activities` — запрос `GET /internal/journal/records?clientId=` (сервис-токен; маршрут существует: `InternalJournalController.cs:16-24`, так уже читает Analytics — `AnalyticsPrecomputeService.cs:55`), признак — наличие записи с тем же `GarminId`. Исходящую связку Journal → GarminGateway **не заводим** (publishera ради кэша нет). Read-side чтение чужой MV не влияет на команду — допустимо по CEQRS; канон — @DR.
 - Сырые точки соматики — append-only поток с внешним источником (не ES-событие на точку); канон — вопрос @DR, `08-model-drift-review.md` §4.
 - Идемпотентность: `WHERE version < @event.version`.

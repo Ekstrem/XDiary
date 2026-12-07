@@ -34,7 +34,7 @@
 
 `items[]: ActivityItem` + `total`.
 
-`ActivityItem`: `activityId ← activity_id`, `start ← start_at`, `end ← end_at`, `name ← name`, `type ← type`, `hrAvg ← hr_avg`, `imported ← imported`.
+`ActivityItem`: `activityId ← activity_id`, `start ← start_at`, `end ← end_at`, `name ← name`, `type ← type`, `hrAvg ← hr_avg`; `imported` — **вычисляемое при запросе** (не колонка MV, ред. 3): по `GET /internal/journal/records?clientId=` — есть ли запись с тем же `garminId`.
 
 - `imported = true` — уже добавлено в журнал (🖤), иначе ❤.
 - Кандидат **не попадает в журнал**, пока пользователь не отметил его (контракт `07-activities-contract.md` §4.3).
@@ -48,4 +48,4 @@
 
 ## Цепочка
 
-`GET /garmin/activities → GarminGatewayController.Activities([FromQuery]) → GetActivitiesQuery(ClientId, from, to) → IReadRepository (только Read Store) → Activities`
+`GET /garmin/activities → GarminGatewayController.Activities([FromQuery]) → GetActivitiesHandler(ClientId, from, to): IReadRepository по garmin_activity (свой Read Store) + один вызов internal/journal/records (журнал, сервис-токен) для вычисления imported → Activities`
