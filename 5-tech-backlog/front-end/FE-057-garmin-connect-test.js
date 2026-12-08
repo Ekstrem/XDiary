@@ -24,8 +24,9 @@ function has(source, needle) { return source.includes(needle); }
 // API-контракт.
 ok("Connect отправляет credentials отдельным объектом", has(api, 'post("/api/v1/garmin/connect", { credentials: credentials })'));
 ok("State читает /garmin/state", has(api, 'get("/api/v1/garmin/state")'));
-ok("Sync отправляет config отдельным объектом", has(api, 'post("/api/v1/garmin/sync", { config: config })'));
-ok("FetchActivities вызывает серверный маршрут", has(api, 'post("/api/v1/garmin/fetch-activities")'));
+// FE-058 (07 §2/§4.1): sync шлёт только metrics (windowDays убран, окно считает сервер)
+ok("Sync отправляет только metrics (без windowDays)", has(api, 'post("/api/v1/garmin/sync", { config: { metrics: metrics } })'));
+ok("FetchActivities снят (deprecated по §4.4)", !has(api, "fetch-activities"));
 
 // Один токен и опциональная экспирация.
 ok("Поле одного токена есть и скрыто", /<input type="password" id="garmin-token"/.test(html));
@@ -50,7 +51,7 @@ ok("Миграция в бэкенд сохранена", has(html, 'id="btn-mig
 // Второй путь и состояние.
 ok("Журнал запускает серверный sync", has(app, '$("btn-journal-garmin").addEventListener("click", function () { startGarminSync("journal"); })'));
 ok("Старый путь журнала через openImport удалён", !has(app, '$("btn-journal-garmin").addEventListener("click", function () { openImport(); })'));
-ok("Sync после конфига вызывает fetchActivities", has(app, "return Api.garmin.fetchActivities();"));
+ok("Sync после запуска не зовёт fetchActivities, а ждёт задания", has(app, "function pollGarminJob"));
 ok("Состояние загружается при открытии Настроек", has(app, "renderGarminStatus(); showView(\"settings\")"));
 ok("requiresReauth открывает повторный Connect", has(app, "if (s && s.requiresReauth)"));
 ok("Текст истёкшего токена понятен", has(app, "Срок действия токена Garmin истёк. Вставьте новый токен."));
@@ -62,8 +63,8 @@ for (const code of ["validation_error", "not_connected", "token_expired", "upstr
 ok("404 State приводит к форме Connect", has(app, "if (e && e.status === 404)"));
 
 // Версия обязана быть парой.
-ok("APP_VERSION поднята", has(app, 'APP_VERSION = "0.126"'));
-ok("CACHE соответствует версии", has(sw, 'CACHE = "xdiary-v126"'));
+ok("APP_VERSION поднята", has(app, 'APP_VERSION = "0.127"'));
+ok("CACHE соответствует версии", has(sw, 'CACHE = "xdiary-v127"'));
 // Экран-призрак: showView("import") и "import" в VIEWS сняты вместе с view-import.
 ok("Нет экрана-призрака view-import (showView)", !has(app, 'showView("import")'));
 ok("Нет «import» в списке VIEWS", !has(app, '"import", "detail"'));

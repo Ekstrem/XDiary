@@ -144,11 +144,18 @@
     },
 
     // FE-057: подключение Garmin по токену; секреты только в Connect, State их не возвращает.
+    // FE-058 (07-activities-contract §4): sync-тело — только {metrics} (windowDays не шлём:
+    // окно считает сервер, §2); fetchActivities снят (§4.4 deprecated); выбор — activities.
     garmin: {
       connect: function (credentials) { return post("/api/v1/garmin/connect", { credentials: credentials }); },
       state: function () { return get("/api/v1/garmin/state"); },
-      sync: function (config) { return post("/api/v1/garmin/sync", { config: config }); },
-      fetchActivities: function () { return post("/api/v1/garmin/fetch-activities"); }
+      sync: function (metrics) { return post("/api/v1/garmin/sync", { config: { metrics: metrics } }); },
+      activities: function (from, to) {
+        var q = [];
+        if (from) q.push("from=" + encodeURIComponent(from));
+        if (to) q.push("to=" + encodeURIComponent(to));
+        return get("/api/v1/garmin/activities" + (q.length ? "?" + q.join("&") : ""));
+      }
     },
 
     // Журнал: цепочка команд (StartManualEntry → Specify* → Complete)
