@@ -30,7 +30,7 @@ public sealed class GarminActivityStoreTests : Api.GarminGatewayApiTestBase
             Assert.Equal(0, await store.AppendAsync(jobId, clientId, activities));
         }
 
-        Assert.Equal(2, (await Fixture.ActivitiesAsync()).Count);
+        Assert.Equal(2, (await Fixture.ActivitiesAsync()).Count(x => x.ClientId == clientId));
         Assert.Equal(eventsBefore, await Fixture.EventCountAsync());
     }
 
@@ -82,13 +82,13 @@ public sealed class GarminActivityStoreTests : Api.GarminGatewayApiTestBase
             using (var sync = await client.PostAsJsonAsync("/api/v1/garmin/sync", new { Config = new { Metrics = new[] { "hr" }, WindowDays = 7 } }))
                 await AssertStatusAsync(sync, HttpStatusCode.OK);
             Assert.True(await Fixture.WaitForAsync(async () => (await Fixture.JobsAsync()).Any(x => x.ClientId == clientId && x.Status == "done"), 20000));
-            Assert.NotEmpty(await Fixture.ActivitiesAsync());
+            Assert.NotEmpty((await Fixture.ActivitiesAsync()).Where(x => x.ClientId == clientId));
 
-            await Fixture.ClearActivitiesAsync();
+            await Fixture.ClearActivitiesAsync(clientId);
             using var scope = Fixture.Factory.Services.CreateScope();
             await scope.ServiceProvider.GetRequiredService<IRebuildService<IGarminGateway>>().RebuildAsync();
 
-            Assert.Empty(await Fixture.ActivitiesAsync());
+            Assert.Empty((await Fixture.ActivitiesAsync()).Where(x => x.ClientId == clientId));
             Assert.NotNull(await Fixture.ReadAsync(aggregateId));
             Assert.Contains(await Fixture.JobsAsync(), x => x.ClientId == clientId && x.Status == "done");
         }

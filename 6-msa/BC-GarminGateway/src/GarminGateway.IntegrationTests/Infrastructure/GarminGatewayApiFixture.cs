@@ -111,10 +111,10 @@ public sealed class GarminGatewayApiFixture : IAsyncLifetime, IDisposable
         await db.Items.ExecuteDeleteAsync();
     }
 
-    public async Task ClearActivitiesAsync()
+    public async Task ClearActivitiesAsync(Guid clientId)
     {
         using var scope = Factory.Services.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<ReadDbContext>().Activities.ExecuteDeleteAsync();
+        await scope.ServiceProvider.GetRequiredService<ReadDbContext>().Activities.Where(x => x.ClientId == clientId).ExecuteDeleteAsync();
     }
 
     public async Task<bool> WaitForAsync(Func<Task<bool>> condition, int timeoutMs = 10000)

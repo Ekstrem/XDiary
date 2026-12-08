@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Json;
 using GarminGateway.Application.Garmin;
 using GarminGateway.IntegrationTests.Infrastructure;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 
 namespace GarminGateway.IntegrationTests.Api;
@@ -142,6 +143,53 @@ public sealed class SyncJobRunnerTests : GarminGatewayApiTestBase
     public void SyncJobRunner_DelayFor_WhenRetryAfterBelowLocal_ShouldKeepLocal()
     {
         Assert.Equal(TimeSpan.FromSeconds(1.5), SyncJobRunner.DelayFor(TimeSpan.FromSeconds(1.5), TimeSpan.FromMilliseconds(100)));
+    }
+
+    [Fact]
+    public async Task Sync_WhenConcurrentRequestsSameClient_ShouldAllowOnlyOneJob()
+    {
+        if (Unavailable) return;
+        Fixture.Garmin.OnActivities = null;
+        var clientId = Guid.NewGuid();
+        using var client = Fixture.CreateClient(clientId);
+        using (var connect = await client.PostAsJsonAsync("/api/v1/garmin/connect", new
+        {
+            Credentials = new { ApiKey = NewKey(), TokenExpiry = "2999-01-01T00:00:00+00:00" }
+        }))
+            await AssertStatusAsync(connect, HttpStatusCode.OK);
+        Assert.True(await Fixture.WaitForAsync(async () => (await Fixture.AllAsync()).Any(x => x.ClientId == clientId)));
+
+        var responses = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ =>
+            client.PostAsJsonAsync("/api/v1/garmin/sync", new { Config = new { Metrics = new[] { "hr" }, WindowDays = 7 } })));
+        try
+        {
+            Assert.Equal(1, responses.Count(x => x.StatusCode == HttpStatusCode.OK));
+            Assert.Equal(5, responses.Count(x => x.StatusCode == HttpStatusCode.TooManyRequests));
+            var jobs = await Fixture.JobsAsync();
+            var job = Assert.Single(jobs.Where(x => x.ClientId == clientId));
+            Assert.True(await WaitForStatusAsync(job.Id, "done"));
+        }
+        finally
+        {
+            foreach (var response in responses) response.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task SyncLock_WhenSecondScopeTriesSameClient_ShouldNotAcquire()
+    {
+        if (Unavailable) return;
+        var clientId = Guid.NewGuid();
+        using var firstScope = Fixture.Factory.Services.CreateScope();
+        using var secondScope = Fixture.Factory.Services.CreateScope();
+        var firstStore = firstScope.ServiceProvider.GetRequiredService<IGarminSyncJobStore>();
+        var secondStore = secondScope.ServiceProvider.GetRequiredService<IGarminSyncJobStore>();
+
+        await using var first = await firstStore.TryAcquireClientLockAsync(clientId);
+        Assert.NotNull(first);
+        var second = await secondStore.TryAcquireClientLockAsync(clientId);
+        if (second is not null) await second.DisposeAsync();
+        Assert.Null(second);
     }
 
     private async Task<(Guid AggregateId, Guid JobId)> StartAsync(string apiKey)
