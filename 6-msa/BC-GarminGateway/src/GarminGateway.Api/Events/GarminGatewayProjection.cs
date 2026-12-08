@@ -19,4 +19,19 @@ public static class GarminGatewayProjection
         if (vos.TryGetValue("LastSync", out var ls) && ls is StringValueObject lsv) m.LastSync = lsv.Value;
         if (vos.TryGetValue("LastSyncStartedAt", out var lss) && lss is StringValueObject lssv) m.LastSyncStartedAt = lssv.Value;
     }
+
+    public static void ApplyJobVos(GarminSyncJobReadModel model, ISyncJob job, Guid aggregateId)
+    {
+        model.AggregateId = aggregateId;
+        model.ClientId = job.ClientId;
+        model.Status = job.Status;
+        model.Mode = job.Mode;
+        model.From = job.From;
+        model.To = job.To;
+        model.LoadedDays = job.LoadedDays;
+        model.TotalDays = job.TotalDays;
+        model.StartedAt = job.StartedAt;
+        model.FinishedAt = job.FinishedAt;
+        model.Error = job.Error;
+    }
 }

@@ -13,6 +13,7 @@ public interface IGarminGatewayAggregate : IAggregate<IGarminGateway>, IGarminGa
     ISyncConfig SyncConfig { get; }
     string LastSync { get; }
     string LastSyncStartedAt { get; }
+    ISyncJob? CurrentJob { get; }
     /// <summary>BE-178: интервал троттлинга Sync в секундах (минимальный период между запусками).</summary>
     int SyncMinIntervalSeconds { get; }
     /// <summary>
@@ -23,5 +24,7 @@ public interface IGarminGatewayAggregate : IAggregate<IGarminGateway>, IGarminGa
     int SyncRetryAfterSeconds { get; }
     AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> Connect(Guid clientId, ICredentials credentials, CommandToAggregate? command = null);
     AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> Sync(ISyncConfig config, CommandToAggregate? command = null);
+    AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> CompleteSyncJob(Guid jobId, int loadedDays, CommandToAggregate? command = null);
+    AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> FailSyncJob(Guid jobId, string error, CommandToAggregate? command = null, int loadedDays = 0);
     AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> FetchActivities(CommandToAggregate? command = null);
 }

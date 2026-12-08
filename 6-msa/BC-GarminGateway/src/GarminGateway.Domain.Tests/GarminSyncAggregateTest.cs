@@ -66,10 +66,12 @@ public class GarminSyncAggregateTest
     }
 
     [Fact]
-    public void Sync_SyncConfigAssertion_WhenWindowDaysInvalid_ShouldReturnValidationError()
+    public void Sync_SyncConfigAssertion_WhenWindowDaysZero_ShouldStillUseServerWindow()
     {
+        // BE-178: windowDays из запроса игнорируется; нулевое значение не отклоняет Sync.
         var r = Aggregate.CreateInstance(ConnectedModel()).Sync(SyncConfig.CreateInstance(new[] { "hr" }, 0), AggregateTestCommand.Create("Sync"));
-        Assert.Equal("validation_error", r.ErrorMessage());
+        Assert.Equal(DomainOperationResultEnum.Success, r.Result);
+        Assert.Equal(365, r.Model().CurrentJob!.TotalDays);
     }
 
     [Fact]

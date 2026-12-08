@@ -39,6 +39,10 @@ builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Rep
 builder.Services.AddScoped<IEventStreamRehydrator<IGarminGateway, IGarminGatewayAnemicModel>, GarminGatewayEventRehydrator>();
 builder.Services.AddEventBusInMemory();
 builder.Services.AddReadStorePostgres<IGarminGateway, GarminSyncReadModel, ReadDbContext>(builder.Configuration.GetConnectionString("ReadDb") ?? "", null);
+builder.Services.AddReadStorePostgres<IGarminGateway, GarminSyncJobReadModel, ReadDbContext>(builder.Configuration.GetConnectionString("ReadDb") ?? "", null);
+builder.Services.AddReadStorePostgres<IGarminGateway, GarminActivityReadModel, ReadDbContext>(builder.Configuration.GetConnectionString("ReadDb") ?? "", null);
+builder.Services.AddScoped<IGarminActivityStore, GarminActivityStore>();
+builder.Services.AddScoped<IGarminSyncJobStore, GarminSyncJobStore>();
 // BE-133: DbContextOptions ПОСЛЕ store-регистраций (порядок как в Journal) — иначе Autofac падает.
 builder.Services.AddSingleton<Microsoft.EntityFrameworkCore.DbContextOptions>(sp => sp.GetRequiredService<Microsoft.EntityFrameworkCore.DbContextOptions<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>>());
 builder.Services.AddHttpContextAccessor();
@@ -55,6 +59,8 @@ builder.Services.AddResilientHttpClient<IGarminPersonalApiClient, GarminPersonal
 builder.Services.AddHostedService<GarminGateway.Api.Events.GarminGatewayEventConsumer>();
 builder.Services.AddSingleton<GarminGateway.Api.Events.GarminGatewayEventHandler>();
 builder.Services.AddSingleton<GarminGateway.Api.Events.GarminGatewayEventStoreHandler>();
+// BE-178 шаг 3: фоновые SyncJob; durable-решения через агрегат, reference data напрямую в read-store.
+builder.Services.AddHostedService<SyncJobRunner>();
 
 
 
