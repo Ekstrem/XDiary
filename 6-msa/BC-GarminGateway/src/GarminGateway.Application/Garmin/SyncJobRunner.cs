@@ -65,52 +65,80 @@ public sealed class SyncJobRunner : BackgroundService, IDomainEventHandler<IGarm
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        while (!stoppingToken.IsCancellationRequested)
+        var recovery = RecoveryLoopAsync(stoppingToken);
+        try
         {
-            try
+            while (!stoppingToken.IsCancellationRequested)
             {
-                await RecoverRunningJobsAsync(stoppingToken);
-                while (await _queue.Reader.WaitToReadAsync(stoppingToken))
+                try
                 {
-                    while (_queue.Reader.TryRead(out var jobId))
+                    await RecoverRunningJobsAsync(stoppingToken);
+                    while (await _queue.Reader.WaitToReadAsync(stoppingToken))
                     {
-                        var retry = false;
-                        try
+                        while (_queue.Reader.TryRead(out var jobId))
                         {
-                            retry = await ProcessJobAsync(jobId, stoppingToken);
-                        }
-                        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
-                        {
-                            throw;
-                        }
-                        catch (Exception error)
-                        {
-                            _logger.LogError(error, "Garmin SyncJob {JobId} failed unexpectedly", jobId);
-                            retry = true;
-                        }
-                        finally
-                        {
-                            _queued.TryRemove(jobId, out _);
-                        }
+                            var retry = false;
+                            try
+                            {
+                                retry = await ProcessJobAsync(jobId, stoppingToken);
+                            }
+                            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                            {
+                                throw;
+                            }
+                            catch (Exception error)
+                            {
+                                _logger.LogError(error, "Garmin SyncJob {JobId} failed unexpectedly", jobId);
+                                retry = true;
+                            }
+                            finally
+                            {
+                                _queued.TryRemove(jobId, out _);
+                            }
 
-                        if (retry)
-                        {
-                            await Task.Delay(TimeSpan.FromMilliseconds(500), stoppingToken);
-                            Enqueue(jobId);
+                            if (retry)
+                            {
+                                await Task.Delay(TimeSpan.FromMilliseconds(500), stoppingToken);
+                                Enqueue(jobId);
+                            }
                         }
                     }
                 }
+                catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+                {
+                    // Не переводим job в failed: running останется в read-store и будет продолжен после рестарта.
+                    return;
+                }
+                catch (Exception error)
+                {
+                    // Supervisor не даёт hosted service умереть из-за временного сбоя recovery/канала.
+                    _logger.LogError(error, "Garmin SyncJob runner recovery failed; retrying");
+                    await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                }
             }
-            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        }
+        finally
+        {
+            try { await recovery; }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { }
+        }
+    }
+
+    private async Task RecoveryLoopAsync(CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(5), ct);
+            try
             {
-                // Не переводим job в failed: running останется в read-store и будет продолжен после рестарта.
-                return;
+                // InMemory bus не доставляет события другим репликам. Периодический scan даёт failover:
+                // любой живой процесс подхватит running job, если creator умер после записи ES.
+                await RecoverRunningJobsAsync(ct);
             }
+            catch (OperationCanceledException) when (ct.IsCancellationRequested) { throw; }
             catch (Exception error)
             {
-                // Supervisor не даёт hosted service умереть из-за временного сбоя recovery/канала.
-                _logger.LogError(error, "Garmin SyncJob runner recovery failed; retrying");
-                await Task.Delay(TimeSpan.FromSeconds(5), stoppingToken);
+                _logger.LogError(error, "Garmin SyncJob periodic recovery failed");
             }
         }
     }
@@ -163,6 +191,9 @@ public sealed class SyncJobRunner : BackgroundService, IDomainEventHandler<IGarm
 
             var provider = services.GetRequiredService<IAggregateProvider<IGarminGateway, IGarminGatewayAggregate>>();
             var aggregate = await provider.GetAggregateAsync(job.AggregateId, ct);
+            // Проекция может отставать. ES — источник истины: другая реплика могла уже записать done/failed,
+            // поэтому до первого вызова Garmin сверяем jobId и статус именно в replayed aggregate.
+            if (aggregate.CurrentJob is not { Status: "running" } current || current.JobId != job.Id) return false;
             var apiKey = aggregate.Credentials.ApiKey;
             var client = services.GetRequiredService<IGarminPersonalApiClient>();
             var activityStore = services.GetRequiredService<IGarminActivityStore>();
@@ -180,7 +211,7 @@ public sealed class SyncJobRunner : BackgroundService, IDomainEventHandler<IGarm
                 await jobStore.UpdateProgressAsync(job.Id, loadedDays, ct);
                 chunkFrom = chunkTo.AddDays(1);
             }
-            await CompleteAsync(job, loadedDays, ct);
+            if (!await CompleteAsync(job, loadedDays, ct)) return true;
             return false;
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
@@ -192,8 +223,8 @@ public sealed class SyncJobRunner : BackgroundService, IDomainEventHandler<IGarm
             _logger.LogWarning(error, "Garmin SyncJob {JobId} failed at {From}..{To}", job.Id, job.From, job.To);
             try
             {
-                await FailAsync(job, error.Message, loadedDays, ct);
-                return false;
+                var recorded = await FailAsync(job, error.Message, loadedDays, ct);
+                return !recorded;
             }
             catch (Exception failure)
             {
@@ -270,7 +301,7 @@ public sealed class SyncJobRunner : BackgroundService, IDomainEventHandler<IGarm
         }
     }
 
-    private async Task CompleteAsync(GarminSyncJobReadModel job, int loadedDays, CancellationToken ct)
+    private async Task<bool> CompleteAsync(GarminSyncJobReadModel job, int loadedDays, CancellationToken ct)
     {
         using var scope = _scopeFactory.CreateScope();
         var services = scope.ServiceProvider;
@@ -283,9 +314,10 @@ public sealed class SyncJobRunner : BackgroundService, IDomainEventHandler<IGarm
         await completion;
         if (result.ErrorMessage() is { Length: > 0 } error)
             _logger.LogWarning("Garmin SyncJob {JobId} completion rejected: {Reason}", job.Id, error);
+        return result.IsSuccess();
     }
 
-    private async Task FailAsync(GarminSyncJobReadModel job, string error, int loadedDays, CancellationToken ct)
+    private async Task<bool> FailAsync(GarminSyncJobReadModel job, string error, int loadedDays, CancellationToken ct)
     {
         using var scope = _scopeFactory.CreateScope();
         var services = scope.ServiceProvider;
@@ -298,5 +330,6 @@ public sealed class SyncJobRunner : BackgroundService, IDomainEventHandler<IGarm
         await completion;
         if (result.ErrorMessage() is { Length: > 0 } reason)
             _logger.LogWarning("Garmin SyncJob {JobId} failure was not recorded: {Reason}", job.Id, reason);
+        return result.IsSuccess();
     }
 }

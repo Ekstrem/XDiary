@@ -165,6 +165,7 @@ public sealed class SyncJobRunnerTests : GarminGatewayApiTestBase
         {
             Assert.Equal(1, responses.Count(x => x.StatusCode == HttpStatusCode.OK));
             Assert.Equal(5, responses.Count(x => x.StatusCode == HttpStatusCode.TooManyRequests));
+            Assert.True(await Fixture.WaitForAsync(async () => (await Fixture.JobsAsync()).Count(x => x.ClientId == clientId) == 1));
             var jobs = await Fixture.JobsAsync();
             var job = Assert.Single(jobs.Where(x => x.ClientId == clientId));
             Assert.True(await WaitForStatusAsync(job.Id, "done"));

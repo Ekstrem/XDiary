@@ -39,7 +39,7 @@ public sealed class ConnectHandler : IRequestHandler<ConnectCommand, AggregateRe
         {
             for (var attempt = 0; attempt < 200; attempt++)
             {
-                var projected = await _read.GetAllAsync(new Paging(1, 1000), ct);
+                var projected = await _read.GetAllAsync(new Paging(1, int.MaxValue), ct);
                 if (projected.Any(x => x.ClientId == _actor.ClientId && x.SourceId == "garmin")) break;
                 await Task.Delay(TimeSpan.FromMilliseconds(25), ct);
             }
