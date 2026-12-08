@@ -438,7 +438,8 @@
         "type": "object",
         "description": "BE-178 / AR-168: занятия-кандидаты для выбора (04-query-api.md:11; GA-02)",
         "required": [
-          "items"
+          "items",
+          "total"
         ],
         "properties": {
           "items": {
@@ -446,6 +447,10 @@
             "items": {
               "$ref": "#/components/schemas/ActivityItem"
             }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
