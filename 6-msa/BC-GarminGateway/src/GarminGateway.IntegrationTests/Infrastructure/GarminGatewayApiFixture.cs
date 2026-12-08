@@ -25,6 +25,7 @@ public sealed class GarminGatewayApiFixture : IAsyncLifetime, IDisposable
     public bool Available { get; private set; }
     public string DatabaseName { get; private set; } = string.Empty;
     public GarminGatewayWebApplicationFactory Factory => _factory ?? throw new InvalidOperationException("Host is not initialized");
+    public FakeGarminPersonalApiClient Garmin => Factory.Garmin;
     public HttpClient Http => _http ?? throw new InvalidOperationException("Host is not initialized");
 
     public async Task InitializeAsync()
@@ -70,6 +71,50 @@ public sealed class GarminGatewayApiFixture : IAsyncLifetime, IDisposable
     {
         using var scope = Factory.Services.CreateScope();
         await scope.ServiceProvider.GetRequiredService<ReadDbContext>().Items.ExecuteDeleteAsync();
+    }
+
+    public async Task<GarminSyncJobReadModel?> JobAsync(Guid jobId)
+    {
+        using var scope = Factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ReadDbContext>().SyncJobs.AsNoTracking().SingleOrDefaultAsync(x => x.Id == jobId);
+    }
+
+    public async Task<IReadOnlyList<GarminSyncJobReadModel>> JobsAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ReadDbContext>().SyncJobs.AsNoTracking().OrderBy(x => x.StartedAt).ToListAsync();
+    }
+
+    public async Task<IReadOnlyList<GarminActivityReadModel>> ActivitiesAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<ReadDbContext>().Activities.AsNoTracking().OrderBy(x => x.ActivityId).ToListAsync();
+    }
+
+    public async Task<int> EventCountAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<EventStoreDbContext>().Events.CountAsync();
+    }
+
+    public async Task<int> EventCountAsync(Guid aggregateId)
+    {
+        using var scope = Factory.Services.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<EventStoreDbContext>().Events.CountAsync(x => x.Id == aggregateId);
+    }
+
+    public async Task ClearEventSourcedReadStoresAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<ReadDbContext>();
+        await db.SyncJobs.ExecuteDeleteAsync();
+        await db.Items.ExecuteDeleteAsync();
+    }
+
+    public async Task ClearActivitiesAsync()
+    {
+        using var scope = Factory.Services.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<ReadDbContext>().Activities.ExecuteDeleteAsync();
     }
 
     public async Task<bool> WaitForAsync(Func<Task<bool>> condition, int timeoutMs = 10000)

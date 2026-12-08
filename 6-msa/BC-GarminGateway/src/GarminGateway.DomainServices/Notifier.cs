@@ -27,10 +27,13 @@ public sealed class Notifier : DomainEventNotifier<IGarminGateway, IGarminGatewa
     public ISyncConfig SyncConfig => Aggregate.SyncConfig;
     public string LastSync => Aggregate.LastSync;
     public string LastSyncStartedAt => Aggregate.LastSyncStartedAt;
+    public ISyncJob? CurrentJob => Aggregate.CurrentJob;
     public int SyncRetryAfterSeconds => Aggregate.SyncRetryAfterSeconds;
     public int SyncMinIntervalSeconds => Aggregate.SyncMinIntervalSeconds;
     public AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> Connect(Guid clientId, ICredentials credentials, CommandToAggregate? command = null) => Observe(Aggregate.Connect(clientId, credentials, command));
     public AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> Sync(ISyncConfig config, CommandToAggregate? command = null) => Observe(Aggregate.Sync(config, command));
+    public AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> CompleteSyncJob(Guid jobId, int loadedDays, CommandToAggregate? command = null) => Observe(Aggregate.CompleteSyncJob(jobId, loadedDays, command));
+    public AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> FailSyncJob(Guid jobId, string error, CommandToAggregate? command = null, int loadedDays = 0) => Observe(Aggregate.FailSyncJob(jobId, error, command, loadedDays));
     public AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> FetchActivities(CommandToAggregate? command = null) => Observe(Aggregate.FetchActivities(command));
 
     IDisposable IObservable<AggregateResult<IGarminGateway, IGarminGatewayAnemicModel>>.Subscribe(IObserver<AggregateResult<IGarminGateway, IGarminGatewayAnemicModel>> observer)

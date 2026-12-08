@@ -74,6 +74,7 @@ public sealed class GarminGatewayReplayTests
         }, Entry(id, 1, null!));
 
         Assert.Equal(string.Empty, m.LastSyncStartedAt);
+        Assert.Null(m.CurrentJob);
         Assert.Equal(0, Aggregate.CreateInstance(m).SyncRetryAfterSeconds);
     }
 
@@ -100,5 +101,9 @@ public sealed class GarminGatewayReplayTests
         Assert.Equal(synced.SyncConfig.Metrics, restored.SyncConfig.Metrics);
         Assert.Equal(synced.LastSync, restored.LastSync);
         Assert.Equal(synced.LastSyncStartedAt, restored.LastSyncStartedAt);
+        Assert.Equal(synced.CurrentJob?.JobId, restored.CurrentJob?.JobId);
+        Assert.Equal(synced.CurrentJob?.Mode, restored.CurrentJob?.Mode);
+        Assert.Equal(synced.CurrentJob?.From, restored.CurrentJob?.From);
+        Assert.Equal(synced.CurrentJob?.To, restored.CurrentJob?.To);
     }
 }
