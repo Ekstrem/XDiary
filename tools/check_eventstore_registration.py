@@ -115,16 +115,16 @@ def selftest():
     if not manual_after_library(manual_read + df_read, None): ok += 1
     else: print('  [FAIL] manual BEFORE library — not a defect')
     # NEW: EventStoreDbContext manual after DF IS a defect now
-    if manual_after_library(
-            'builder.Services.AddEventStorePostgres<IA, IAM>(cs, null);\n'
+    df_es = ('builder.Services.AddEventStorePostgres<IA, IAM, '
+             'DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>(cs, null);\n')
+    if manual_after_library(df_es +
             'builder.Services.AddDbContext<EventStoreDbContext>(o => o.UseNpgsql(cs));\n', None):
         ok += 1
     else:
         print('  [FAIL] AddDbContext<EventStoreDbContext> after DF — MUST be flagged (DTF 1.0.x)')
-    # but BEFORE is still OK (DTF 1.0.x: library TryAdd wins)
+    # but BEFORE is still OK
     if not manual_after_library(
-            'builder.Services.AddDbContext<EventStoreDbContext>(o => o.UseNpgsql(cs));\n'
-            'builder.Services.AddEventStorePostgres<IA, IAM>(cs, null);\n', None):
+            'builder.Services.AddDbContext<EventStoreDbContext>(o => o.UseNpgsql(cs));\n' + df_es, None):
         ok += 1
     else:
         print('  [FAIL] typed BEFORE DF — library TryAdd wins, not a defect')

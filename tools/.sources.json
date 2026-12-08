@@ -106,8 +106,8 @@
       "upstream": "tools/check_eventstore_ready.py"
     },
     "check_eventstore_registration.py": {
-      "sha256": "1ef8a9756ce8055f45ad831131b952fdcff3cbe43a1f03883d206747745e4d01",
-      "synced_at": "2026-12-07",
+      "sha256": "bffdfbfea1d6c7e9e5c6223c7f233b7611d4ee7eda3f5c6766b930369e6f8814",
+      "synced_at": "2026-12-08",
       "upstream": "tools/check_eventstore_registration.py"
     },
     "check_front_e2e.py": {
