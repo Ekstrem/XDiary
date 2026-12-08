@@ -141,6 +141,9 @@ namespace GarminGateway.Storage.Migrations.ReadStore
                     b.Property<Guid>("ClientId")
                         .HasColumnType("uuid");
 
+                    b.Property<bool>("HasCredentials")
+                        .HasColumnType("boolean");
+
                     b.Property<string>("LastSync")
                         .IsRequired()
                         .HasColumnType("text");
