@@ -11,7 +11,7 @@ public sealed record ActivityItem
     public required string End { get; init; }
     public required string Name { get; init; }
     public string Type { get; init; } = string.Empty;
-    public double? HrAvg { get; init; }
+    public float? HrAvg { get; init; }
     public bool Imported { get; init; }
 
     public static ActivityItem? FromReadModel(GarminActivityReadModel model, bool imported)

@@ -153,6 +153,32 @@ public sealed class GarminActivitiesApiTests : GarminGatewayApiTestBase
         }
     }
 
+    [Fact]
+    public void OpenApi_Activities_WhenPublished_ShouldLinkSchemaAndDocumentParametersAndErrors()
+    {
+        var directory = new DirectoryInfo(GarminGatewayWebApplicationFactory.ResolveApiContentRoot());
+        for (var i = 0; i < 4; i++) directory = directory.Parent!;
+        var path = Path.Combine(directory.FullName, "openapi", "garmin-gateway.json");
+        using var json = JsonDocument.Parse(File.ReadAllText(path));
+        var get = json.RootElement.GetProperty("paths").GetProperty("/api/v1/garmin/activities").GetProperty("get");
+
+        Assert.Equal("#/components/schemas/Activities",
+            get.GetProperty("responses").GetProperty("200").GetProperty("content").GetProperty("application/json").GetProperty("schema").GetProperty("$ref").GetString());
+        var parameters = get.GetProperty("parameters").EnumerateArray().ToArray();
+        foreach (var name in new[] { "from", "to" })
+        {
+            var parameter = parameters.Single(x => x.GetProperty("name").GetString() == name);
+            Assert.Equal("query", parameter.GetProperty("in").GetString());
+            Assert.False(parameter.GetProperty("required").GetBoolean());
+            Assert.Equal("date", parameter.GetProperty("schema").GetProperty("format").GetString());
+        }
+        Assert.True(get.GetProperty("responses").TryGetProperty("400", out _));
+        Assert.True(get.GetProperty("responses").TryGetProperty("502", out _));
+        var schema = json.RootElement.GetProperty("components").GetProperty("schemas").GetProperty("Activities");
+        Assert.Contains("total", schema.GetProperty("required").EnumerateArray().Select(x => x.GetString()));
+        Assert.Equal("integer", schema.GetProperty("properties").GetProperty("total").GetProperty("type").GetString());
+    }
+
     private async Task<(Guid ClientId, Guid JobId, string From, string To)> StartCompletedJobAsync()
     {
         Fixture.Garmin.OnActivities = null;
