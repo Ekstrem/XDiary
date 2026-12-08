@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using GarminGateway.Api;
 using GarminGateway.Api.HealthChecks;
+using GarminGateway.Api.Clients;
 using GarminGateway.Application;
 using GarminGateway.Application.Garmin;
 using DigiTFactory.Libraries.CrossCutting.Resilience;
@@ -55,6 +56,9 @@ builder.Services.AddScoped<IActorProvider, HttpActorProvider>();
 // это добило бы токен, ради защиты которого сделан троттлинг.
 builder.Services.AddResilientHttpClient<IGarminPersonalApiClient, GarminPersonalApiClient>(retryCount: 2)
     .ConfigureHttpClient(c => c.BaseAddress = new Uri(GarminPersonalApiClient.DefaultBaseUrl));
+// BE-178 шаг 4: query-time imported через Journal internal API, сервисный JWT sub=garmin-gateway.
+builder.Services.AddResilientHttpClient<IGarminJournalImportReader, JournalImportReader>(retryCount: 2)
+    .ConfigureHttpClient(c => c.BaseAddress = new Uri(builder.Configuration["Services:Journal"] ?? "http://journal:8080"));
 // BE-140: без консьюмера/хендлера проекции garmin_sync_read остаётся пустой (класс BE-134/BE-138).
 builder.Services.AddHostedService<GarminGateway.Api.Events.GarminGatewayEventConsumer>();
 builder.Services.AddSingleton<GarminGateway.Api.Events.GarminGatewayEventHandler>();

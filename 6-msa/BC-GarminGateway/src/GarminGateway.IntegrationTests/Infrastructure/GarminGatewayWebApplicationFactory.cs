@@ -33,6 +33,7 @@ public sealed class GarminGatewayWebApplicationFactory : WebApplicationFactory<P
     public string DatabaseName { get; }
     public string ConnectionString { get; }
     public FakeGarminPersonalApiClient Garmin { get; } = new();
+    public FakeGarminJournalImportReader JournalImports { get; } = new();
 
     public async Task ShutdownAsync()
     {
@@ -63,6 +64,8 @@ public sealed class GarminGatewayWebApplicationFactory : WebApplicationFactory<P
         {
             services.RemoveAll<IGarminPersonalApiClient>();
             services.AddSingleton<IGarminPersonalApiClient>(Garmin);
+            services.RemoveAll<IGarminJournalImportReader>();
+            services.AddSingleton<IGarminJournalImportReader>(JournalImports);
         });
     }
 

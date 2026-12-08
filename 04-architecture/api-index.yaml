@@ -481,6 +481,23 @@ operations:
     codes: {200: "ok — GarminConnectionState", 401: "no-token — edm-canon §25", 404: "нет состояния синхронизации для клиента"}
     codes_status: target (AR-168, реализация BE-178)
   - bc: GarminGateway
+    method: GET
+    path: "/api/v1/garmin/activities"
+    operationId: GarminGateway.Activities
+    request:
+      required: []
+      types: {query: {from: "date (необяз.)", to: "date (необяз.)"}}
+      note: "фильтр показа занятий; по умолчанию — окно последнего синка (AR-168 / BE-178 шаг 4)"
+    response:
+      type: Activities
+      always: [items, total]
+      note: "items: {activityId, start, end, name, type, hrAvg?, imported}; imported вычисляется при запросе — есть ли запись Journal с тем же (ClientId, GarminId) через GET /internal/journal/records (AR-168, 08 §6.3: запрос холодный, двое пользователей). total — общее число кандидатов за окно. Контракт: 03-ddd/BC-GarminGateway/07-activities-contract.md §4.3, 04-query-api.md"
+    auth: jwt
+    codes: {200: "ok — Activities", 400: "from > to — RequestValidationException", 401: "no-token — edm-canon §25", 502: "upstream_unavailable — GarminApiError (Journal)"}
+    codes_status: target (AR-168, реализация BE-178 шаг 4)
+
+
+  - bc: GarminGateway
     method: POST
     path: "/api/v1/garmin/sync"
     operationId: GarminGateway.Sync
