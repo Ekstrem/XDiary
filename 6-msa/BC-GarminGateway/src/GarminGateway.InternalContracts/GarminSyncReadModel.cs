@@ -16,4 +16,7 @@ public sealed class GarminSyncReadModel : IReadModel<GarminGateway.Domain.IGarmi
     public IReadOnlyList<string> Metrics { get; set; } = new List<string>();
     public int WindowDays { get; set; }
     public string LastSync { get; set; } = string.Empty;
+    // BE-178: момент запуска последнего Sync (ключ троттлинга). Сам троттлинг читает агрегат, не проекцию;
+    // здесь — для state/диагностики.
+    public string LastSyncStartedAt { get; set; } = string.Empty;
 }

@@ -29,6 +29,10 @@ internal sealed class Aggregate : IGarminGatewayAggregate
     public ICredentials Credentials => Model.Credentials;
     public ISyncConfig SyncConfig => Model.SyncConfig;
     public string LastSync => Model.LastSync;
+    public string LastSyncStartedAt => Model.LastSyncStartedAt;
+
+    public int SyncRetryAfterSeconds => SyncThrottleValidator.RemainingSeconds(Model.LastSyncStartedAt);
+    public int SyncMinIntervalSeconds => SyncThrottleValidator.MinIntervalSeconds;
 
     /// <summary>Метаданные команды — часть кандидата; builder их не вычисляет и не исправляет.</summary>
     private static IGarminGatewayAnemicModel ForCommand(AnemicModel newModel, CommandToAggregate command)
@@ -48,7 +52,8 @@ internal sealed class Aggregate : IGarminGatewayAggregate
         Root = Model.Root,
         Credentials = Model.Credentials,
         SyncConfig = Model.SyncConfig,
-        LastSync = Model.LastSync
+        LastSync = Model.LastSync,
+        LastSyncStartedAt = Model.LastSyncStartedAt
     };
 
     public AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> Connect(Guid clientId, ICredentials credentials, CommandToAggregate? command = null)
@@ -65,18 +70,29 @@ internal sealed class Aggregate : IGarminGatewayAggregate
     public AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> Sync(ISyncConfig config, CommandToAggregate? command = null)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var anemic = Clone() with { SyncConfig = config, LastSync = DateTimeOffset.UtcNow.ToString("o") };
+        // BE-178 (AR-168): Sync фиксирует ЗАПУСК задания. LastSync — курсор инкремента, он двигается
+        // только по завершении успешного задания (шаг 3, CompleteSyncJob), поэтому здесь НЕ пишется:
+        // иначе упавший синк сдвинет курсор и данные за окно будут пропущены (Aggregate.cs:68 до правки).
+        var anemic = Clone() with { SyncConfig = config, LastSyncStartedAt = DateTimeOffset.UtcNow.ToString("o") };
+        // Порядок проверок по контракту 07 §5: троттлинг (429) — до token/connected (400), до обращения к Garmin.
         return AggregateOperation<IGarminGateway>.Commit(Model, ForCommand(anemic, command))
+            .ValidateCommand<SyncThrottleValidator>()
             .ValidateCommand<GarminConnectedValidator>()
             .ValidateCommand<GarminTokenNotExpiredValidator>()
             .ValidateState<SyncConfigAssertion>()
             .ToAggregateResult();
     }
 
+    /// <summary>
+    /// Deprecated (AR-168, контракт 07 §4.4) — снимается на шаге 4 BE-178 после перевода клиента (FE-058).
+    /// BE-178: больше не двигает <see cref="LastSync"/> — курсор инкремента меняется только по завершении
+    /// успешного SyncJob. Иначе этот второй путь записи обходил бы защиту курсора, введённую в Sync.
+    /// К Garmin не обращается, поэтому троттлинг на него не распространяется.
+    /// </summary>
     public AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> FetchActivities(CommandToAggregate? command = null)
     {
         ArgumentNullException.ThrowIfNull(command);
-        var anemic = Clone() with { LastSync = DateTimeOffset.UtcNow.ToString("o") };
+        var anemic = Clone();
         return AggregateOperation<IGarminGateway>.Commit(Model, ForCommand(anemic, command))
             .ValidateCommand<GarminConnectedValidator>()
             .ValidateCommand<GarminTokenNotExpiredValidator>()
