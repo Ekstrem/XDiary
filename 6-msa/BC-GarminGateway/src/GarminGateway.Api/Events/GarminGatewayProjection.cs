@@ -12,7 +12,10 @@ public static class GarminGatewayProjection
         if (vos.TryGetValue("Root", out var r) && r is IGarminSyncRoot root) { m.ClientId = root.ClientId; m.SourceId = root.SourceId; }
         if (vos.TryGetValue("Credentials", out var cr) && cr is ICredentials creds)
         {
-            m.ApiKey = creds.ApiKey;
+            m.HasCredentials = !string.IsNullOrWhiteSpace(creds.ApiKey);
+            // BE-178 шаг 5 фаза 1: read-store больше не получает новый plaintext-ключ.
+            // Колонка остаётся до фазы 2 только ради обратной совместимости схемы.
+            m.ApiKey = string.Empty;
             m.TokenExpiry = creds.TokenExpiry;
         }
         if (vos.TryGetValue("SyncConfig", out var sc) && sc is ISyncConfig cfg) { m.Metrics = cfg.Metrics; m.WindowDays = cfg.WindowDays; }

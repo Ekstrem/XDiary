@@ -34,7 +34,7 @@ public sealed record GarminConnectionState
     public static GarminConnectionState FromReadModel(GarminSyncReadModel model, GarminSyncJobReadModel? job = null)
         => new()
         {
-            Connected = HasCredentials(model.ApiKey),
+            Connected = model.HasCredentials,
             SourceId = model.SourceId,
             TokenExpiry = NullIfEmpty(model.TokenExpiry),
             Metrics = model.Metrics,
