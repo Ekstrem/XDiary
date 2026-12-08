@@ -412,11 +412,13 @@
           },
           "from": {
             "type": "string",
-            "format": "date-time"
+            "format": "date",
+            "description": "Граница окна загрузки — дата (YYYY-MM-DD), параметр startDate/endDate запроса к Garmin. Не момент времени."
           },
           "to": {
             "type": "string",
-            "format": "date-time"
+            "format": "date",
+            "description": "Граница окна загрузки — дата (YYYY-MM-DD), параметр startDate/endDate запроса к Garmin. Не момент времени."
           },
           "loadedDays": {
             "type": "integer",
@@ -463,11 +465,13 @@
           },
           "start": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time-local",
+            "description": "Локальное время пользователя без зоны (YYYY-MM-DDTHH:mm), строка ISO — часовой пояс не входит в контракт (Journal 02-aggregate-canvas §2.6.1 п.2; контракт 07 §4.6). Не UTC."
           },
           "end": {
             "type": "string",
-            "format": "date-time"
+            "format": "date-time-local",
+            "description": "Локальное время пользователя без зоны (YYYY-MM-DDTHH:mm), строка ISO — часовой пояс не входит в контракт (Journal 02-aggregate-canvas §2.6.1 п.2; контракт 07 §4.6). Не UTC. Вычисляется: start + duration."
           },
           "name": {
             "type": "string"
