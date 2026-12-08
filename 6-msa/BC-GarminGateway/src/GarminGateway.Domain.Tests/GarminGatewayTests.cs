@@ -49,17 +49,20 @@ public class GarminGatewayTests
         var connected = Aggregate.CreateInstance(new AnemicModel())
             .Connect(Guid.NewGuid(), Credentials.CreateInstance("key", "token", ""), global::AggregateTestCommand.Create("Connect")).Model();
 
-        // Поток 1 — соматика: Sync(config), сохраняет метрики и lastSync.
+        // Поток 1 — соматика: Sync(config), сохраняет метрики и фиксирует запуск (LastSyncStartedAt).
         var synced = Aggregate.CreateInstance(connected)
             .Sync(SyncConfig.CreateInstance(new[] { "hr", "body_battery" }, 7), global::AggregateTestCommand.Create("Sync"));
         Assert.Equal(DomainOperationResultEnum.Success, synced.Result);
         Assert.Equal(2, synced.Model().SyncConfig.Metrics.Count);
-        Assert.False(string.IsNullOrEmpty(synced.Model().LastSync));
+        // BE-178 (AR-168): Sync больше не двигает LastSync — курсор инкремента обновляется только по
+        // завершении успешного SyncJob (шаг 3). Раньше упавший синк сдвигал курсор и окно пропускалось.
+        Assert.False(string.IsNullOrEmpty(synced.Model().LastSyncStartedAt));
+        Assert.Equal(string.Empty, synced.Model().LastSync);
 
-        // Поток 2 — занятия: FetchActivities(), отдельная сущность, не трогает соматику.
+        // Поток 2 — занятия: FetchActivities(), отдельная сущность, не трогает соматику и курсор.
         var acts = Aggregate.CreateInstance(synced.Model()).FetchActivities(global::AggregateTestCommand.Create("FetchActivities"));
         Assert.Equal(DomainOperationResultEnum.Success, acts.Result);
         Assert.Equal(2, acts.Model().SyncConfig.Metrics.Count);
-        Assert.False(string.IsNullOrEmpty(acts.Model().LastSync));
+        Assert.Equal(string.Empty, acts.Model().LastSync);
     }
 }

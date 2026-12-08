@@ -17,5 +17,6 @@ public static class GarminGatewayProjection
         }
         if (vos.TryGetValue("SyncConfig", out var sc) && sc is ISyncConfig cfg) { m.Metrics = cfg.Metrics; m.WindowDays = cfg.WindowDays; }
         if (vos.TryGetValue("LastSync", out var ls) && ls is StringValueObject lsv) m.LastSync = lsv.Value;
+        if (vos.TryGetValue("LastSyncStartedAt", out var lss) && lss is StringValueObject lssv) m.LastSyncStartedAt = lssv.Value;
     }
 }
