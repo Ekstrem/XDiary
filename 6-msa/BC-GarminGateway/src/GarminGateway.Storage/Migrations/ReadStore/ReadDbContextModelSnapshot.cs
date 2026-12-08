@@ -39,6 +39,10 @@ namespace GarminGateway.Storage.Migrations.ReadStore
                         .IsRequired()
                         .HasColumnType("text");
 
+                    b.Property<string>("LastSyncStartedAt")
+                        .IsRequired()
+                        .HasColumnType("text");
+
                     b.Property<string>("Metrics")
                         .IsRequired()
                         .HasColumnType("text");

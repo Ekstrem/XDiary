@@ -50,6 +50,17 @@ public sealed class SyncHandler : IRequestHandler<SyncCommand, AggregateResult<I
         ((IObservable<AggregateResult<IGarminGateway, IGarminGatewayAnemicModel>>)aggregate).Subscribe(_observer);
         var cfg = r.Config is null ? null! : SyncConfig.CreateInstance(r.Config.Metrics, r.Config.WindowDays);
         var result = aggregate.Sync(cfg, AggregateCommandFactory.Create("Sync"));
+        // BE-178: троттлинг — до события и до обращения к Garmin. Доменный валидатор вернул rate_limited;
+        // публикуемого события нет (BusAdapter завершит команду без публикации), поэтому ответ клиенту —
+        // типизированная ошибка Application → 429 + Retry-After (контракт 07 §5).
+        if (result.ErrorMessage() == "rate_limited")
+        {
+            // Срок до повтора считает домен (агрегат знает своё состояние и правило троттлинга).
+            var remaining = aggregate.SyncRetryAfterSeconds;
+            throw new RateLimitExceededException(
+                $"Синхронизация Garmin запускается не чаще одного раза в {aggregate.SyncMinIntervalSeconds / 60} минут.",
+                remaining > 0 ? remaining : aggregate.SyncMinIntervalSeconds);
+        }
         await completion;
         return result;
     }

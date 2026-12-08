@@ -26,6 +26,9 @@ public sealed class Notifier : DomainEventNotifier<IGarminGateway, IGarminGatewa
     public ICredentials Credentials => Aggregate.Credentials;
     public ISyncConfig SyncConfig => Aggregate.SyncConfig;
     public string LastSync => Aggregate.LastSync;
+    public string LastSyncStartedAt => Aggregate.LastSyncStartedAt;
+    public int SyncRetryAfterSeconds => Aggregate.SyncRetryAfterSeconds;
+    public int SyncMinIntervalSeconds => Aggregate.SyncMinIntervalSeconds;
     public AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> Connect(Guid clientId, ICredentials credentials, CommandToAggregate? command = null) => Observe(Aggregate.Connect(clientId, credentials, command));
     public AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> Sync(ISyncConfig config, CommandToAggregate? command = null) => Observe(Aggregate.Sync(config, command));
     public AggregateResult<IGarminGateway, IGarminGatewayAnemicModel> FetchActivities(CommandToAggregate? command = null) => Observe(Aggregate.FetchActivities(command));
