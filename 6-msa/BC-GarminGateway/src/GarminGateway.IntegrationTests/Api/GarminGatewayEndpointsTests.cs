@@ -31,13 +31,24 @@ public sealed class GarminGatewayEndpointsTests : GarminGatewayApiTestBase
             Config = new { Metrics = new[] { "hr", "steps" }, WindowDays = 7 }
         });
         await AssertStatusAsync(sync, HttpStatusCode.OK);
+        using var syncJson = JsonDocument.Parse(await sync.Content.ReadAsStringAsync());
+        var jobId = syncJson.RootElement.GetProperty("jobId").GetGuid();
+        Assert.NotEqual(Guid.Empty, jobId);
+        Assert.Equal("running", syncJson.RootElement.GetProperty("status").GetString());
+        Assert.Equal("initial", syncJson.RootElement.GetProperty("mode").GetString());
+        Assert.Equal(365, syncJson.RootElement.GetProperty("totalDays").GetInt32());
+        Assert.True(DateOnly.TryParse(syncJson.RootElement.GetProperty("from").GetString(), out _));
+        Assert.True(DateOnly.TryParse(syncJson.RootElement.GetProperty("to").GetString(), out _));
         using var fetch = await owner.PostAsync($"{Route}/fetch-activities", null);
         await AssertStatusAsync(fetch, HttpStatusCode.OK);
+        Assert.True(await Fixture.WaitForAsync(async () => string.Equals((await Fixture.JobAsync(jobId))?.Status, "done"), 20000));
 
         using var state = await owner.GetAsync($"{Route}/state");
         await AssertStatusAsync(state, HttpStatusCode.OK);
         using var json = JsonDocument.Parse(await state.Content.ReadAsStringAsync());
         Assert.True(json.RootElement.GetProperty("connected").GetBoolean());
+        Assert.Equal(jobId, json.RootElement.GetProperty("job").GetProperty("jobId").GetGuid());
+        Assert.Equal("done", json.RootElement.GetProperty("job").GetProperty("status").GetString());
         Assert.DoesNotContain("test-key", await state.Content.ReadAsStringAsync(), StringComparison.Ordinal);
 
         using var foreign = Fixture.CreateClient(Guid.NewGuid());
@@ -56,6 +67,8 @@ public sealed class GarminGatewayEndpointsTests : GarminGatewayApiTestBase
         }
         using var anonymousState = await Fixture.Http.GetAsync($"{Route}/state");
         await AssertStatusAsync(anonymousState, HttpStatusCode.Unauthorized);
+        using var anonymousActivities = await Fixture.Http.GetAsync($"{Route}/activities");
+        await AssertStatusAsync(anonymousActivities, HttpStatusCode.Unauthorized);
 
         using var malformed = Fixture.Factory.CreateClient();
         malformed.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", "Bearer broken");

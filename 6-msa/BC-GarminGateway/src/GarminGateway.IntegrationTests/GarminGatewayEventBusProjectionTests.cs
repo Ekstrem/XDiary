@@ -57,7 +57,8 @@ public class GarminGatewayEventBusProjectionTests
         var repo = sp.GetRequiredService<IReadRepository<IGarminGateway, GarminSyncReadModel>>();
         var stored = await repo.GetByIdAsync(ev.Id, default);
         Assert.NotNull(stored);
-        Assert.Equal("key-1", stored!.ApiKey);
+        Assert.Equal(string.Empty, stored!.ApiKey);
+        Assert.True(stored.HasCredentials);
         // BE-142 (один токен): OauthToken в read-модели больше не хранится.
         Assert.Null(stored.OauthToken);
     }

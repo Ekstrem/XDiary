@@ -37,14 +37,17 @@ public sealed class StartFromGarminHandler : IRequestHandler<StartFromGarminComm
     public StartFromGarminHandler(IAggregateProvider<IJournal, IRecordAggregate> provider, IObserver<AggregateResult<IJournal, IJournalAnemicModel>> observer, IReadRepository<IJournal, JournalReadModel> read, IActorProvider actor) { _provider = provider; _observer = observer; _read = read; _actor = actor; }
     public async Task<AggregateResult<IJournal, IJournalAnemicModel>> Handle(StartFromGarminCommand r, CancellationToken ct)
     {
-        // BE-051: РїРѕРІС‚РѕСЂРЅС‹Р№ СЃРёРЅРє С‚РѕР№ Р¶Рµ garmin-Р°РєС‚РёРІРЅРѕСЃС‚Рё в†’ С‚Р° Р¶Рµ Р·Р°РїРёСЃСЊ (dedup РїРѕ garminId).
+        // BE-051: повторный синк той же garmin-активности → та же запись (dedup по garminId).
+        // BE-178 шаг 0: идемпотентность — по паре (ClientId, GarminId). Одинаковый garminId у двух клиентов —
+        // это разные записи (владелец записи — sub из токена); прежний фильтр только по GarminId склеивал чужие записи.
+        var clientId = _actor.ClientId;
         var all = await _read.GetAllAsync(new Paging(1, int.MaxValue), ct);
-        var existing = all.FirstOrDefault(x => x.GarminId == r.GarminId);
+        var existing = all.FirstOrDefault(x => x.GarminId == r.GarminId && x.ClientId == clientId);
         var id = existing?.Id ?? Guid.NewGuid();
         var (aggregate, completion) = await ((IAggregateProviderWithCompletion<IJournal, IRecordAggregate>)_provider).GetAggregateWithCompletionAsync(id, ct);
         ((IObservable<AggregateResult<IJournal, IJournalAnemicModel>>)aggregate).Subscribe(_observer);
         var command = CommandToAggregate.Commit(Guid.NewGuid(), nameof(IRecordAggregate.StartFromGarmin), "Journal", DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
-        var result = aggregate.StartFromGarmin(r.StartedAt, r.DurationMin, r.GarminId, _actor.ClientId, command);
+        var result = aggregate.StartFromGarmin(r.StartedAt, r.DurationMin, r.GarminId, clientId, command);
         await completion;
         return result;
     }

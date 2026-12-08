@@ -42,6 +42,11 @@ public sealed class GarminGatewayEventReplay
         if (vos.TryGetValue("Credentials", out var c) && c is ICredentials creds) m = m with { Credentials = creds };
         if (vos.TryGetValue("SyncConfig", out var sc) && sc is ISyncConfig cfg) m = m with { SyncConfig = cfg };
         if (vos.TryGetValue("LastSync", out var ls) && ls is StringValueObject lv) m = m with { LastSync = lv.Value };
+        // BE-178: ключ троттлинга обязан переживать replay — иначе восстановленный агрегат «забывает»
+        // о запуске Sync и троттлинг не срабатывает между запросами.
+        if (vos.TryGetValue("LastSyncStartedAt", out var lss) && lss is StringValueObject lssv) m = m with { LastSyncStartedAt = lssv.Value };
+        // BE-178 шаг 3: durable job обязан переживать replay; старые события без ключа оставляют CurrentJob=null.
+        if (vos.TryGetValue("SyncJob", out var sj) && sj is ISyncJob job) m = m with { CurrentJob = job };
         return m with { Version = e.Version, CorrelationToken = e.CorrelationToken };
     }
 }

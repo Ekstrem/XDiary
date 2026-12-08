@@ -4,7 +4,10 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using GarminGateway.Api;
 using GarminGateway.Api.HealthChecks;
+using GarminGateway.Api.Clients;
 using GarminGateway.Application;
+using GarminGateway.Application.Garmin;
+using DigiTFactory.Libraries.CrossCutting.Resilience;
 using GarminGateway.Domain;
 using GarminGateway.Domain.Abstraction;
 using GarminGateway.DomainServices;
@@ -37,14 +40,31 @@ builder.Services.AddScoped<DigiTFactory.Libraries.SeedWorks.TacticalPatterns.Rep
 builder.Services.AddScoped<IEventStreamRehydrator<IGarminGateway, IGarminGatewayAnemicModel>, GarminGatewayEventRehydrator>();
 builder.Services.AddEventBusInMemory();
 builder.Services.AddReadStorePostgres<IGarminGateway, GarminSyncReadModel, ReadDbContext>(builder.Configuration.GetConnectionString("ReadDb") ?? "", null);
+builder.Services.AddReadStorePostgres<IGarminGateway, GarminSyncJobReadModel, ReadDbContext>(builder.Configuration.GetConnectionString("ReadDb") ?? "", null);
+builder.Services.AddReadStorePostgres<IGarminGateway, GarminActivityReadModel, ReadDbContext>(builder.Configuration.GetConnectionString("ReadDb") ?? "", null);
+builder.Services.AddScoped<IGarminActivityStore, GarminActivityStore>();
+builder.Services.AddScoped<IGarminSyncJobStore, GarminSyncJobStore>();
 // BE-133: DbContextOptions ПОСЛЕ store-регистраций (порядок как в Journal) — иначе Autofac падает.
 builder.Services.AddSingleton<Microsoft.EntityFrameworkCore.DbContextOptions>(sp => sp.GetRequiredService<Microsoft.EntityFrameworkCore.DbContextOptions<DigiTFactory.Libraries.CommandRepository.Postgres.EventStoreDbContext>>());
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IActorProvider, HttpActorProvider>();
+
+// BE-178 шаг 2: клиент Garmin Personal API. Только через AddResilientHttpClient (DTF CrossCutting) —
+// «единственный разрешённый способ создавать HttpClient» (QG-611): retry+jitter для транспортных сбоёв,
+// circuit breaker, timeout. Обработку 429/Retry-After от Garmin Polly не делает (ResiliencePolicies ретраит
+// только исключения транспорта) — она внутри клиента. Политика ретраев не должна повторять 429:
+// это добило бы токен, ради защиты которого сделан троттлинг.
+builder.Services.AddResilientHttpClient<IGarminPersonalApiClient, GarminPersonalApiClient>(retryCount: 2)
+    .ConfigureHttpClient(c => c.BaseAddress = new Uri(GarminPersonalApiClient.DefaultBaseUrl));
+// BE-178 шаг 4: query-time imported через Journal internal API, сервисный JWT sub=garmin-gateway.
+builder.Services.AddResilientHttpClient<IGarminJournalImportReader, JournalImportReader>(retryCount: 2)
+    .ConfigureHttpClient(c => c.BaseAddress = new Uri(builder.Configuration["Services:Journal"] ?? "http://journal:8080"));
 // BE-140: без консьюмера/хендлера проекции garmin_sync_read остаётся пустой (класс BE-134/BE-138).
 builder.Services.AddHostedService<GarminGateway.Api.Events.GarminGatewayEventConsumer>();
 builder.Services.AddSingleton<GarminGateway.Api.Events.GarminGatewayEventHandler>();
 builder.Services.AddSingleton<GarminGateway.Api.Events.GarminGatewayEventStoreHandler>();
+// BE-178 шаг 3: фоновые SyncJob; durable-решения через агрегат, reference data напрямую в read-store.
+builder.Services.AddHostedService<SyncJobRunner>();
 
 
 
