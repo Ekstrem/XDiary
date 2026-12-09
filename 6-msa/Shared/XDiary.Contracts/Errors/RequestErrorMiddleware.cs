@@ -25,14 +25,22 @@ public sealed class RequestErrorMiddleware
         }
         catch (RateLimitExceededException error) when (!context.Response.HasStarted)
         {
-            await WriteErrorAsync(context, StatusCodes.Status429TooManyRequests, error.Message);
+            // BE-178: заголовок Retry-After — только когда лимитер знает, сколько ждать (RFC 9110 §10.2.3).
+            // Без значения ответ остаётся ровно прежним: 429 и тело {error}.
+            await WriteErrorAsync(context, StatusCodes.Status429TooManyRequests, error.Message, error.RetryAfterSeconds);
         }
     }
 
-    private static Task WriteErrorAsync(HttpContext context, int statusCode, string message)
+    private static Task WriteErrorAsync(HttpContext context, int statusCode, string message, int? retryAfterSeconds = null)
     {
         context.Response.Clear();
         context.Response.StatusCode = statusCode;
+        // Ставится ПОСЛЕ Clear(): HttpResponse.Clear() сбрасывает и заголовки, поэтому заголовок,
+        // выставленный до него, был бы потерян.
+        if (retryAfterSeconds is { } seconds)
+        {
+            context.Response.Headers.RetryAfter = seconds.ToString(System.Globalization.CultureInfo.InvariantCulture);
+        }
         return context.Response.WriteAsJsonAsync(new { error = message });
     }
 }

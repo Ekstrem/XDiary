@@ -14,6 +14,7 @@ __pycache__/
 # .NET build artifacts
 bin/
 obj/
+graphify-out/
 *.user
 *.suo
 
@@ -36,3 +37,4 @@ xray-client.json
 # Доступы и креды DevOps-зоны (2026-11-06, указание владельца):
 # каталог существует локально, в публичный репозиторий НЕ попадает.
 5-tech-backlog/devops/secrets/
+graphify-out/

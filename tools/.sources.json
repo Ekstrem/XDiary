@@ -50,6 +50,11 @@
       "synced_at": "2026-11-13",
       "upstream": "tools/check_apim_health.py"
     },
+    "check_artifact.py": {
+      "sha256": "406e311bcf0954e0ddaa8873fd0345cdb35eeaf8dea5313f55bb40c2bf4ea776",
+      "synced_at": "2026-12-07",
+      "upstream": "tools/check_artifact.py"
+    },
     "check_awaits.py": {
       "sha256": "34f4ac1c61f31cd48897275a3e9cdaafa04899fc4cb1a3675efaab967405ff8c",
       "synced_at": "2026-11-13",
@@ -106,8 +111,8 @@
       "upstream": "tools/check_eventstore_ready.py"
     },
     "check_eventstore_registration.py": {
-      "sha256": "0f8d51feeeeb8f4d152ee9a5104f9c2cc67859989dd1b0aa29595d2823bd7b8b",
-      "synced_at": "2026-11-13",
+      "sha256": "bffdfbfea1d6c7e9e5c6223c7f233b7611d4ee7eda3f5c6766b930369e6f8814",
+      "synced_at": "2026-12-08",
       "upstream": "tools/check_eventstore_registration.py"
     },
     "check_front_e2e.py": {
@@ -381,8 +386,8 @@
       "upstream": "tools/stats.py"
     },
     "status_lint.py": {
-      "sha256": "3e3494dbb1539d44d8276b9bf8821948045c6f37ea068b80d30546b705dbf597",
-      "synced_at": "2026-12-04",
+      "sha256": "b90bdaeaec4eb2affef7368166e16790d5367fc68dce28cd5e60680bbe1e1263",
+      "synced_at": "2026-12-07",
       "upstream": "tools/status_lint.py"
     },
     "sweep.py": {

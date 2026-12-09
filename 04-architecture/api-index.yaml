@@ -461,12 +461,14 @@ operations:
       required: []
       note: "тела нет"
     response:
-      type: GarminConnectionState
-      always: [connected, sourceId, tokenExpiry, metrics, windowDays, lastSync, requiresReauth]
-      note: "400 — not_connected | token_expired; 502 — upstream_unavailable; тело ошибки GarminApiError"
+      type: GarminFetchResult
+      always: [fetched, imported, skippedDuplicate, recordIds, windowDays, lastSyncAt]
+      note: "до снятия: 400 — not_connected | token_expired; 429 — rate_limited (+Retry-After); 502 — upstream_unavailable; тело ошибки GarminApiError"
+    deprecated: "AR-168: при сценарии выбора (GA-02) отдельной команды импорта нет — качает sync, журнал получает занятия по отметкам пользователя; клиент переводится на GET /garmin/activities (FE-058), маршрут удаляется после перевода клиента"
     auth: jwt
-    codes: {200: "ok — GarminConnectionState", 400: "not_connected | token_expired — GarminApiError", 401: "no-token — edm-canon §25", 502: "upstream_unavailable — GarminApiError"}
-    codes_status: target (AR-163, реализация BE-142)
+    rate_limit: "не чаще 1 раза в 300 с на clientId (LastFetchAt, монотонно); порядок проверок: 429 → 400 → Garmin — лимитер раньше обращения наружу (защита токена, владелец 2026-12-07)"
+    codes: {200: "ok — GarminFetchResult", 400: "not_connected | token_expired — GarminApiError", 401: "no-token — edm-canon §25", 429: "rate_limited — GarminApiError{code,message,retryAfterSec} + Retry-After", 502: "upstream_unavailable — GarminApiError"}
+    codes_status: target (AR-168, реализация BE-178; deprecated)
   - bc: GarminGateway
     method: GET
     path: "/api/v1/garmin/state"
@@ -474,10 +476,27 @@ operations:
     response:
       type: GarminConnectionState
       always: [connected, sourceId, tokenExpiry, metrics, windowDays, lastSync, requiresReauth]
-      note: "200 также при истёкшем токене: connected=true, requiresReauth=true; 404 — подключения ещё нет"
+      note: "200 также при истёкшем токене: connected=true, requiresReauth=true; 404 — подключения ещё нет. AR-168: + job: SyncJob? (последнее/текущее задание синка: status, mode, loadedDays/totalDays) — один эндпоинт для «идёт загрузка / готово / ошибка»"
     auth: jwt
     codes: {200: "ok — GarminConnectionState", 401: "no-token — edm-canon §25", 404: "нет состояния синхронизации для клиента"}
-    codes_status: target (AR-163, реализация BE-142)
+    codes_status: target (AR-168, реализация BE-178)
+  - bc: GarminGateway
+    method: GET
+    path: "/api/v1/garmin/activities"
+    operationId: GarminGateway.Activities
+    request:
+      required: []
+      types: {query: {from: "date (необяз.)", to: "date (необяз.)"}}
+      note: "фильтр показа занятий; по умолчанию — окно последнего синка (AR-168 / BE-178 шаг 4)"
+    response:
+      type: Activities
+      always: [items, total]
+      note: "items: {activityId, start, end, name, type, hrAvg?, imported}; imported вычисляется при запросе — есть ли запись Journal с тем же (ClientId, GarminId) через GET /internal/journal/records (AR-168, 08 §6.3: запрос холодный, двое пользователей). total — общее число кандидатов за окно. Контракт: 03-ddd/BC-GarminGateway/07-activities-contract.md §4.3, 04-query-api.md"
+    auth: jwt
+    codes: {200: "ok — Activities", 400: "from > to — RequestValidationException", 401: "no-token — edm-canon §25", 502: "upstream_unavailable — GarminApiError (Journal)"}
+    codes_status: target (AR-168, реализация BE-178 шаг 4)
+
+
   - bc: GarminGateway
     method: POST
     path: "/api/v1/garmin/sync"
@@ -487,15 +506,16 @@ operations:
       types: {config: SyncConfigDto}
       fields:
         metrics: {type: "string[]", required: true}
-        windowDays: {type: integer, format: int32, required: true, minimum: 1}
+        windowDays: {type: "integer, format: int32, required: false", note: "AR-168: окно считает сервер (первый синк = 365 дн, далее от LastSync); поле принимается и игнорируется, удаляется после перевода клиента"}
       note: "SyncCommand (clientId только из JWT); до Connect — 400 not_connected, истёкший токен — 400 token_expired"
     response:
-      type: GarminConnectionState
-      always: [connected, sourceId, tokenExpiry, metrics, windowDays, lastSync, requiresReauth]
-      note: "200 — GarminConnectionState; 400/502 — GarminApiError; секретов в ответе нет"
+      type: SyncJob
+      always: [jobId, status, mode, from, to, loadedDays, totalDays]
+      note: "AR-168: окно — LastSync пуст ? [now−365д, now] : [LastSync−1д, now]; загрузка порциями ≤30 дн, задание идёт фоном, прогресс — через GET /garmin/state (job). 400/429/502 — GarminApiError"
     auth: jwt
-    codes: {200: "ok — GarminConnectionState", 400: "validation_error | not_connected | token_expired — GarminApiError", 401: "no-token — edm-canon §25", 502: "upstream_unavailable — GarminApiError"}
-    codes_status: target (AR-163, реализация BE-142)
+    rate_limit: "1 запуск sync в 300 с на clientId (LastSyncStartedAt); порядок проверок: 429 → 400 → Garmin (защита токена, владелец 2026-12-07)"
+    codes: {200: "ok — SyncJob (задание запущено)", 400: "validation_error | not_connected | token_expired — GarminApiError", 401: "no-token — edm-canon §25", 429: "rate_limited — GarminApiError{code,message,retryAfterSec} + Retry-After", 502: "upstream_unavailable — GarminApiError"}
+    codes_status: target (AR-168, реализация BE-178)
   - bc: Journal
     method: GET
     path: "/api/v1/journal/fantasies"
