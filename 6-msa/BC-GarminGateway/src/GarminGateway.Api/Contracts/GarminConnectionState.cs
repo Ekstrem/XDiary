@@ -14,6 +14,7 @@ public sealed record GarminConnectionState
     public int WindowDays { get; init; }
     public string? LastSync { get; init; }
     public bool RequiresReauth { get; init; }
+    public SyncJob? Job { get; init; }
 
     public static GarminConnectionState FromAnemicModel(IGarminGatewayAnemicModel model)
     {
@@ -30,16 +31,17 @@ public sealed record GarminConnectionState
         };
     }
 
-    public static GarminConnectionState FromReadModel(GarminSyncReadModel model)
+    public static GarminConnectionState FromReadModel(GarminSyncReadModel model, GarminSyncJobReadModel? job = null)
         => new()
         {
-            Connected = HasCredentials(model.ApiKey),
+            Connected = model.HasCredentials,
             SourceId = model.SourceId,
             TokenExpiry = NullIfEmpty(model.TokenExpiry),
             Metrics = model.Metrics,
             WindowDays = model.WindowDays,
             LastSync = NullIfEmpty(model.LastSync),
             RequiresReauth = IsExpired(model.TokenExpiry),
+            Job = job is null ? null : SyncJob.FromReadModel(job),
         };
 
     private static bool HasCredentials(string apiKey)

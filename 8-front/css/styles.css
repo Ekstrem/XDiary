@@ -423,3 +423,10 @@ code {
   background: var(--card); border: 1px solid var(--border); border-radius: 12px;
 }
 .load-error-text { margin: 0 0 10px; color: var(--text); font-size: 15px; }
+
+/* FE-058: экран выбора занятий из Garmin (07-activities-contract §3) */
+.garmin-pick-list { max-height: 50vh; overflow-y: auto; text-align: left; margin: 10px 0; }
+.garmin-pick-row { display: flex; gap: 10px; align-items: baseline; padding: 8px 6px; border-bottom: 1px solid var(--border, #e5e5e5); cursor: pointer; font-size: 14px; }
+.garmin-pick-row input { flex: none; }
+.garmin-pick-row span { flex: 1; }
+.garmin-pick-imported { opacity: 0.55; }

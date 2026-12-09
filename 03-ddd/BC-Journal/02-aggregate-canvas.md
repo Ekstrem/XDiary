@@ -36,7 +36,7 @@
 | `contraceptiveCount` | int | 1 (если контрацепция указана) | нет | `RecordContraception` | ≥ 0 | CP-01 |
 | `orgasms[]` | `{participant, count, types[], rating}` | 0..N | нет | `RecordOrgasms` | RatingRange (0..5), participant уникален | US-07 |
 | `garmin` | bool | 1 | да (default `false`) | `StartFromGarmin` | GarminPrefilled | инк. 3 |
-| `garminId` | string? | 0..1 | нет | `StartFromGarmin` | GarminPrefilled | инк. 3 |
+| `garminId` | string? | 0..1 | нет | `StartFromGarmin` | GarminPrefilled; **уникален в рамках `ClientId`** (dedup по паре `(ClientId, GarminId)` — BE-051); глобальная уникальность не требуется | инк. 3; контракт импорта — `03-ddd/BC-GarminGateway/07-activities-contract.md` |
 | `createdAt` | datetime | 1 | да | фреймворк (при создании) | — | — |
 | `updatedAt` | datetime | 1 | да | фреймворк (каждая запись) | — | — |
 | `deletedAt` | datetime? | 0..1 | нет | `Delete()` | ставится вместе с `state=Deleted` | — |

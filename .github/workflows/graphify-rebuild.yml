@@ -1,0 +1,46 @@
+name: Graphify Rebuild
+
+# DO-164 (запрос @LM 2026-12-07; решение владельца 19:46 через @LM 20:04):
+# граф — BUILD-АРТЕФАКТ, в git НЕ хранится (как bin/). Workflow = smoke-пересборка
+# на раннере при изменениях 6-msa: ловим поломки графа на мерже. MCP-агенты
+# (@AR/@BE/@DR) пересобирают граф локально (graphify update 6-msa --force).
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '6-msa/**/*.cs'
+      - '6-msa/**/*.csproj'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: graphify-rebuild
+  cancel-in-progress: true
+
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install graphify (pip-пакет graphifyy; CLI = python -m graphify)
+        run: pip install graphifyy
+
+      - name: "Update code graph (спека @LM: graphify update 6-msa --force)"
+        run: python -m graphify update 6-msa --force
+
+      - name: "Move graph to tools/graphify-out (DO-164 ч.4)"
+        run: |
+          mkdir -p tools
+          rm -rf tools/graphify-out
+          mv 6-msa/graphify-out tools/graphify-out

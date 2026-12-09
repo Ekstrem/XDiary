@@ -98,11 +98,11 @@
         },
         "responses": {
           "200": {
-            "description": "ok",
+            "description": "ok — SyncJob (задание запущено; AR-168)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GarminConnectionState"
+                  "$ref": "#/components/schemas/SyncJob"
                 }
               }
             }
@@ -119,6 +119,24 @@
           },
           "401": {
             "description": "no-token"
+          },
+          "429": {
+            "description": "rate_limited — 1 запуск sync в 300 с на clientId (LastSyncStartedAt); порядок проверок: 429 → 400 → Garmin",
+            "headers": {
+              "Retry-After": {
+                "description": "секунд до следующей попытки",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarminApiError"
+                }
+              }
+            }
           },
           "502": {
             "description": "upstream-unavailable",
@@ -146,11 +164,11 @@
         ],
         "responses": {
           "200": {
-            "description": "ok",
+            "description": "ok — GarminFetchResult (AR-168 / BE-178: реальный импорт занятий)",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/GarminConnectionState"
+                  "$ref": "#/components/schemas/GarminFetchResult"
                 }
               }
             }
@@ -168,6 +186,24 @@
           "401": {
             "description": "no-token"
           },
+          "429": {
+            "description": "rate_limited — не чаще 1 раза в 300 с на clientId (LastFetchAt); порядок проверок: 429 → 400 → Garmin",
+            "headers": {
+              "Retry-After": {
+                "description": "секунд до следующей попытки",
+                "schema": {
+                  "type": "integer"
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarminApiError"
+                }
+              }
+            }
+          },
           "502": {
             "description": "upstream-unavailable",
             "content": {
@@ -184,7 +220,9 @@
           {
             "bearerAuth": []
           }
-        ]
+        ],
+        "deprecated": true,
+        "summary": "Deprecated (AR-168): используйте POST /sync + GET /activities"
       }
     },
     "/api/v1/garmin/state": {
@@ -194,7 +232,7 @@
         ],
         "responses": {
           "200": {
-            "description": "ok",
+            "description": "ok — GarminConnectionState (+ job: SyncJob? — AR-168)",
             "content": {
               "application/json": {
                 "schema": {
@@ -214,6 +252,76 @@
         "security": [
           {
             "bearerAuth": []
+          }
+        ]
+      }
+    },
+    "/api/v1/garmin/activities": {
+      "get": {
+        "operationId": "GarminGateway.Activities",
+        "tags": [
+          "GarminGateway"
+        ],
+        "responses": {
+          "200": {
+            "description": "ok — Activities",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Activities"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no-token — edm-canon §25"
+          },
+          "400": {
+            "description": "from > to — RequestValidationException",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarminApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "upstream_unavailable — Journal недоступен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarminApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Фильтр показа; по умолчанию — окно последнего SyncJob",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Фильтр показа; по умолчанию — окно последнего SyncJob",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
           }
         ]
       }
@@ -271,8 +379,7 @@
       "SyncConfigDto": {
         "type": "object",
         "required": [
-          "metrics",
-          "windowDays"
+          "metrics"
         ],
         "properties": {
           "metrics": {
@@ -284,7 +391,7 @@
           "windowDays": {
             "type": "integer",
             "format": "int32",
-            "minimum": 1
+            "description": "AR-168: необязательное, принимается и игнорируется — окно считает сервер (первый синк = 365 дн, далее от LastSync). Удаляется после перевода клиента"
           }
         }
       },
@@ -327,6 +434,187 @@
           },
           "requiresReauth": {
             "type": "boolean"
+          },
+          "job": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SyncJob"
+              }
+            ],
+            "nullable": true,
+            "description": "AR-168: последнее/текущее задание синка"
+          }
+        }
+      },
+      "SyncJob": {
+        "type": "object",
+        "description": "BE-178 / AR-168: фоновое задание синхронизации; контракт 03-ddd/BC-GarminGateway/07-activities-contract.md §4.1",
+        "required": [
+          "jobId",
+          "status",
+          "mode",
+          "from",
+          "to",
+          "loadedDays",
+          "totalDays"
+        ],
+        "properties": {
+          "jobId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "initial",
+              "incremental"
+            ],
+            "description": "initial — первый синк (365 дн); incremental — от LastSync"
+          },
+          "from": {
+            "type": "string",
+            "format": "date",
+            "description": "Граница окна загрузки — дата (YYYY-MM-DD), параметр startDate/endDate запроса к Garmin. Не момент времени."
+          },
+          "to": {
+            "type": "string",
+            "format": "date",
+            "description": "Граница окна загрузки — дата (YYYY-MM-DD), параметр startDate/endDate запроса к Garmin. Не момент времени."
+          },
+          "loadedDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true
+          }
+        }
+      },
+      "Activities": {
+        "type": "object",
+        "description": "BE-178 / AR-168: занятия-кандидаты для выбора (04-query-api.md:11; GA-02)",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ActivityItem"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ActivityItem": {
+        "type": "object",
+        "required": [
+          "activityId",
+          "start",
+          "end",
+          "name",
+          "imported"
+        ],
+        "properties": {
+          "activityId": {
+            "type": "string",
+            "description": "внешний id занятия Garmin"
+          },
+          "start": {
+            "type": "string",
+            "format": "date-time-local",
+            "description": "Локальное время пользователя без зоны (YYYY-MM-DDTHH:mm), строка ISO — часовой пояс не входит в контракт (Journal 02-aggregate-canvas §2.6.1 п.2; контракт 07 §4.6). Не UTC."
+          },
+          "end": {
+            "type": "string",
+            "format": "date-time-local",
+            "description": "Локальное время пользователя без зоны (YYYY-MM-DDTHH:mm), строка ISO — часовой пояс не входит в контракт (Journal 02-aggregate-canvas §2.6.1 п.2; контракт 07 §4.6). Не UTC. Вычисляется: start + duration."
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "description": "тип активности Garmin (для подписи в списке, не фильтр)"
+          },
+          "hrAvg": {
+            "type": "number",
+            "format": "float",
+            "nullable": true
+          },
+          "imported": {
+            "type": "boolean",
+            "description": "уже добавлено в журнал (🖤); для ❤/🖤"
+          }
+        }
+      },
+      "GarminFetchResult": {
+        "type": "object",
+        "description": "BE-178 / AR-168: результат импорта занятий; контракт 03-ddd/BC-GarminGateway/07-activities-contract.md §2.1",
+        "required": [
+          "fetched",
+          "imported",
+          "skippedDuplicate",
+          "recordIds",
+          "windowDays",
+          "lastSyncAt"
+        ],
+        "properties": {
+          "fetched": {
+            "type": "integer",
+            "format": "int32",
+            "description": "сколько активити вернул Garmin за окно"
+          },
+          "imported": {
+            "type": "integer",
+            "format": "int32",
+            "description": "создано новых Draft-записей журнала"
+          },
+          "skippedDuplicate": {
+            "type": "integer",
+            "format": "int32",
+            "description": "уже были (тот же garminId в рамках клиента)"
+          },
+          "recordIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "id созданных/найденных записей — для перехода «открыть занятие»"
+          },
+          "windowDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lastSyncAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "retryAfterSec": {
+            "type": "integer",
+            "format": "int32",
+            "nullable": true,
+            "description": "только в 429"
           }
         }
       },
