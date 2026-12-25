@@ -11,8 +11,7 @@
 | `increment/01/model.c4` | **модель as-is**: элементы, связи, `metadata`, `deployment {}` — источник правды | @AR |
 | `increment/01/views.c4` | представления L1 контекст · L2 контейнеры · L3 развёртывание | @AR |
 | `increment/01/specification.c4` | виды элементов, цвета, теги | @AR |
-| `increment/01/platform.c4` + `.sha256` | копия платформенных `exinfra.*` — **только для ссылок по FQN** (R3); обновляет CI, руками — нет | CI (@DO) |
-| `increment/01/platform.c4` | не редактировать: расхождение sha256 — красный `arch-lint` | — |
+| `increment/01/platform.c4` + `.sha256` | копия платформенных `exinfra.*` — **только для ссылок по FQN** (R3). Не редактировать: расхождение sha256 — красный `arch-lint`; обновляет CI (@DO) | CI (@DO) |
 
 ## Как читать (агентам и людям)
 
@@ -69,6 +68,15 @@ cp -r docs/arch/increment/01 docs/arch/increment/02
 - Расширение **LikeC4** (VS Code): открыть корень репозитория → превью слева, код справа; узлы можно тащить, раскладка сохранится в `views.c4`.
 - CLI: Node.js ≥ 22, `npx likec4@1.62.0` (пин — в `package.json` корня, добавить вместе с `tools/arch/arch.ps1`).
 - `tools/arch/arch.ps1 validate|format|export|impact|lint [-Increment NN]` — копия из `ExInfra/templates/exinfra-template/tools/arch/`; **обновление — платформа**, руками не править.
+
+## Открытые вопросы к платформе (@DO) — сделано без правки чужой зоны
+
+| # | Что | Почему важно | Статус |
+|---|---|---|---|
+| 1 | `*.c4` → `text eol=lf` в `.gitattributes` | `platform.c4` проверяется по sha256. Сейчас и в индексе, и в рабочем дереве LF (сверено: сумма совпадает с `platform.c4.sha256`), но `*.c4` не покрыт явным правилом — при `text=auto` на другом клоне git может дать CRLF в рабочем дереве, сумма разойдётся, `arch-lint` покраснеет | передано @DO (файл ведёт @DO, DO-069) |
+| 2 | пин `likec4` в `package.json` + копия `tools/arch/` в XDiary | без этого `arch.ps1 validate/lint/impact` не запускаются из репозитория — валидация делалась `npx likec4@1.62.0` hands-on | передано @DO |
+| 3 | подключить `arch-lint` и drift-гейт в CI XDiary | сейчас INC-01 закрыт только по `validate`; зрелость A1, до A4 нужен зелёный drift | передано @DO |
+| 4 | карточки `k8s/xdiary/services/*.yaml` для остальных BC | на платформе есть только `journal.yaml`; остальным BC в модели `metadata.source` вместо `metadata.card` | по плану ADR-038 (гейт 4) |
 
 ## Связанные документы
 
