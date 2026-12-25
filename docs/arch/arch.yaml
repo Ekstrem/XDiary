@@ -1,0 +1,45 @@
+# Манифест архитектуры XDiary для портала (ADR-0012/0013, ExInfra/docs/arch/CONVENTION.md §1).
+# Инкрементная модель: current — УКАЗАТЕЛЬ на закрытый инкремент, не копия (R8).
+schema: arch.exinfra/v1
+product: xdiary
+domain: exinfra
+title: "XDiary — приватный дневник пары (PWA + микросервисы)"
+owner: AR
+maturity: A1            # A1 as-code (R1: metadata.source у каждого элемента) · A2 linked · A3 портал · A4 drift · A5 агенты
+engine: likec4
+
+# Что считается «как есть»: INC-01 — as-is по коду origin/main (8b3150e62, 2026-12-09).
+# Модель описывает ЗАДУМАННОЕ по коду; фактическое развёртывание сверяет drift-гейт платформы (ADR-0013).
+current: INC-01
+increments:
+  - id: INC-01
+    title: "As-is: 11 BC + ApiGateway + PWA, как есть в коде main"
+    status: closed        # closed по validate ✓ (likec4 1.62.0, 4 files); lint/drift — n/a: в XDiary ещё не подключены (см. qg)
+    directory: increment/01
+    views:
+      - { id: index,         level: L1, title: "XDiary в контексте" }
+      - { id: containers,    level: L2, title: "Контейнеры: BC, шлюз, связи" }
+      - { id: internalFlows, level: L2, title: "Межсервисные потоки (internal/*)" }
+      - { id: deployment,    level: L3, title: "Развёртывание: dev (k3s), prod (podman)" }
+    qg: { validate: ok, lint: n/a, drift: n/a, impact: '-', closed: 2026-12-26 }
+  # Следующие изменения — НОВЫЙ инкремент (CONVENTION §4): cp -r increment/01 increment/02 → править копию.
+  # INC-02 (цель ADR-038): все BC в k3s dev → stage (VPS-2) → prod (VPS-1), ArgoCD. Пока не начат.
+
+# ADR — параллельный процесс (тексты решений остаются в 04-architecture/ADL/ — владелец текстов, CONVENTION §1.1).
+# В docs/arch/adr/ кладутся только модели-варианты решений, где схемы нужны на портале (R4-мягкая связь metadata.adr).
+adrs: []
+#  Кандидаты на модели-варианты (по готовности): ADR-038 (варианты A–E, уже есть SVG в 04-architecture/diagrams/), ADR-035.
+
+sources:
+  code: 6-msa/                       # BC-<X>/src/<X>.Api — контейнеры (metadata.source)
+  gateway: 6-msa/ApiGateway/         # ApiGateway/appsettings.json — маршруты на BC
+  openapi: openapi/                  # контракты операций (gen_openapi из 04-architecture/api-index.yaml)
+  cards: k8s/xdiary/services/        # в ExInfra: только journal.yaml (пилот k3s, M4.2); остальные BC — metadata.source
+  deploy: 7-deploy/                  # k8s/pilot/ (dev), podman-compose.yml / deploy.sh (prod)
+  adl: 04-architecture/ADL/          # канонические тексты ADR-001..038
+  platform: ExInfra/docs/arch/platform.c4   # копия в increment/01/platform.c4 (R3), обновляет CI
+
+validation:
+  status: ok
+  last: "likec4@1.62.0 validate ✓ (4 files) · R1: 21/21 элемент с source/card, все пути существуют · R7: 0 адресов/ключей"
+  # lint / drift-гейт — не подключены в XDiary (arch.ps1 приходит из ExInfra/templates вместе с tools/arch/).

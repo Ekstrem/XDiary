@@ -1,0 +1,51 @@
+// XDiary — спецификация видов элементов для инкремента INC-01 (CONVENTION §1: specification внутри инкремента).
+// Базовые kinds (person, softwareSystem, container) объявлены в platform.c4 — здесь только продуктовые.
+
+specification {
+  // ---------- Базовые kinds (обязательны: на них ссылается platform.c4 — exinfra.*; node — для deployment {}) ----------
+  element person
+  element softwareSystem
+  element container
+
+  deploymentNode node {
+    style {
+      color platformCol
+    }
+  }
+
+  // ---------- Палитра ----------
+  color xdProduct   #B03A5B   // сам продукт (бордовый — «дневник»)
+  color xdGateway   #1B5680   // ApiGateway
+  color xdBc        #2E7D6B   // bounded context'ы (доменные сервисы)
+  color xdGatewayBc #6A4C93   // шлюзы к внешним экосистемам (ACL)
+  color xdClient    #C77D2E   // клиент (PWA)
+  color xdStore     #7A5C3E   // хранилища
+  color platformCol #365F98   // платформенное (exinfra.*)
+  color extCol      #6B6B6B   // внешние системы
+
+  // ---------- Виды элементов ----------
+  element xdSystem      { style { shape rectangle color xdProduct } }
+  element apiGateway    { style { shape rectangle color xdGateway } }
+  element boundedContext { style { shape rectangle color xdBc } }
+  element aclGateway    { style { shape rectangle color xdGatewayBc } }
+  element pwa           { style { shape browser color xdClient } }
+  element xdDb          { style { shape storage color xdStore } }
+  element platformSvc   { style { shape rectangle color platformCol } }
+  element external      { style { shape rectangle color extCol } }
+
+  // ---------- Теги ----------
+  tag http
+  tag hasOwnDb
+  tag internalApi
+  tag eventSource        // Event Store / CEQRS (DigiTFactory.Libraries)
+  tag acl                // Anti-Corruption Layer к внешней экосистеме
+  tag onK3s              // развёрнут в k3s (dev)
+  tag onPodman           // развёрнут в podman (prod)
+
+  // ---------- Виды связей ----------
+  relationship public    { line solid color xdGateway }     // пользовательский/публичный HTTP через шлюз
+  relationship internal  { line dashed color xdBc }        // межсервисный internal/* (service-токен)
+  relationship toPlatform { line dotted color platformCol } // к платформенному сервису (по FQN)
+  relationship toExt     { line dashed color extCol }      // к внешней системе
+  relationship data      { line solid color xdStore }      // к хранилищу
+}

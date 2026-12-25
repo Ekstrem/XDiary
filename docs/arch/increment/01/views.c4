@@ -1,0 +1,36 @@
+// XDiary INC-01 — представления. Уровни по R5: L1 контекст, L2 контейнеры, L3 развёртывание.
+// Синтаксис — эталон ExInfra/templates: `view <id> [of <element>]`, `deployment view <id>`.
+// Ручная раскладка: VS Code + расширение LikeC4 → тащить узлы → координаты сохранятся сюда.
+
+views {
+  // ---------- L1: системный контекст — продукт, пользователь, внешний мир, платформа ----------
+  view index {
+    title 'XDiary в контексте'
+    include *
+    autoLayout LeftRight
+  }
+
+  // ---------- L2: контейнеры продукта — BC, шлюз, клиент, связи ----------
+  view containers of xdiary {
+    title 'Контейнеры: BC, шлюз, связи'
+    include *
+    autoLayout TopBottom
+  }
+
+  // ---------- L2 (фокус): межсервисные связи internal/* — кто кого вызывает ----------
+  view internalFlows {
+    title 'Межсервисные потоки (internal/*)'
+    include journal, partners, analytics, dailyMetrics, garminGateway
+    include journal -> partners, partners -> journal
+    include analytics -> journal, analytics -> dailyMetrics
+    include garminGateway -> journal
+    autoLayout LeftRight
+  }
+
+  // ---------- L3: развёртывание по средам ----------
+  deployment view deployment {
+    title 'Развёртывание: dev (k3s), prod (podman)'
+    include *
+    autoLayout TopBottom
+  }
+}

@@ -1,0 +1,320 @@
+// XDiary — МОДЕЛЬ инкремента INC-01 (as-is). Источник правды об архитектуре «как есть» (CONVENTION §1).
+//
+// Факты — только по коду origin/main (8b3150e62, 2026-12-09): 6-msa/ (BC, ApiGateway, внутренние маршруты),
+// 7-deploy/ (среды), 04-architecture/ADL/ (решения). Каждый элемент имеет metadata.source или metadata.card (R1).
+// Секреты, IP внешних провайдеров, токены, ПДн — НЕ в модели (R7): имена узлов без адресов, ключей нет.
+//
+// Чего здесь сознательно НЕТ: внутренние слои BC (агрегаты, read-models, миграции) — это 03-ddd/*/0[1-5]-*.md.
+// Модель отвечает «что где работает и с кем связано», а не «как устроено внутри».
+
+model {
+  // =====================================================================
+  // ПОЛЬЗОВАТЕЛИ
+  // =====================================================================
+  person owner 'Владелец (пара)' {
+    description 'Один из двух пользователей продукта: ведёт дневник, подключает Garmin/Apple Health, управляет приватностью'
+    metadata {
+      source: '01-user-stories/backlog.md'
+      adr: 'ADR-014'
+    }
+  }
+
+  // =====================================================================
+  // ПРОДУКТ
+  // =====================================================================
+  xdiary = xdSystem 'XDiary' {
+    description 'Приватный дневник пары: PWA-фронт + микросервисы на .NET (EDM/CEQRS, DigiTFactory.Libraries). Single-writer, два пользователя'
+    metadata {
+      source: 'README.md'
+      adr: 'ADR-001, ADR-002, ADR-014'
+    }
+    technology '.NET 10, PostgreSQL, PWA'
+    -> owner 'даёт вести дневник пары'
+  }
+
+  // =====================================================================
+  // КЛИЕНТ
+  // =====================================================================
+  pwa = pwa 'PWA-фронт' {
+    description 'Статическое PWA (8-front/): журнал, партнёры, тренды, настройки. Деплоится на GitHub Pages; общается с API через ApiGateway'
+    metadata {
+      source: '8-front/'
+      adr: 'ADR-030'
+    }
+    technology 'HTML/CSS/JS, service worker'
+    -> owner 'журнал, тренды, настройки, импорт из Garmin'
+  }
+
+  // =====================================================================
+  // ЕДИНЫЙ ВХОД
+  // =====================================================================
+  apiGateway = apiGateway 'ApiGateway' {
+    #http
+    description 'Единственная точка входа для клиента: YARP-маршруты на 11 BC, проверка JWT на краю (defense-in-depth), fallback deny-by-default'
+    metadata {
+      source: '6-msa/ApiGateway/appsettings.json'
+      adr: 'ADR-030, ADR-008'
+    }
+    technology '.NET, YARP'
+    -> pwa 'HTTP /api/v1/* (YARP)'
+  }
+
+  // =====================================================================
+  // BOUNDED CONTEXTS (6-msa/BC-*/src/<X>.Api)
+  // =====================================================================
+  journal = boundedContext 'Journal' {
+    #http #hasOwnDb #eventSource #internalApi #onK3s #onPodman
+    description 'Ядро: записи (акты), партнёры записи, фантазии, инвентарь. Event Sourcing + read-model; отдаёт internal/journal/* смежным BC'
+    metadata {
+      source: '6-msa/BC-Journal/src/Journal.Api/'
+      card: 'k8s/xdiary/services/journal.yaml'
+      adr: 'ADR-024, ADR-028'
+    }
+    technology '.NET, EF Core, PostgreSQL'
+    -> apiGateway 'маршрут /api/v1/journal/*'
+  }
+
+  partners = boundedContext 'Partners' {
+    #http #hasOwnDb #eventSource #internalApi #onPodman
+    description 'Партнёры (люди), их связи с записями; отдаёт internal/partners/* и принимает события Journal'
+    metadata {
+      source: '6-msa/BC-Partners/src/Partners.Api/'
+      adr: 'ADR-024'
+    }
+    technology '.NET, EF Core, PostgreSQL'
+    -> apiGateway 'маршрут /api/v1/partners/*'
+  }
+
+  client = boundedContext 'Client' {
+    #http #hasOwnDb #onPodman
+    description 'Профиль клиента («я»), регистрация по номеру (OTP через Telegram), PIN-политика. Выдаёт JWT'
+    metadata {
+      source: '6-msa/BC-Client/src/Client.Api/'
+      adr: 'ADR-008, ADR-021, ADR-024'
+    }
+    technology '.NET, EF Core, PostgreSQL'
+    -> apiGateway 'маршрут /api/v1/clients/*'
+  }
+
+  privacy = boundedContext 'Privacy' {
+    #http #hasOwnDb #onPodman
+    description 'Приватность и доступ: PIN (локальный замок), device-токен'
+    metadata {
+      source: '6-msa/BC-Privacy/src/Privacy.Api/'
+      adr: 'ADR-008, ADR-021'
+    }
+    technology '.NET, EF Core, PostgreSQL'
+    -> apiGateway 'маршрут /api/v1/privacy/*'
+  }
+
+  catalog = boundedContext 'Catalog' {
+    #http #hasOwnDb #onPodman
+    description 'Справочники: позиции, игрушки, костюмы, места, фантазии'
+    metadata {
+      source: '6-msa/BC-Catalog/src/Catalog.Api/'
+    }
+    technology '.NET, EF Core, PostgreSQL'
+    -> apiGateway 'маршрут /api/v1/catalog/*'
+  }
+
+  somaticSeries = boundedContext 'SomaticSeries' {
+    #http #hasOwnDb #onPodman
+    description 'Поминутная соматика: пульс, Body Battery (время-значение)'
+    metadata {
+      source: '6-msa/BC-SomaticSeries/src/SomaticSeries.Api/'
+    }
+    technology '.NET, EF Core, PostgreSQL'
+    -> apiGateway 'маршрут /api/v1/somatic-series/*'
+  }
+
+  dailyMetrics = boundedContext 'DailyMetrics' {
+    #http #hasOwnDb #internalApi #onPodman
+    description 'Дневные метрики: стресс, пульс покоя, HRV, сон. Отдаёт internal/daily-metrics/*'
+    metadata {
+      source: '6-msa/BC-DailyMetrics/src/DailyMetrics.Api/'
+    }
+    technology '.NET, EF Core, PostgreSQL'
+    -> apiGateway 'маршрут /api/v1/daily-metrics/*'
+  }
+
+  analytics = boundedContext 'Analytics' {
+    #http #hasOwnDb #onPodman
+    description 'Аналитика (read-only): сводки, топы, корреляции, тренды. Предвычисляет снимки из Journal и DailyMetrics по internal/*'
+    metadata {
+      source: '6-msa/BC-Analytics/src/Analytics.Api/'
+    }
+    technology '.NET, EF Core, PostgreSQL'
+    -> apiGateway 'маршрут /api/v1/analytics/*'
+  }
+
+  portability = boundedContext 'Portability' {
+    #http #onPodman
+    description 'Экспорт/импорт данных пользователя (переносимость)'
+    metadata {
+      source: '6-msa/BC-Portability/src/Portability.Api/'
+    }
+    technology '.NET, EF Core, PostgreSQL'
+    -> apiGateway 'маршрут /api/v1/portability/*'
+  }
+
+  // ---------- Anti-Corruption Layer к внешним экосистемам ----------
+  garminGateway = aclGateway 'GarminGateway' {
+    #http #hasOwnDb #eventSource #acl #onPodman
+    description 'ACL к Garmin Connect (Personal API): подключение по ключу, синхронизация занятий-кандидатов, троттлинг. Отдаёт кандидатов в Journal по отметке пользователя'
+    metadata {
+      source: '6-msa/BC-GarminGateway/src/GarminGateway.Api/'
+      adr: 'ADR-037, AR-168'
+    }
+    technology '.NET, EF Core, PostgreSQL'
+    -> apiGateway 'маршрут /api/v1/garmin/*'
+  }
+
+  appleHealthGateway = aclGateway 'AppleHealthGateway' {
+    #http #acl #onPodman
+    description 'ACL к Apple Health (заглушка до подключения источника)'
+    metadata {
+      source: '6-msa/BC-AppleHealthGateway/src/AppleHealthGateway.Api/'
+    }
+    technology '.NET'
+    -> apiGateway 'маршрут /api/v1/apple-health/*'
+  }
+
+  // =====================================================================
+  // МЕЖСЕРВИСНЫЕ СВЯЗИ (по коду: internal/* маршруты и ключи конфигурации)
+  // =====================================================================
+  // Journal -> Partners: события записей (партнёр участник/не владелец)
+  journal .internal partners 'internal/partners/events — события записей'
+  partners .internal journal 'internal/journal/records — записи для проекции партнёров'
+
+  // Analytics — read-only агрегатор
+  analytics .internal journal 'internal/journal/records, /client-ids — записи для предвычисления'
+  analytics .internal dailyMetrics 'internal/daily-metrics/series — дневные метрики'
+
+  // GarminGateway -> Journal: imported=true/false при запросе кандидатов (query-time)
+  garminGateway .internal journal 'internal/journal/records — признак «занятие уже добавлено»'
+
+  // =====================================================================
+  // ХРАНИЛИЩА (каждый BC — своя БД; Event Store + Read Store)
+  // =====================================================================
+  xdDb = xdDb 'PostgreSQL (на BC)' {
+    description 'У каждого BC своя база: Event Store (команды) + Read Store (проекции). Прод — внешний на vps1, dev — в кластере k3s'
+    metadata {
+      source: '6-msa/BC-Journal/src/Journal.Storage/Migrations/'
+      adr: 'ADR-016, ADR-038'
+    }
+    technology 'PostgreSQL 16'
+  }
+
+  journal .data xdDb 'journal: event store + read store'
+  partners .data xdDb 'partners'
+  client .data xdDb 'clients'
+  privacy .data xdDb 'privacy'
+  catalog .data xdDb 'catalog'
+  somaticSeries .data xdDb 'somatic-series'
+  dailyMetrics .data xdDb 'daily-metrics'
+  analytics .data xdDb 'analytics'
+  garminGateway .data xdDb 'garmin-gateway'
+
+  // =====================================================================
+  // ПЛАТФОРМЕННЫЕ СЕРВИСЫ (только по FQN через копию platform.c4 — R3)
+  // =====================================================================
+  apim = platformSvc 'APIM (Gravitee)' {
+    metadata { source: 'increment/01/platform.c4' }
+    description 'Единственный публичный вход API на проде: Gravitee перед ApiGateway (ADR-030)'
+    technology 'exinfra.apim'
+  }
+
+  argocd = platformSvc 'ArgoCD' {
+    metadata { source: 'increment/01/platform.c4' }
+    description 'GitOps для k3s (dev): приложение xdiary-pilot; цель ADR-038 — все среды'
+    technology 'exinfra.argocdHome'
+  }
+
+  observability = platformSvc 'Observability' {
+    metadata { source: 'increment/01/platform.c4' }
+    description 'Prometheus/Grafana/Alertmanager в k3s: scrape /metrics всех BC (ADR-037)'
+    technology 'exinfra.observability'
+  }
+
+  pgPlatform = platformSvc 'PostgreSQL платформенный' {
+    metadata { source: 'increment/01/platform.c4' }
+    description 'PG платформы на среду (test/stage in-cluster; prod — внешний)'
+    technology 'exinfra.pgPlatform'
+  }
+
+  pwa .toPlatform apim 'HTTPS (прод)'
+  apim .public apiGateway '/api/v1/*'
+  apiGateway .toPlatform observability '/metrics — scrape'
+  journal .toPlatform observability '/metrics — scrape'
+  argocd .toPlatform journal 'sync (dev, k3s-pilot)'
+  journal .toPlatform pgPlatform 'journal-db (dev, k3s)'
+
+  // =====================================================================
+  // ВНЕШНИЕ СИСТЕМЫ (R7: без адресов и ключей; имена — только домены-идентификаторы)
+  // =====================================================================
+  garmin = external 'Garmin Connect (Personal API)' {
+    description 'Внешняя экосистема: OAuth по Personal API Key, активность, соматика'
+    metadata {
+      source: 'tools/garmin_sync.py'
+      adr: 'ADR-037, 03-ddd/BC-GarminGateway/07-activities-contract.md'
+    }
+    -> garminGateway 'данные активностей и соматики'
+  }
+
+  telegram = external 'Telegram Bot API' {
+    description 'Доставка OTP при регистрации по номеру телефона'
+    metadata {
+      source: '6-msa/BC-Client/src/Client.Api/'
+    }
+    -> client 'OTP-коды для регистрации/входа'
+  }
+}
+
+// =====================================================================
+// РАЗВЁРТЫВАНИЕ (R5 L3). Вне блока model — как требует LikeC4. Синтаксис — эталон ExInfra/templates: node <id> '<title>' { metadata {…}; instanceOf … }.
+// Имена узлов — из ExInfra/ansible/inventory/hosts.yml (R2); без адресов (R7).
+// Честно: AS-IS — prod на podman (legacy, ADR-038), в k3s только пилот Journal. Stage (VPS-2, k3s) — цель ADR-038, пока НЕ развёрнута.
+// =====================================================================
+deployment {
+  // ---------- DEV: домашний k3s ----------
+  node dev 'dev · домашний k3s' {
+    metadata {
+      source: '7-deploy/k8s/pilot/'
+      env: 'dev'
+      host: 'k3s-server'
+    }
+    description 'Домашний кластер Orange Pi: k3s. As-is — пилот Journal (ADR-038, гейт 3), ArgoCD, Prometheus/Grafana'
+    instanceOf journal
+  }
+
+  node devWorker 'k3s-worker1 · workload' {
+    metadata {
+      source: '7-deploy/k8s/pilot/namespace.yaml'
+      host: 'k3s-worker1'
+    }
+    description 'Worker домашнего кластера: зарезервирован под раскатку остальных BC (ADR-038, гейт 4)'
+  }
+
+  // ---------- PROD: VPS-1, оркестратор podman ----------
+  node prod 'prod · vps1' {
+    metadata {
+      source: '7-deploy/podman-compose.yml'
+      env: 'prod'
+      host: 'vps1'
+    }
+    description 'Прод: VPS-1, podman (legacy). Все BC, ApiGateway, PostgreSQL. APIM — перед шлюзом (ADR-030)'
+    instanceOf apiGateway
+    instanceOf journal
+    instanceOf partners
+    instanceOf client
+    instanceOf privacy
+    instanceOf catalog
+    instanceOf somaticSeries
+    instanceOf dailyMetrics
+    instanceOf analytics
+    instanceOf portability
+    instanceOf garminGateway
+    instanceOf appleHealthGateway
+    instanceOf xdDb
+  }
+}
