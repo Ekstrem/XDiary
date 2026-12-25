@@ -38,7 +38,8 @@ public class GarminGatewayStaleSkipTests
         var (handler, store) = Build(LegacyMs);
         await handler.HandleAsync(Event(version: 1));
         Assert.NotNull(store.Upserted);
-        Assert.Equal("key-1", store.Upserted!.ApiKey);
+        Assert.Equal(string.Empty, store.Upserted!.ApiKey);
+        Assert.True(store.Upserted.HasCredentials);
     }
 
     [Fact]

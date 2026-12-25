@@ -29,7 +29,7 @@ public sealed class GarminGatewayEventStoreHandler : IAsyncDomainEventHandler<IG
             Version = domainEvent.Command.Version, // BE-150: Command.Version = новая версия агрегата
             CorrelationToken = domainEvent.CorrelationToken,
             BoundedContext = domainEvent.ContextName,
-            CommandName = domainEvent.Command?.GetType().Name ?? string.Empty,
+            CommandName = domainEvent.Command?.CommandName ?? string.Empty,
             SubjectName = domainEvent.ContextName,
             ChangedValueObjectsJson = serializer.Serialize(domainEvent.ChangedValueObjects as IReadOnlyDictionary<string, IValueObject>),
             Result = domainEvent.Result.ToString(),

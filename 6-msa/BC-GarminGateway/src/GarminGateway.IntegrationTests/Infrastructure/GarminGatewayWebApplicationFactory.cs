@@ -1,6 +1,9 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Logging;
+using GarminGateway.Application.Garmin;
 using Npgsql;
 
 namespace GarminGateway.IntegrationTests.Infrastructure;
@@ -23,10 +26,14 @@ public sealed class GarminGatewayWebApplicationFactory : WebApplicationFactory<P
         SetEnvironmentVariable("Jwt__SigningKey", SigningKeyBase64);
         SetEnvironmentVariable("Logging__LogLevel__Default", "Critical");
         SetEnvironmentVariable("Logging__EventLog__LogLevel__Default", "None");
+        // Runner в тестах не ждёт производственные 1,5 с и никогда не ходит в реальный Garmin.
+        SetEnvironmentVariable("GarminSync__ChunkPauseMilliseconds", "0");
     }
 
     public string DatabaseName { get; }
     public string ConnectionString { get; }
+    public FakeGarminPersonalApiClient Garmin { get; } = new();
+    public FakeGarminJournalImportReader JournalImports { get; } = new();
 
     public async Task ShutdownAsync()
     {
@@ -53,6 +60,13 @@ public sealed class GarminGatewayWebApplicationFactory : WebApplicationFactory<P
         builder.UseSetting("Logging:LogLevel:Default", "None");
         builder.UseSetting("Logging:EventLog:LogLevel:Default", "None");
         builder.ConfigureLogging(logging => logging.ClearProviders());
+        builder.ConfigureServices(services =>
+        {
+            services.RemoveAll<IGarminPersonalApiClient>();
+            services.AddSingleton<IGarminPersonalApiClient>(Garmin);
+            services.RemoveAll<IGarminJournalImportReader>();
+            services.AddSingleton<IGarminJournalImportReader>(JournalImports);
+        });
     }
 
     private void SetEnvironmentVariable(string name, string value)

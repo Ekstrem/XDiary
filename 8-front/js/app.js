@@ -62,7 +62,7 @@
   var RU_MONTHS = { "янв": 1, "фев": 2, "мар": 3, "апр": 4, "май": 5, "июн": 6, "июл": 7, "авг": 8, "сен": 9, "окт": 10, "ноя": 11, "дек": 12 };
   var pendingImport = null;
 
-  var APP_VERSION = "0.126"; // синхронизировать с CACHE в sw.js
+  var APP_VERSION = "0.127"; // синхронизировать с CACHE в sw.js
 
   // ---- утилиты ----
   function pad(n) { return String(n).padStart(2, "0"); }
@@ -2296,6 +2296,42 @@
       garminShowError(garminErrorText(e));
     });
   }
+  // FE-058 (07-activities-concontract §3–§5): синк — фоновое задание с прогрессом,
+  // затем экран выбора занятий; 429 — локальный запрет повтора на retryAfterSec.
+  var garminSyncBtnTimer = null;
+  function garminLockSyncButtons(sec) {
+    var until = Date.now() + (sec || 300) * 1000;
+    if (garminSyncBtnTimer) clearTimeout(garminSyncBtnTimer);
+    function tick() {
+      var left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      var b = $("btn-journal-garmin");
+      var s2 = $("btn-garmin-sync-now");
+      if (left <= 0) {
+        if (b) b.disabled = false;
+        if (s2) s2.disabled = false;
+        return;
+      }
+      if (b) { b.disabled = true; b.title = "Повтор через " + left + " с"; }
+      if (s2) { s2.disabled = true; s2.title = "Повтор через " + left + " с"; }
+      garminSyncBtnTimer = setTimeout(tick, 1000);
+    }
+    tick();
+  }
+  function garminSyncJobText(job) {
+    if (!job) return "";
+    var pct = job.totalDays ? Math.round((job.loadedDays || 0) * 100 / job.totalDays) : null;
+    return "Синхронизация Garmin (" + (job.mode === "initial" ? "первая, за год" : "обновление") + ")" +
+      (pct != null ? " · " + pct + "%" : "") + (job.status === "failed" ? " · ошибка" : "");
+  }
+  function pollGarminJob(depth) {
+    return Api.garmin.state().then(function (s) {
+      var job = s && s.job;
+      if (!job) return s; // сервер ещё без задания (старый бэкенд) — не блокируем сценарий
+      if (job.status === "done" || job.status === "failed") return s;
+      if (depth > 600) return s; // ~10 мин потолок опроса (1 с интервал)
+      return new Promise(function (r) { setTimeout(r, 1000); }).then(function () { return pollGarminJob(depth + 1); });
+    });
+  }
   function startGarminSync(origin) {
     if (!Api.config.token()) { toast("Войдите, чтобы синхронизировать Garmin"); return Promise.resolve(null); }
     return Api.garmin.state().then(function (s) {
@@ -2303,20 +2339,37 @@
         openGarminConnect("Срок действия токена Garmin истёк. Вставьте новый токен.");
         return null;
       }
-      var cfg = {
-        metrics: s && s.metrics && s.metrics.length ? s.metrics : ["hr", "steps"],
-        windowDays: s && s.windowDays ? s.windowDays : 30
-      };
+      // §2: окно считает сервер — клиент шлёт только metrics (windowDays убран)
+      var metrics = s && s.metrics && s.metrics.length ? s.metrics : ["hr", "steps"];
       return busyRun("Синхронизация Garmin", function () {
-        return Api.garmin.sync(cfg).then(function () { return Api.garmin.fetchActivities(); });
-      }, function () { startGarminSync(origin); }).then(function () {
-        toast("Синхронизация Garmin завершена");
+        return Api.garmin.sync(metrics).then(function (job) {
+          // ответ 200 = SyncJob; ждём завершения опросом state.job (§3)
+          if (job && (job.status === "queued" || job.status === "running")) {
+            return pollGarminJob(0);
+          }
+          return Api.garmin.state();
+        });
+      }, function () { startGarminSync(origin); }).then(function (s2) {
+        var job = s2 && s2.job;
+        if (job && job.status === "failed") {
+          toast("Синхронизация не удалась" + (job.error ? ": " + job.error : ""));
+          renderGarminStatus();
+          return null;
+        }
         renderGarminStatus();
         if (origin === "journal") { showView("journal"); renderJournal(); }
+        openGarminPick(); // §3: готово — экран выбора занятий
+        return s2;
       });
     }, function (e) {
       if (e && e.status === 404) {
         openGarminConnect("Сначала подключите Garmin: вставьте токен Garmin.");
+        return null;
+      }
+      if (e && e.status === 429) { // §5: серверный троттлинг — локальный запрет повтора
+        var sec = (e.data && (e.data.retryAfterSec || e.data.retry_after_sec)) || 300;
+        garminLockSyncButtons(sec);
+        toast("Синхронизация слишком частая — повтор через " + sec + " с");
         return null;
       }
       if (garminErrorCode(e) === "token_expired") {
@@ -2325,6 +2378,86 @@
       }
       toast(garminErrorText(e));
       return null;
+    });
+  }
+
+  // FE-058 §3: экран выбора занятий (чекбоксы, imported ❤/🖤) → «Добавить» → start-from-garmin
+  function garminPickRow(it) {
+    // §4.6: startTimeLocal — локальное время как есть; секунды обрезаем до минут (формат журнала)
+    var startedAt = String(it.start || it.startTimeLocal || "").replace(/(:\d\d)$/, "");
+    var dur = Math.round((it.end && it.start ? (Date.parse(it.end) - Date.parse(it.start)) / 60000
+      : (it.duration ? (it.duration < 60000 ? it.duration / 60 : it.duration / 1000) : 0)) || 0);
+    return {
+      activityId: String(it.activityId || it.id || ""),
+      name: it.name || it.activityName || "Занятие",
+      type: it.type || (it.activityType && it.activityType.typeKey) || "",
+      startedAt: startedAt,
+      durationMin: Math.round(dur),
+      hrAvg: it.hrAvg != null ? it.hrAvg : (it.hr != null ? it.hr : null),
+      imported: !!it.imported
+    };
+  }
+  function openGarminPick() {
+    var modal = $("garmin-pick-modal");
+    if (!modal) { toast("Экран выбора занятий появится после обновления BE-178"); return; }
+    $("garmin-pick-list").textContent = "Загружаем список занятий…";
+    $("garmin-pick-add").disabled = true;
+    $("garmin-pick-count").textContent = "";
+    modal.classList.remove("hidden");
+    Api.garmin.activities().then(function (d) {
+      var items = (d && d.items) || d || [];
+      var box = $("garmin-pick-list");
+      box.textContent = "";
+      if (!items.length) { box.textContent = "Новых занятий не найдено."; return; }
+      items.forEach(function (it) {
+        var r = garminPickRow(it);
+        var row = document.createElement("label");
+        row.className = "garmin-pick-row" + (r.imported ? " garmin-pick-imported" : "");
+        var cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.value = r.activityId;
+        cb.disabled = r.imported; // уже в журнале — не добавляем повторно (❤)
+        cb.dataset.garmin = JSON.stringify(r);
+        row.appendChild(cb);
+        var txt = document.createElement("span");
+        txt.textContent = (r.imported ? "❤ " : "🖤 ") + r.name +
+          (r.type ? " · " + r.type : "") + " · " + (r.startedAt || "—") +
+          (r.durationMin ? " · " + r.durationMin + " мин" : "") +
+          (r.hrAvg != null ? " · пульс " + r.hrAvg : "");
+        row.appendChild(txt);
+        box.appendChild(row);
+      });
+      $("garmin-pick-add").disabled = false;
+      $("garmin-pick-count").textContent = "Отметьте занятия для добавления";
+      $("garmin-pick-add").addEventListener("click", addGarminPicked);
+    }, function (e) {
+      $("garmin-pick-list").textContent = "Не удалось загрузить занятия: " + garminErrorText(e);
+    });
+  }
+  function addGarminPicked() {
+    var checked = Array.prototype.slice.call(document.querySelectorAll("#garmin-pick-list input:checked"));
+    if (!checked.length) { toast("Отметьте хотя бы одно занятие"); return; }
+    var btn = $("garmin-pick-add");
+    btn.disabled = true;
+    // §4.5: добавление только для отмеченных; дубль-защита на сервере по garminId
+    var chain = Promise.resolve();
+    var firstId = null;
+    checked.forEach(function (cb) {
+      var r = JSON.parse(cb.dataset.garmin);
+      chain = chain.then(function () {
+        return Api.journal.startFromGarmin({ startedAt: r.startedAt, durationMin: r.durationMin, garminId: r.activityId })
+          .then(function (res) { if (!firstId) firstId = (res && (res.id || res.aggregateId)) || null; return res; });
+      });
+    });
+    chain.then(function () {
+      $("garmin-pick-modal").classList.add("hidden");
+      $("garmin-pick-add").removeEventListener("click", addGarminPicked);
+      toast("Добавлено занятий: " + checked.length);
+      renderJournal();
+      if (firstId) openWizard(firstId); // GA-02: правка до завершения — визард первой записи
+    }, function (e) {
+      btn.disabled = false;
+      toast("Не удалось добавить: " + apiErrorText(e, "ошибка"));
     });
   }
 
@@ -2978,6 +3111,10 @@
     $("btn-garmin-sync-now").addEventListener("click", function () { startGarminSync("settings"); });
     $("btn-garmin-connect").addEventListener("click", connectGarmin);
     $("garmin-cancel").addEventListener("click", function () { $("garmin-modal").classList.add("hidden"); garminShowError(""); });
+    $("garmin-pick-cancel").addEventListener("click", function () {
+      $("garmin-pick-modal").classList.add("hidden");
+      $("garmin-pick-add").removeEventListener("click", addGarminPicked);
+    });
 
     $("btn-wizard-close").addEventListener("click", function () { showView("journal"); });
 

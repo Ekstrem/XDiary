@@ -255,6 +255,76 @@
           }
         ]
       }
+    },
+    "/api/v1/garmin/activities": {
+      "get": {
+        "operationId": "GarminGateway.Activities",
+        "tags": [
+          "GarminGateway"
+        ],
+        "responses": {
+          "200": {
+            "description": "ok — Activities",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Activities"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "no-token — edm-canon §25"
+          },
+          "400": {
+            "description": "from > to — RequestValidationException",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarminApiError"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "upstream_unavailable — Journal недоступен",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GarminApiError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "description": "Фильтр показа; по умолчанию — окно последнего SyncJob",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": false,
+            "description": "Фильтр показа; по умолчанию — окно последнего SyncJob",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ]
+      }
     }
   },
   "components": {

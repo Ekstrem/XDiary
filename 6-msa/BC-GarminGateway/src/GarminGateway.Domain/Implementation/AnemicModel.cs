@@ -14,13 +14,20 @@ internal sealed record AnemicModel : IGarminGatewayAnemicModel
     public ISyncConfig SyncConfig { get; init; } = Implementation.SyncConfig.CreateInstance(new List<string>(), 0);
     public string LastSync { get; init; } = string.Empty;
     public string LastSyncStartedAt { get; init; } = string.Empty;
+    public ISyncJob? CurrentJob { get; init; }
     public IDictionary<string, IValueObject> Invariants => GetValueObjects();
-    public IDictionary<string, IValueObject> GetValueObjects() => new Dictionary<string, IValueObject>
+    public IDictionary<string, IValueObject> GetValueObjects()
     {
-        ["Root"] = Root,
-        ["Credentials"] = Credentials,
-        ["SyncConfig"] = SyncConfig,
-        ["LastSync"] = new StringValueObject(LastSync),
-        ["LastSyncStartedAt"] = new StringValueObject(LastSyncStartedAt),
-    };
+        var result = new Dictionary<string, IValueObject>
+        {
+            ["Root"] = Root,
+            ["Credentials"] = Credentials,
+            ["SyncConfig"] = SyncConfig,
+            ["LastSync"] = new StringValueObject(LastSync),
+            ["LastSyncStartedAt"] = new StringValueObject(LastSyncStartedAt),
+        };
+        // Старые события и начальное состояние не содержат job; null в VO-словарь не кладём.
+        if (CurrentJob is not null) result["SyncJob"] = CurrentJob;
+        return result;
+    }
 }

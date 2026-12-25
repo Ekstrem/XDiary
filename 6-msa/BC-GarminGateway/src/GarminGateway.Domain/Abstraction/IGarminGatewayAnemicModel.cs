@@ -12,4 +12,6 @@ public interface IGarminGatewayAnemicModel : IAnemicModel<IGarminGateway>
     /// Пустая строка — Sync ещё не запускался.
     /// </summary>
     string LastSyncStartedAt { get; }
+    /// <summary>BE-178 шаг 3: текущее/последнее задание; null — события до SyncJob.</summary>
+    ISyncJob? CurrentJob { get; }
 }

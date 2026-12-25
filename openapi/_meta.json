@@ -1,83 +1,83 @@
 {
   "analytics": {
-    "rev": "aeabcdd20db138f140733a6658b208300e84b93b4a591578854eca771f29a243",
+    "rev": "e90d74a843f6eeb31f921ea54bf753cfc83055ab209fcebdf75f829ead036f07",
     "paths": 8,
     "title": "Analytics Microservice API",
     "operations": 8,
     "derived_from": "04-architecture/api-index.yaml"
   },
   "api-gateway": {
-    "rev": "aeabcdd20db138f140733a6658b208300e84b93b4a591578854eca771f29a243",
+    "rev": "e90d74a843f6eeb31f921ea54bf753cfc83055ab209fcebdf75f829ead036f07",
     "paths": 1,
     "title": "API Gateway",
     "operations": 1,
     "derived_from": "04-architecture/api-index.yaml"
   },
   "apple-health-gateway": {
-    "rev": "aeabcdd20db138f140733a6658b208300e84b93b4a591578854eca771f29a243",
+    "rev": "e90d74a843f6eeb31f921ea54bf753cfc83055ab209fcebdf75f829ead036f07",
     "paths": 3,
     "title": "Apple Health Gateway API",
     "operations": 3,
     "derived_from": "04-architecture/api-index.yaml"
   },
   "catalog": {
-    "rev": "aeabcdd20db138f140733a6658b208300e84b93b4a591578854eca771f29a243",
+    "rev": "e90d74a843f6eeb31f921ea54bf753cfc83055ab209fcebdf75f829ead036f07",
     "paths": 7,
     "title": "Catalog Microservice API",
     "operations": 8,
     "derived_from": "04-architecture/api-index.yaml"
   },
   "client": {
-    "rev": "aeabcdd20db138f140733a6658b208300e84b93b4a591578854eca771f29a243",
+    "rev": "e90d74a843f6eeb31f921ea54bf753cfc83055ab209fcebdf75f829ead036f07",
     "paths": 8,
     "title": "Client Microservice API",
     "operations": 8,
     "derived_from": "04-architecture/api-index.yaml"
   },
   "daily-metrics": {
-    "rev": "aeabcdd20db138f140733a6658b208300e84b93b4a591578854eca771f29a243",
+    "rev": "e90d74a843f6eeb31f921ea54bf753cfc83055ab209fcebdf75f829ead036f07",
     "paths": 5,
     "title": "Daily Metrics API",
     "operations": 5,
     "derived_from": "04-architecture/api-index.yaml"
   },
   "garmin-gateway": {
-    "rev": "aeabcdd20db138f140733a6658b208300e84b93b4a591578854eca771f29a243",
-    "paths": 4,
+    "rev": "e90d74a843f6eeb31f921ea54bf753cfc83055ab209fcebdf75f829ead036f07",
+    "paths": 5,
     "title": "Garmin Gateway API",
-    "operations": 4,
+    "operations": 5,
     "derived_from": "04-architecture/api-index.yaml"
   },
   "journal": {
-    "rev": "aeabcdd20db138f140733a6658b208300e84b93b4a591578854eca771f29a243",
+    "rev": "e90d74a843f6eeb31f921ea54bf753cfc83055ab209fcebdf75f829ead036f07",
     "paths": 17,
     "title": "Journal Microservice API",
     "operations": 18,
     "derived_from": "04-architecture/api-index.yaml"
   },
   "partners": {
-    "rev": "aeabcdd20db138f140733a6658b208300e84b93b4a591578854eca771f29a243",
+    "rev": "e90d74a843f6eeb31f921ea54bf753cfc83055ab209fcebdf75f829ead036f07",
     "paths": 7,
     "title": "Partners Microservice API",
     "operations": 8,
     "derived_from": "04-architecture/api-index.yaml"
   },
   "portability": {
-    "rev": "aeabcdd20db138f140733a6658b208300e84b93b4a591578854eca771f29a243",
+    "rev": "e90d74a843f6eeb31f921ea54bf753cfc83055ab209fcebdf75f829ead036f07",
     "paths": 4,
     "title": "Portability Microservice API",
     "operations": 4,
     "derived_from": "04-architecture/api-index.yaml"
   },
   "privacy": {
-    "rev": "aeabcdd20db138f140733a6658b208300e84b93b4a591578854eca771f29a243",
+    "rev": "e90d74a843f6eeb31f921ea54bf753cfc83055ab209fcebdf75f829ead036f07",
     "paths": 9,
     "title": "Privacy Microservice API",
     "operations": 9,
     "derived_from": "04-architecture/api-index.yaml"
   },
   "somatic-series": {
-    "rev": "aeabcdd20db138f140733a6658b208300e84b93b4a591578854eca771f29a243",
+    "rev": "e90d74a843f6eeb31f921ea54bf753cfc83055ab209fcebdf75f829ead036f07",
     "paths": 2,
     "title": "Somatic Series API",
     "operations": 2,
