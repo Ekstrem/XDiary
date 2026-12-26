@@ -1,0 +1,135 @@
+// XDiary — INC-01 (as-is): сервисы XDiary и то, что развёрнуто на платформе.
+//
+// Подготовлено платформой (@DO) из реестра grafana/registry/xdiary (11 сервисов) и карточки journal.
+// Проверено по коду @AR XDiary (2026-12-26, origin/main 8b3150e62) — правки по чек-листу онбординга:
+//   • kind apple-health-gateway / garmin-gateway: worker → http. В коде оба принимают HTTP от клиента
+//     (контроллеры с [Http*], маршруты в ApiGateway/appsettings.json, фронт ходит на /api/v1/garmin/*).
+//     Реестр пометил их worker, потому что rps/latency = null (HTTP-метрики не собраны) — это разрыв метрик, не факт архитектуры.
+//   • описания сервисов заполнены по коду (6-msa/BC-*/src/*.Api).
+// ВНУТРЕННИЕ потоки, клиенты, внешние шлюзы — INC-02 (связи между сервисами здесь не описаны: это отдельный инкремент).
+// Секреты, IP, ключи — не в модели (R7).
+
+specification {
+  color xdiary #1B5680
+  color platformColor #365F98
+  element person
+  element softwareSystem
+  element container
+  element xdiaryService { style { shape rectangle color xdiary } }
+  element db { style { shape storage color platformColor } }
+  element platformSvc { style { shape rectangle color platformColor } }
+  tag http
+  tag hasDb
+  tag acl                    // Anti-Corruption Layer к внешней экосистеме (Garmin / Apple Health)
+  tag eventSource            // Event Store / CEQRS (DigiTFactory.Libraries)
+  tag internalApi            // отдаёт internal/* смежным сервисам
+  relationship data { line dashed color platformColor }
+}
+
+model {
+  // ---------- Сервисы XDiary (реестр grafana/registry/xdiary/*.json ↔ 6-msa/BC-<X>/src/<X>.Api) ----------
+
+  journal = xdiaryService 'Journal' {
+    #http #hasDb #eventSource #internalApi
+    metadata {
+      card: 'k8s/xdiary/services/journal.yaml'
+      source: '6-msa/BC-Journal/src/Journal.Api/'
+      adr: 'ADR-003, ADR-024'
+    }
+    description 'Ядро: записи (акты), партнёры записи, фантазии. Event Sourcing + read-model; отдаёт internal/journal/* смежным сервисам. Развёрнут на платформе (карточка)'
+    technology '.NET, EF Core, PostgreSQL (db: journal)'
+  }
+
+  analytics = xdiaryService 'Analytics' {
+    #http #hasDb
+    metadata { source: '6-msa/BC-Analytics/src/Analytics.Api/' }
+    description 'Аналитика, только чтение: сводки, топы, корреляции, тренды. Предвычисляет снимки из Journal и DailyMetrics'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  catalog = xdiaryService 'Catalog' {
+    #http #hasDb
+    metadata { source: '6-msa/BC-Catalog/src/Catalog.Api/' }
+    description 'Справочники: позиции, игрушки, костюмы, места, фантазии'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  client = xdiaryService 'Client' {
+    #http #hasDb
+    metadata {
+      source: '6-msa/BC-Client/src/Client.Api/'
+      adr: 'ADR-021'
+    }
+    description 'Профиль клиента («я»), регистрация по номеру телефона (OTP), PIN-политика. Выдаёт JWT. В шлюзе — кластер clients'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  daily = xdiaryService 'Daily Metrics' {
+    #http #hasDb #internalApi
+    metadata { source: '6-msa/BC-DailyMetrics/src/DailyMetrics.Api/' }
+    description 'Дневные метрики: стресс, пульс покоя, HRV, сон. Отдаёт internal/daily-metrics/*'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  partners = xdiaryService 'Partners' {
+    #http #hasDb #eventSource #internalApi
+    metadata { source: '6-msa/BC-Partners/src/Partners.Api/' }
+    description 'Партнёры (люди) и их связь с записями. Отдаёт internal/partners/*'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  portability = xdiaryService 'Portability' {
+    #http
+    metadata { source: '6-msa/BC-Portability/src/Portability.Api/' }
+    description 'Экспорт / импорт данных пользователя (переносимость)'
+    technology '.NET'
+  }
+
+  privacy = xdiaryService 'Privacy' {
+    #http #hasDb
+    metadata {
+      source: '6-msa/BC-Privacy/src/Privacy.Api/'
+      adr: 'ADR-008'
+    }
+    description 'Приватность и доступ: PIN (локальный замок), device-токен'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  somatic = xdiaryService 'Somatic Series' {
+    #http #hasDb
+    metadata { source: '6-msa/BC-SomaticSeries/src/SomaticSeries.Api/' }
+    description 'Поминутная соматика: пульс, Body Battery (время → значение)'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  // ---------- Шлюзы к внешним экосистемам: ПРИНИМАЮТ HTTP от клиента (исправлено с worker) ----------
+  appleGw = xdiaryService 'Apple Health Gateway' {
+    #http #acl
+    metadata {
+      source: '6-msa/BC-AppleHealthGateway/src/AppleHealthGateway.Api/'
+      adr: 'ADR-012'
+    }
+    description 'ACL к Apple Health. HTTP: configure, import, state. Маршрут в шлюзе: /api/v1/apple-health-gateway/*'
+    technology '.NET'
+  }
+
+  garminGw = xdiaryService 'Garmin Gateway' {
+    #http #acl #hasDb #eventSource
+    metadata {
+      source: '6-msa/BC-GarminGateway/src/GarminGateway.Api/'
+      adr: 'ADR-012'
+    }
+    description 'ACL к Garmin Connect (Personal API): подключение по ключу, синк занятий-кандидатов, троттлинг. HTTP: connect, sync, fetch-activities, state, activities'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  // ---------- Платформенные зависимости (по FQN, R3) ----------
+  pg = platformSvc 'XDiary PG (платформенная)' {
+    metadata { source: 'ExInfra/k8s/_platform/envs/test.yaml' }
+    description 'xdiary-pg: ExternalSecret/SOPS, база на роль (журнал и др.)'
+    technology 'exinfra.pgPlatform'
+  }
+
+  // ---------- Связи (только факт карточки journal; остальные — INC-02) ----------
+  journal .data pg 'данные (db: journal)'
+}

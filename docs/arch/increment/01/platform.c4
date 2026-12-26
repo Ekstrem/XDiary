@@ -1,0 +1,107 @@
+// ExInfra — ПЛАТФОРМЕННАЯ ЧАСТЬ модели (ADR-0012). Файл синхронизируется в продукты копией (CONVENTION §2 R3):
+// продукты ссылаются на exinfra.* по FQN. Источник — только этот файл; копия — с sha256 (platform.c4.sha256), проверяет arch-lint.
+
+model {
+  softwareSystem exinfra 'ExInfra' {
+    description 'Платформа инфраструктуры парка: отвечает «на чём работает»; желаемое состояние — только в git'
+    metadata {
+      source: 'README.md'
+      adr: 'ADR-0001..0013'
+    }
+
+    container gitlab 'GitLab CE + Runner' {
+      description 'Источник правды ExInfra; control node Ansible; CI (conveyor); зеркало на nl-vps'
+      metadata {
+        source: 'k8s/platform/gitlab/'
+        env: 'dev'
+        host: 'k3s-server'
+      }
+    }
+
+    container registry 'Registry 30501' {
+      description 'Платформенный OCI-реестр (insecure, домашний контур)'
+      metadata {
+        source: 'k8s/_platform/cluster/home/60-platform-registry.yaml'
+        env: 'dev'
+        host: 'k3s-server'
+      }
+    }
+
+    container conveyor 'conveyor + promoter' {
+      description 'Ежечасный poll продуктов → сборка → overlays/test → ArgoCD; promoter test→stage→prod (MR + Sync)'
+      metadata {
+        source: 'tools/conveyor.py, tools/promote.py'
+        env: 'dev'
+        host: 'k3s-server'
+      }
+    }
+
+    container argocdHome 'ArgoCD (дом, per env)' {
+      description 'ApplicationSet per env: test/stage auto, prod manual; PostSync-хуки (smoke, contract, front-e2e)'
+      metadata {
+        source: 'k8s/_platform/cluster/home/40-appset-exinfra-test.yaml'
+        env: 'dev,test,stage'
+        host: 'k3s-server'
+      }
+    }
+
+    container apim 'Gravitee APIM 4.4' {
+      description 'Единственный публичный вход API (test/stage дома; prod — VPS-1 при cutover); management + gateway + mongo'
+      metadata {
+        source: 'k8s/_platform/cluster/home/71-apim.yaml'
+        env: 'test,stage'
+        host: 'k3s-server'
+      }
+    }
+
+    container observability 'Observability' {
+      description 'Prometheus/Grafana/Alertmanager в k3s + зеркальная инстанция на nl-vps; Grafana как код'
+      metadata {
+        source: 'grafana/, ansible/roles/observability/'
+        env: 'dev'
+        host: 'k3s-server,nl-vps'
+      }
+    }
+
+    container grafanaRegistry 'grafana/registry' {
+      description 'Реестр 20 сервисов (exinfra_service_info), дашборды как код, generic overview'
+      metadata {
+        source: 'grafana/registry/'
+      }
+    }
+
+    container pgPlatform 'PostgreSQL платформенный' {
+      description 'PG на среду: test/stage in-cluster, prod — внешний на VPS-1; база <service>-db (ADR-0009)'
+      metadata {
+        source: 'k8s/_platform/app-base/db-templates.yaml'
+        env: 'test,stage,prod'
+        host: 'k3s-worker1,vps1'
+      }
+    }
+
+    container secrets 'SOPS + age → OpenBao' {
+      description 'Секреты по scope; в плейбуках 0 значений; значения никогда не в git'
+      metadata {
+        source: 'secrets/, .sops.yaml'
+      }
+    }
+
+    container archPortal 'Arch Portal (агрегатор)' {
+      description 'ADR-0013: CI job читает docs/arch/ из репозиториев → likec4 export → статический сайт (ландшафт + страницы продуктов) + index.json; arch-drift сверяет модель с ArgoCD/карточками'
+      metadata {
+        source: 'ADR-0013, tools/arch-portal.py (этап 2)'
+        adr: 'ADR-0013'
+        env: 'dev'
+        host: 'k3s-server,nl-vps'
+      }
+    }
+
+    archPortal -> argocdHome 'arch-drift: модель ↔ apps'
+    gitlab -> registry 'push образов'
+    conveyor -> gitlab 'CI jobs'
+    conveyor -> registry 'push'
+    conveyor -> argocdHome 'overlays, _render'
+    argocdHome -> apim 'OpenAPI из карточек'
+    observability -> grafanaRegistry 'реестр'
+  }
+}
