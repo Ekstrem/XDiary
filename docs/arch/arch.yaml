@@ -23,11 +23,21 @@ increments:
     # Проверка @AR XDiary по коду (2026-12-26, origin/main 8b3150e62): состав 11 ↔ 11 BC сходится;
     # kind apple-health-gateway и garmin-gateway исправлен worker → http (оба принимают HTTP от клиента);
     # описания заполнены по коду. Потоки, клиенты, внешние шлюзы — INC-02.
-  # - id: INC-02
-  #   title: "Потоки между сервисами, клиенты (PWA), шлюзы Apple Health / Garmin, APIM"
-  #   status: draft
-  #   directory: increment/02
-  #   views: [...]
+  - id: INC-02
+    title: "Потоки между сервисами, клиент PWA, шлюзы Garmin / Apple Health, APIM"
+    status: draft
+    directory: increment/02
+    views:
+      - { id: index,      level: L1, title: "XDiary в контексте: клиент, внешние экосистемы" }
+      - { id: containers, level: L2, title: "Контейнеры: 11 сервисов, APIM, потоки" }
+      - { id: flows,      level: L2, title: "Межсервисные потоки (internal/*)" }
+    qg: { validate: ok, lint: pending, drift: n/a, impact: '-', closed: null }
+    # @AR XDiary 2026-12-26: потоки — только факты из кода ([Route("internal/*")], литералы internal/* у потребителей):
+    #   Journal → Partners (internal/partners/events, события записей);
+    #   Analytics → Journal (internal/journal/records, /client-ids), Analytics → DailyMetrics (internal/daily-metrics/series);
+    #   GarminGateway → Journal (internal/journal/records, признак «занятие добавлено»).
+    #   Клиент — PWA (8-front/, ADR-006) → APIM (exinfra.apim, ADR-030). Шлюзы → Garmin / Apple Health (ADR-012); Client → Telegram (OTP).
+    # current НЕ меняется: закрытие INC-02 — после QG (lint, drift) и решения владельца (R8).
 # ADR — ваш ADL остаётся владельцем текстов (04-architecture/ADL/); портал рендерит их по `file`.
 # Модели-варианты (если нужны на портале) — docs/arch/adr/{NNN}/model.c4 с view option1…N.
 adrs:

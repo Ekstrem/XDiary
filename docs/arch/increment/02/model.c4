@@ -1,0 +1,212 @@
+// XDiary — INC-02: ПОТОКИ, КЛИЕНТ, ШЛЮЗЫ, APIM — то, чего не знает платформа.
+// База: INC-01 (состав 11 сервисов). Добавлено @AR XDiary (2026-12-26, origin/main 8b3150e62) — только факты из кода:
+//   • потоки internal/*  — по [Route("internal/..")] и [Http*] в 6-msa/BC-*/src/*.Api/Controllers (провайдеры),
+//     и по литералам "internal/.." в потребителях;
+//   • клиент PWA         — 8-front/ (ADR-006);
+//   • шлюзы Garmin/Apple — что и откуда (ADR-012, контракты 03-ddd/BC-GarminGateway/, BC-AppleHealthGateway/);
+//   • APIM               — по FQN exinfra.apim (ADR-030, R3).
+// Секреты, IP, ключи — не в модели (R7). Внутренние слои BC — 03-ddd/, не здесь.
+
+specification {
+  color xdiary #1B5680
+  color xdClient #C77D2E
+  color xdExt #6B6B6B
+  color platformColor #365F98
+  element person
+  element softwareSystem
+  element container
+  element xdiaryService { style { shape rectangle color xdiary } }
+  element xdiaryClient { style { shape browser color xdClient } }
+  element xdiaryExternal { style { shape rectangle color xdExt border dashed } }
+  element db { style { shape storage color platformColor } }
+  element platformSvc { style { shape rectangle color platformColor } }
+  tag http
+  tag hasDb
+  tag acl
+  tag eventSource
+  tag internalApi
+  tag external        // внешняя система (не наша)
+  relationship data { line dashed color platformColor }
+  relationship internal { line dashed color xdiary }      // межсервисный internal/* (service-токен)
+  relationship public { line solid color xdClient }        // клиент → API
+  relationship toPlatform { line dotted color platformColor }
+  relationship toExt { line dashed color xdExt }
+}
+
+model {
+  // ---------- Сервисы XDiary (состав — INC-01, сверен по коду) ----------
+  journal = xdiaryService 'Journal' {
+    #http #hasDb #eventSource #internalApi
+    metadata {
+      card: 'k8s/xdiary/services/journal.yaml'
+      source: '6-msa/BC-Journal/src/Journal.Api/'
+      adr: 'ADR-003, ADR-024'
+    }
+    description 'Ядро: записи (акты), партнёры записи, фантазии. Отдаёт internal/journal/* и internal/partners/*'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  analytics = xdiaryService 'Analytics' {
+    #http #hasDb
+    metadata { source: '6-msa/BC-Analytics/src/Analytics.Api/' }
+    description 'Аналитика, только чтение: сводки, топы, корреляции. Предвычисляет снимки из Journal и DailyMetrics'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  catalog = xdiaryService 'Catalog' {
+    #http #hasDb
+    metadata { source: '6-msa/BC-Catalog/src/Catalog.Api/' }
+    description 'Справочники: позиции, игрушки, костюмы, места, фантазии'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  client = xdiaryService 'Client' {
+    #http #hasDb
+    metadata {
+      source: '6-msa/BC-Client/src/Client.Api/'
+      adr: 'ADR-021'
+    }
+    description 'Профиль клиента, регистрация по номеру (OTP), PIN-политика. Выдаёт JWT'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  daily = xdiaryService 'Daily Metrics' {
+    #http #hasDb #internalApi
+    metadata { source: '6-msa/BC-DailyMetrics/src/DailyMetrics.Api/' }
+    description 'Дневные метрики: стресс, пульс покоя, HRV, сон. Отдаёт internal/daily-metrics/series'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  partners = xdiaryService 'Partners' {
+    #http #hasDb #eventSource
+    metadata { source: '6-msa/BC-Partners/src/Partners.Api/' }
+    description 'Партнёры (люди) и их связь с записями. Принимает события записей от Journal'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  portability = xdiaryService 'Portability' {
+    #http
+    metadata { source: '6-msa/BC-Portability/src/Portability.Api/' }
+    description 'Экспорт / импорт данных пользователя'
+    technology '.NET'
+  }
+
+  privacy = xdiaryService 'Privacy' {
+    #http #hasDb
+    metadata {
+      source: '6-msa/BC-Privacy/src/Privacy.Api/'
+      adr: 'ADR-008'
+    }
+    description 'Приватность и доступ: PIN (локальный замок), device-токен'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  somatic = xdiaryService 'Somatic Series' {
+    #http #hasDb
+    metadata { source: '6-msa/BC-SomaticSeries/src/SomaticSeries.Api/' }
+    description 'Поминутная соматика: пульс, Body Battery'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  appleGw = xdiaryService 'Apple Health Gateway' {
+    #http #acl
+    metadata {
+      source: '6-msa/BC-AppleHealthGateway/src/AppleHealthGateway.Api/'
+      adr: 'ADR-012'
+    }
+    description 'ACL к Apple Health. HTTP: configure, import, state'
+    technology '.NET'
+  }
+
+  garminGw = xdiaryService 'Garmin Gateway' {
+    #http #acl #hasDb #eventSource
+    metadata {
+      source: '6-msa/BC-GarminGateway/src/GarminGateway.Api/'
+      adr: 'ADR-012'
+    }
+    description 'ACL к Garmin Connect (Personal API): подключение по ключу, синк занятий-кандидатов, троттлинг. HTTP: connect, sync, fetch-activities, state, activities'
+    technology '.NET, EF Core, PostgreSQL'
+  }
+
+  // ---------- КЛИЕНТ ----------
+  pwa = xdiaryClient 'PWA-фронт' {
+    metadata {
+      source: '8-front/'
+      adr: 'ADR-006'
+    }
+    description 'Статическое PWA: журнал, партнёры, тренды, настройки, импорт из Garmin. Общается с API через APIM (прод) / ApiGateway'
+    technology 'HTML/CSS/JS, service worker'
+  }
+
+  // ---------- ВНЕШНИЕ СИСТЕМЫ (R7: без адресов и ключей) ----------
+  garmin = xdiaryExternal 'Garmin Connect (Personal API)' {
+    #external
+    metadata {
+      source: '03-ddd/BC-GarminGateway/07-activities-contract.md'
+      adr: 'ADR-012'
+    }
+    description 'Экосистема Garmin: OAuth по Personal API Key, активности, соматика'
+    technology 'внешний HTTP API'
+  }
+
+  appleHealth = xdiaryExternal 'Apple Health' {
+    #external
+    metadata {
+      source: '03-ddd/BC-AppleHealthGateway/'
+      adr: 'ADR-012'
+    }
+    description 'Экосистема Apple Health: импорт данных о здоровье'
+    technology 'внешний API'
+  }
+
+  telegram = xdiaryExternal 'Telegram Bot API' {
+    #external
+    metadata { source: '6-msa/BC-Client/src/Client.Api/' }
+    description 'Доставка OTP при регистрации по номеру телефона'
+    technology 'внешний HTTP API'
+  }
+
+  // ---------- ПЛАТФОРМЕННОЕ (по FQN, R3) ----------
+  apim = platformSvc 'APIM (Gravitee)' {
+    metadata { source: 'ExInfra/docs/arch/platform.c4' }
+    description 'Единственный публичный вход API (ADR-030)'
+    technology 'exinfra.apim'
+  }
+
+  pg = platformSvc 'XDiary PG (платформенная)' {
+    metadata { source: 'ExInfra/k8s/_platform/envs/test.yaml' }
+    description 'xdiary-pg: база на роль (журнал и др.)'
+    technology 'exinfra.pgPlatform'
+  }
+
+  // =====================================================================
+  // ПОТОКИ
+  // =====================================================================
+  // ----- Клиент → API (ADR-006, ADR-030) -----
+  pwa .public apim 'HTTPS /api/v1/* — единственный публичный вход'
+  apim .toPlatform journal 'маршрут /api/v1/journal/*'
+  apim .toPlatform partners 'маршрут /api/v1/partners/*'
+  apim .toPlatform catalog 'маршрут /api/v1/catalog/*'
+  apim .toPlatform client 'маршрут /api/v1/clients/*'
+  apim .toPlatform privacy 'маршрут /api/v1/privacy/*'
+  apim .toPlatform somatic 'маршрут /api/v1/somatic-series/*'
+  apim .toPlatform daily 'маршрут /api/v1/daily-metrics/*'
+  apim .toPlatform analytics 'маршрут /api/v1/analytics/*'
+  apim .toPlatform portability 'маршрут /api/v1/portability/*'
+  apim .toPlatform garminGw 'маршрут /api/v1/garmin/*'
+  apim .toPlatform appleGw 'маршрут /api/v1/apple-health/*'
+
+  // ----- Межсервисные (internal/*, service-токен) — факты из кода -----
+  journal .internal partners 'internal/partners/events — события записей (партнёр — участник)'
+  analytics .internal journal 'internal/journal/records, /client-ids — записи для предвычисления снимков'
+  analytics .internal daily 'internal/daily-metrics/series — дневные метрики'
+  garminGw .internal journal 'internal/journal/records — признак «занятие уже добавлено» (query-time)'
+
+  // ----- Шлюзы → внешние экосистемы (ADR-012) -----
+  garminGw .toExt garmin 'Personal API: обмен ключа → токен, поиск активностей'
+  appleGw .toExt appleHealth 'импорт данных о здоровье'
+  client .toExt telegram 'OTP-коды'
+
+  // ----- Данные -----
+  journal .data pg 'journal (event store + read store)'
+}
