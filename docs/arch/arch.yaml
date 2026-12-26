@@ -1,0 +1,70 @@
+# Манифест архитектуры XDiary для портала (ADR-0012/0013, CONVENTION §1). Инкрементная модель.
+#
+# INC-01 (as-is) подготовлен ПЛАТФОРМОЙ (@DO) из реестра grafana/registry/xdiary (11 сервисов) и карточки
+# k8s/xdiary/services/journal.yaml — только состав и факт развёртывания, БЕЗ внутренних связей.
+# Задача архитектора XDiary (@AR XDiary): проверить состав, описать потоки/клиентов/шлюзы → INC-02.
+schema: arch.exinfra/v1
+product: xdiary
+domain: exinfra
+title: "XDiary"
+owner: AR                 # @AR XDiary (исправлено с xdiary-do по чек-листу онбординга, 2026-12-26)
+maturity: A2              # A2 linked: ADL подключён к порталу (19 ADR) · подтверждено @AR 2026-12-26 · A1 as-code · A3 · A4 · A5
+engine: likec4
+current: INC-01
+increments:
+  - id: INC-01
+    title: "As-is: состав сервисов XDiary (реестр 11) + journal на платформе"
+    status: closed
+    directory: increment/01
+    views:
+      - { id: index,    level: L1, title: "XDiary в контексте парка: 11 сервисов реестра" }
+      - { id: services, level: L2, title: "Развёрнутое на платформе: journal + платформенная PG" }
+    qg: { validate: ok, lint: ok, drift: n/a, impact: '-', closed: 2026-12-26 }
+    # Проверка @AR XDiary по коду (2026-12-26, origin/main 8b3150e62): состав 11 ↔ 11 BC сходится;
+    # kind apple-health-gateway и garmin-gateway исправлен worker → http (оба принимают HTTP от клиента);
+    # описания заполнены по коду. Потоки, клиенты, внешние шлюзы — INC-02.
+  - id: INC-02
+    title: "Потоки между сервисами, клиент PWA, шлюзы Garmin / Apple Health, APIM"
+    status: draft
+    directory: increment/02
+    views:
+      - { id: index,      level: L1, title: "XDiary в контексте: клиент, внешние экосистемы" }
+      - { id: containers, level: L2, title: "Контейнеры: 11 сервисов, APIM, потоки" }
+      - { id: flows,      level: L2, title: "Межсервисные потоки (internal/*)" }
+    qg: { validate: ok, lint: pending, drift: n/a, impact: '-', closed: null }
+    # @AR XDiary 2026-12-26: потоки — только факты из кода ([Route("internal/*")], литералы internal/* у потребителей):
+    #   Journal → Partners (internal/partners/events, события записей);
+    #   Analytics → Journal (internal/journal/records, /client-ids), Analytics → DailyMetrics (internal/daily-metrics/series);
+    #   GarminGateway → Journal (internal/journal/records, признак «занятие добавлено»).
+    #   Клиент — PWA (8-front/, ADR-006) → APIM (exinfra.apim, ADR-030). Шлюзы → Garmin / Apple Health (ADR-012); Client → Telegram (OTP).
+    # current НЕ меняется: закрытие INC-02 — после QG (lint, drift) и решения владельца (R8).
+# ADR — ваш ADL остаётся владельцем текстов (04-architecture/ADL/); портал рендерит их по `file`.
+# Модели-варианты (если нужны на портале) — docs/arch/adr/{NNN}/model.c4 с view option1…N.
+adrs:
+  - { id: ADR-001, title: "Разбиение на микросервисы", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-001.md }
+  - { id: ADR-002, title: "Профиль деплоймента CEQRS", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-002.md }
+  - { id: ADR-003, title: "Command Store (Event Store)", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-003.md }
+  - { id: ADR-005, title: "Event Bus", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-005.md }
+  - { id: ADR-006, title: "Связь фронта (PWA) с бэком", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-006.md }
+  - { id: ADR-008, title: "Аутентификация и авторизация", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-008.md }
+  - { id: ADR-011, title: "Миграция данных из IndexedDB/CSV", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-011.md }
+  - { id: ADR-012, title: "Интеграция носимых устройств (Garmin / Apple Watch)", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-012.md }
+  - { id: ADR-014, title: "Наблюдаемость", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-014.md }
+  - { id: ADR-015, title: "TLS и доступ к PWA без доменного имени", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-015.md }
+  - { id: ADR-016, title: "Размещение PostgreSQL — co-locate на VPS-1", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-016.md }
+  - { id: ADR-018, title: "Отсутствие изоляции по пользователям — by design (пара = единое пространство)", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-018.md }
+  - { id: ADR-021, title: "Идентификация и аутентификация клиента (многопользовательская, по номеру телефона)", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-021.md }
+  - { id: ADR-023, title: "Управление API-контрактами и версионирование (полный APIM)", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-023.md }
+  - { id: ADR-024, title: "«Я» — профиль клиента, а не партнёр (минимальный онбординг)", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-024.md }
+  - { id: ADR-027, title: "Релиз — неизменяемый артефакт (deploy по digest), а не мутабельный тег", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-027.md }
+  - { id: ADR-028, title: "Тесты — часть изолированного жизненного цикла компонента", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-028.md }
+  - { id: ADR-030, title: "Единственный шлюз — APIM; YARP выводится из схемы и сред", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-030.md }
+  - { id: ADR-034, title: "Три схемы в одной БД при стратегии `FullEventSourcing` (Aggregate / Events / MaterializedViews)", status: accepted, directory: null, file: 04-architecture/ADL/accepted/adr-034.md }
+sources:
+  adl: 04-architecture/ADL/
+  grafanaRegistry: grafana/registry/xdiary/
+  cards: k8s/xdiary/services/
+  repo: Ekstrem/XDiary
+validation:
+  status: ok
+  last: "likec4 validate ✓ (increment/01) · реестр grafana/registry/xdiary (11) ↔ модель · сверка @AR XDiary по коду 2026-12-26: 11 BC ↔ 11 сервисов, kind gateway исправлен worker → http"

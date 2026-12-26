@@ -1,0 +1,26 @@
+// XDiary — INC-02: представления. L1 контекст (клиент + внешние системы), L2 контейнеры, L2 потоки internal/*.
+views {
+  view index {
+    title 'XDiary в контексте: клиент, внешние экосистемы'
+    include pwa, apim, garmin, appleHealth, telegram, garminGw, appleGw, client
+    include pwa -> apim, garminGw -> garmin, appleGw -> appleHealth, client -> telegram
+    autoLayout LeftRight
+  }
+
+  view containers {
+    title 'Контейнеры: 11 сервисов, APIM, потоки'
+    include pwa, apim, journal, analytics, catalog, client, daily, partners, portability, privacy, somatic, appleGw, garminGw, pg
+    include pwa -> apim
+    include apim -> journal, apim -> partners, apim -> catalog, apim -> client, apim -> privacy
+    include apim -> somatic, apim -> daily, apim -> analytics, apim -> portability, apim -> garminGw, apim -> appleGw
+    include journal -> pg
+    autoLayout TopBottom
+  }
+
+  view flows {
+    title 'Межсервисные потоки (internal/*)'
+    include journal, partners, analytics, daily, garminGw
+    include journal -> partners, analytics -> journal, analytics -> daily, garminGw -> journal
+    autoLayout LeftRight
+  }
+}
