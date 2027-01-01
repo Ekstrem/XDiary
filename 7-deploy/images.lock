@@ -7,16 +7,16 @@
 #
 # Формат: <service> <tag> <путь>  commit=<sha>
 # Проверка: python tools/gen_images_lock.py --verify-registry
-journal              single-c2882a3     6-msa/BC-Journal  commit=c2882a3  digest=sha256:c5bdee47ca9ca3b98965ee08b1379a773ea7dd6acf6df7fc4be30b0536f73f27
-partners             single-c2882a3     6-msa/BC-Partners  commit=c2882a3  digest=sha256:b6e6be3547e9ac446d8e8d03831e3cf05a15bb246f9f8165e1e8430e2e4e045a
-catalog              single-c2882a3     6-msa/BC-Catalog  commit=c2882a3  digest=sha256:2fc4393620f1abcf37036fcea97e04564a9fbc56e2ebc5aa4f1880799eaabb7c
-somatic-series       single-c2882a3     6-msa/BC-SomaticSeries  commit=c2882a3  digest=sha256:2518ced7714faed53e42d5bd09f013ba1c79e81222623a61ef4fdc168403f17e
-daily-metrics        single-c2882a3     6-msa/BC-DailyMetrics  commit=c2882a3  digest=sha256:8f70cfba26a1d06aab7cb5c58be6b62d920f288ee2f3edd60201a0405a4d56cf
-garmin-gateway       single-c2882a3     6-msa/BC-GarminGateway  commit=c2882a3  digest=sha256:fcd355447dbf0b138f7f507d5ccde869a403959523d9601397fedb5376f6ed93
-apple-health-gateway single-c2882a3     6-msa/BC-AppleHealthGateway  commit=c2882a3  digest=sha256:4af70dedf7509bd1896cc58bb338ef2a1604aad8aeff987b05c72489d6c8afce
-analytics            single-c2882a3     6-msa/BC-Analytics  commit=c2882a3  digest=sha256:5bb6b50b15676d96e6e870939b2a2003e379b06b6d6f326a7a5f8726391eb9a1
-privacy              single-c2882a3     6-msa/BC-Privacy  commit=c2882a3  digest=sha256:3946f7103594f8a84cc0dc6c6f537b7d209178309caa6f86f0823fe238320099
-portability          single-c2882a3     6-msa/BC-Portability  commit=c2882a3  digest=sha256:d7c29d80494fbd8b5f3117e3510519eced374c66d364e00cc77f7f45bc0dcd3d
-client               single-c2882a3     6-msa/BC-Client  commit=c2882a3  digest=sha256:50b3d2d4242878b55892d5adbb5d019852cb07f578141dc859bc78fc5eb5668b
-api-gateway          single-c2882a3     6-msa/ApiGateway  commit=c2882a3  digest=sha256:134e44ac5c52df224837ea9942ab271235b73e501082ecbd234a3805356d9b4b
-front                single-d3a9faa     8-front  commit=d3a9faa  # unverified: 403 на анонимный pull-token; front деплоится через Pages, не контейнером  digest=-
+journal              single-8b3150e     6-msa/BC-Journal  commit=8b3150e  digest=sha256:30bbaac7b820c9ee9af6dda2521931dea40569ae9ac067b2667af53051a47278
+partners             single-8b3150e     6-msa/BC-Partners  commit=8b3150e  digest=sha256:1ce3130494247cd7389a248ecc1d664d4e247b0b8a0e8552cce56f1bcc0434c1
+catalog              single-8b3150e     6-msa/BC-Catalog  commit=8b3150e  digest=sha256:9fb180098dee78e520e1146f92d0f781ff6310717bba8ca994effff14c833de3
+somatic-series       single-8b3150e     6-msa/BC-SomaticSeries  commit=8b3150e  digest=sha256:dd2c034a4a565b63c3f3f1875d3d4ab17f00d951aab111caed61604cc729c773
+daily-metrics        single-8b3150e     6-msa/BC-DailyMetrics  commit=8b3150e  digest=sha256:da444fe00bae7f3975e07cbfd21fd30ab01259b166fa140d3cc521aa88025fe2
+garmin-gateway       single-8b3150e     6-msa/BC-GarminGateway  commit=8b3150e  digest=sha256:d82870581e1a8354fedd17754dc50a6b269c75e1be0ee7a3e351cd401ec9820b
+apple-health-gateway single-8b3150e     6-msa/BC-AppleHealthGateway  commit=8b3150e  digest=sha256:c5f829230fd0161056477dee261bcb3c98965793c06db2d1708881c305eda897
+analytics            single-8b3150e     6-msa/BC-Analytics  commit=8b3150e  digest=sha256:7ec0fb34769a2bce9b87aff63e7f4e9b0956e5ace8a935b53e854d44b035d3bf
+privacy              single-8b3150e     6-msa/BC-Privacy  commit=8b3150e  digest=sha256:bd469fc8190330bfa1a3797bd6218e9a0ea3e7b2ff0743cb2943460f0c6ea63c
+portability          single-8b3150e     6-msa/BC-Portability  commit=8b3150e  digest=sha256:fef7e6b28e7756e220dd7fd1e07cd99d67b2c5b3a972aeaa0598d6b8bb7f3253
+client               single-8b3150e     6-msa/BC-Client  commit=8b3150e  digest=sha256:90e7f98c569e0764fc4149f3e9f5a6a37c8a6bcb261c078cef2334c135164f2e
+api-gateway          single-8b3150e     6-msa/ApiGateway  commit=8b3150e  digest=sha256:fc142d2168b1da3b215d0dfa38713746747cd9ce6354c9b27d2e8f433db4fd51
+front                single-6bbf392     8-front  commit=6bbf392  # unverified: 403 на анонимный pull-token; front деплоится через Pages, не контейнером  digest=-
